@@ -10,8 +10,8 @@ On the RoleScout AI sign-in screen (`AuthGate`), two clearly separated paths are
 ---
 
 ## How One-Click Guest / Judge Access Works
-1. Open the RoleScout AI application URL.
-2. Click **"Continue as Guest / Judge"** (*"Explore RoleScout AI instantly. No registration or password required."*).
+1. Open **https://rolescout-ai-henna.vercel.app/**.
+2. Click **"Continue as Guest / Judge"** (*"Explore the complete platform instantly. No account required."*).
 3. The browser calls `supabase.auth.signInAnonymously()` (or restores your existing valid session via `supabase.auth.getUser()`).
 4. An isolated anonymous user ID (`auth.uid()`) and secure session cookie are created, and `POST /api/auth/sync-profile` initializes your isolated workspace row in Supabase.
 5. You land directly in the full **RoleScout AI Dashboard & Discovery Workspace** (`RoleScoutShell`) with access to:

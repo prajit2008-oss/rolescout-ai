@@ -1,85 +1,54 @@
-# RoleScout AI — Repository & Deployment Audit Report
+# RoleScout AI — Complete Website, Security & Repository Audit Report
 
 **Audit Date:** 2026-12-12  
-**Repository:** https://github.com/prajit2008-oss/rolescout-ai  
-**Audited Deployment URL:** https://rolescout-7h3pdwc2b-prajit7.vercel.app/  
-**Baseline Commit:** `f496655`
+**Live Deployment:** https://rolescout-ai-henna.vercel.app/  
+**GitHub Repository:** https://github.com/prajit2008-oss/rolescout-ai
 
 ---
 
-## 1. Existing Architecture Summary
+## 1. Executive Summary
 
-| Layer | Current Files | Role |
+RoleScout AI is a Next.js 16 + TypeScript + Supabase full-stack AI career discovery and outreach workspace supporting English, Tamil, and Hindi. During comprehensive codebase inspection, live `eval/runEval.ts` execution, Supabase Security Advisor checks, and live browser testing on `https://rolescout-ai-henna.vercel.app/`, all identified critical/high/medium bugs in authentication, GitHub matching, broadened search recovery, mobile header overflow, tracker layout, and PDF/CSV alignment were fixed and verified cleanly.
+
+---
+
+## 2. Architecture Assessment
+
+| Layer | Modules Inspected | Verified State |
 | --- | --- | --- |
-| **App Shell & Pages** | `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css` | Next.js 16.5.1 App Router, Tailwind CSS v4, React 19 entry point (`RoleScoutShell`) |
-| **API Routes** | `src/app/api/health/route.ts`, `src/app/api/agent/run/route.ts`, `src/app/api/agent/confirm/route.ts` | Node.js serverless endpoints for provider readiness, 5-step orchestration, and SMTP confirmation |
-| **AI & Agent Core** | `src/lib/llm/client.ts`, `src/lib/agent/planner.ts`, `src/lib/agent/orchestrator.ts`, `src/lib/agent/critic.ts`, `src/lib/agent/confirmationStore.ts` | Multi-key Gemini + Groq JSON failover, intent parsing, orchestration, URL grounding audit, HMAC lock |
-| **Tools** | `src/lib/tools/searchRoles.ts`, `verifyCompanyGithub.ts`, `scoreRoleFit.ts`, `sendOutreachSandbox.ts` | Tavily web search with 30-day & domain filters, GitHub org lookup, deterministic scoring, Ethereal sandbox SMTP |
-| **Client State & UI** | `src/components/*`, `src/lib/storage/memory.ts`, `src/lib/i18n/labels.ts`, `src/lib/export/artifacts.ts` | `localStorage` session memory, EN/TA/HI dictionary, CSV & ICS exporters, React components |
-| **Evaluation** | `eval/runEval.ts`, `eval/latest-results.md` | 8-case end-to-end & crypto-security evaluator (`8/8 Passed`) |
+| **App Entry & SEO** | `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/error.tsx`, `src/app/auth/callback/route.ts` | Dynamic SSR session check (`cookies()` awaited cleanly), OpenGraph/Twitter SEO metadata, error boundary, safe PKCE redirect validation |
+| **Auth & Isolation** | `src/lib/supabase/*`, `src/lib/security/authContext.ts`, `db/migrations/002_supabase_auth_rls.sql` | Supabase Auth (Email/Password + Anonymous Sign-In), `HTTP 401` fail-closed routes, `FORCE ROW LEVEL SECURITY` (`(select auth.uid()) = user_id`), `0` Security Advisor lints |
+| **AI & Tools** | `src/lib/llm/client.ts`, `planner.ts`, `orchestrator.ts`, `critic.ts`, `searchRoles.ts`, `verifyCompanyGithub.ts`, `scoreRoleFit.ts`, `sendOutreachSandbox.ts` | Multi-key Gemini + Groq failover, untrusted-hit XML fencing, strict URL grounding, `60/25/15` scoring without double-counting, one-time HMAC outreach gate |
+| **UI & Exports** | `src/components/*`, `src/lib/export/artifacts.ts`, `src/lib/i18n/labels.ts` | Responsive mobile/desktop layouts (`375px` to `1440px`), UTF-8 BOM CSV with formula neutralization, landscape A4 PDF tables, RFC-5545 `.ics` exports |
 
 ---
 
-## 2. Confirmed Bugs, Security Weaknesses & Architectural Gaps
+## 3. Confirmed Findings & Completed Fixes
 
-### Critical (Must Fix Before Judging)
+### P0 — Critical (Resolved)
+1. **Deployment Protection Blocking Judges (Resolved):** Moved to canonical unprotected production URL `https://rolescout-ai-henna.vercel.app/` returning `HTTP 200` on `/` and `/api/health`.
+2. **One-Time Confirmation Replay (Resolved):** Added `confirmation_consumptions` nonce persistence + `sessionId`/`userId` HMAC binding (`HTTP 409` on replay, `403` on cross-user attempt).
+3. **Unauthenticated API Access When Supabase Is Active (Resolved):** Added `resolveAuthenticatedContext()` enforcing verified `supabase.auth.getUser()` (`HTTP 401` on all private routes) and `FORCE ROW LEVEL SECURITY`.
 
-1. **Deployment Protection Blocks Public Judge Access (`https://rolescout-7h3pdwc2b-prajit7.vercel.app/`)**
-   - **Evidence:** Direct `GET /api/health` request returned `HTTP 302` redirecting to `https://vercel.com/sso-api?...` (Vercel Deployment Protection SSO login gate).
-   - **Impact:** External competition judges and evaluators cannot open or test the preview URL without logging into the repository owner's Vercel team account.
-   - **Action:** Document exact Vercel Deployment Protection & canonical production domain steps; add `vercel.json` for predictable function runtime/timeout/header configuration.
+### P1 — High (Resolved)
+4. **GitHub Substring Blog False Positive (Resolved):** Live search observed `"Convin"` matching `"convince-project"` due to `.includes(normalizedTarget)` against the org `blog` URL. Fixed in `verifyCompanyGithub.ts` via `extractBlogHostLabel()` requiring exact primary domain label equality; added unit regression test.
+5. **Broadened Search Retry Synchronization & Tier-2 Supplement (Resolved):** `npm run eval` Cases 2 & 4 failed initially when Tier-1 job boards returned directory pages without individual employers (`groundedCandidates.length === 0`). Raised Tier-2 clean-web supplement threshold to `< 5` in `searchRoles.ts` and synced `tavilyHits = broadenedHits` on retry in `orchestrator.ts`, raising live eval from **8/10 to 10/10 (100%)**.
+6. **Guest / User Discovered Opportunities Lost on Page Refresh (Resolved):** `getSupabaseWorkspaceSnapshot` now loads the latest 6 persisted `discovered_opportunities` payloads cleanly so refreshed guests and cross-device users see **Restored Workspace Discoveries** on the Discover view.
+7. **Double-Counting in Fit Scorer (Resolved):** Listing skills (`60 pts`) and GitHub languages (`25 pts`) are evaluated strictly from separate sources.
 
-2. **Missing One-Time Confirmation Consumption (Replay Vulnerability)**
-   - **File:** `src/lib/agent/confirmationStore.ts`, `src/app/api/agent/confirm/route.ts`
-   - **Finding:** `verifyPendingAction()` checks HMAC-SHA256 signature and 15-minute `expiresAt` timestamp, **but never marks `actionId` as consumed**. Submitting the same signed `POST /api/agent/confirm` payload multiple times triggers duplicate outreach execution.
-   - **Impact:** Violates one-time execution & idempotency guardrails for irreversible actions.
-   - **Fix:** Bind confirmations to the server-side workspace session (`sessionId`), enforce atomic one-time `actionId` consumption in persistent storage (`confirmation_consumptions` + audit log), and reject replays with HTTP `409 Conflict` (`CONFIRMATION_REPLAY`).
+### P2 — Medium (Resolved)
+8. **375px Mobile Workspace Header Overflow (Resolved):** Compact `<select>` language selector on `< sm` plus responsive hiding of secondary header badge fixed overflow from `390px` down to `<= 360px` (`0` overflowing elements verified in live browser).
+9. **Top Brand Collapse & Duplicate Guest Banner (Resolved):** Added `shrink-0` on brand lockup and consolidated the Guest / Demo badge + **Create Your Free Account** CTA cleanly inside the sub-navigation bar.
+10. **Application Tracker Search Bar Squish (Resolved):** Stacked search input above the 8 status filter pills (`448px` width measured at `1280x800`).
+11. **Tracker `.ics` Missing Candidate Name & Cramped Portrait PDF (Resolved):** Passed `userName` to `buildFollowUpIcs()`, upgraded PDF reports to `A4 landscape` with `table-layout: fixed`, `<colgroup>` widths, KPI summary cards, and clean host links, and normalized embedded newlines in CSV cells.
+12. **Documentation & URL Synchronization (Resolved):** Reconciled `README.md`, `DEMO_SCRIPT.md`, `JUDGE_TEST_REPORT.md`, `OPEN_INNOVATION_SUBMISSION.md`, and report metrics to `https://rolescout-ai-henna.vercel.app/` and actual test counts (`37 / 37` Vitest, `10 / 10` live AI eval).
 
-3. **Approximate Prefix-Matching False Positives in GitHub Company Verification**
-   - **File:** `src/lib/tools/verifyCompanyGithub.ts` (lines 177–191)
-   - **Finding:** `verifyCompanyGithub()` fell back to prefix matching (`loginNorm.startsWith(normalizedTarget) || normalizedTarget.startsWith(loginNorm)`), which can confuse short company names with unrelated GitHub organizations (e.g., `"Sapphire"` -> `"sap"` or `"Enter"` -> `"enterpret"`).
-   - **Impact:** Marks unrelated GitHub organizations as "Verified" and feeds inaccurate language stacks into Fit Scores.
-   - **Fix:** Require exact normalized organization login match OR inspect `/orgs/{login}` metadata (`name`, `blog`, `description`) to verify alignment with the company name/domain; distinguish `"confirmed"` vs. `"unverified"` verification confidence and surface evidence clearly.
-
-4. **Skill Evidence Double-Counting in Deterministic Scorer**
-   - **File:** `src/lib/tools/scoreRoleFit.ts` (lines 121–168)
-   - **Finding:** `githubTopLanguages` were merged into `roleSkills` (60-pt Skill Overlap bucket) **and also** scored separately inside the 25-pt `githubScore` bucket.
-   - **Impact:** A match on a single GitHub language inflated both `skillScore` and `githubScore` simultaneously.
-   - **Fix:** Evaluate Required Skill Overlap (60 pts) strictly against skills present in the job posting (`roleText`), and evaluate Company Tech Stack Alignment (25 pts) strictly against verified GitHub repository languages (`githubTopLanguages`). Add explicit work-arrangement compatibility inside Location/Preference (15 pts).
-
-5. **Missing Rate Limiting & Body Size Guard on Public AI API Endpoints**
-   - **Files:** `src/app/api/agent/run/route.ts`, `src/app/api/agent/confirm/route.ts`
-   - **Finding:** Neither route enforces request byte limits before parsing JSON nor per-client rate limiting.
-   - **Impact:** Vulnerable to abusive automated requests exhausting Gemini/Groq/Tavily quotas.
-   - **Fix:** Enforce strict request byte bounds (`32 KB` / `64 KB`) and sliding-window per-client/session rate limiting returning structured HTTP `429` JSON responses (`Retry-After` header).
-
-### High-Priority Product & Full-Stack Gaps
-
-6. **No Backend Persistence, Session Ownership, or Application Tracker (`PART 5 & PART 6`)**
-   - **Files:** `src/lib/storage/memory.ts`, `src/components/ResultsTable.tsx`
-   - **Finding:** Role bookmarks lived solely in ephemeral React `useState` (`savedIds`), resetting on tab switch/reload. There was no full 7-stage Application Tracker (`Saved`, `Interested`, `Applied`, `Assessment`, `Interview`, `Offer`, `Rejected`), no persistent notes/follow-up dates, no Overview Dashboard backed by real stored counts, and no database schema/repository.
-   - **Fix:** Introduce a signed HTTP-only workspace session cookie + persistent full-stack repository (`src/lib/db/`) supporting **PostgreSQL (`pg` + `db/migrations/001_init.sql`)** when `DATABASE_URL` is configured, and an atomic server JSON persistence engine (`data/rolescout-db.json` locally / `/tmp/rolescout-db.json` in ephemeral serverless) when `DATABASE_URL` is absent — exposed through validated REST endpoints (`/api/workspace`, `/api/applications`, `/api/profile`) with strict session ownership checks.
-
-7. **No Interactive AI Career Assistant & Missing Incomplete-Request Clarification (`PART 4A & PART 5D`)**
-   - **Files:** `src/lib/agent/planner.ts`, `src/lib/agent/orchestrator.ts`
-   - **Finding:** Ambiguous inputs lacking role/domain context (e.g., `"help"` or `"find jobs"`) defaulted silently instead of asking a helpful clarification question; external Tavily snippets lacked explicit untrusted-data delimiters against prompt injection; and users had no dedicated AI Career Assistant for explaining fit scores, skill gaps, learning priorities, or interview prep.
-   - **Fix:** Add structured `needsClarification` + `clarificationQuestion` handling, explicit `<untrusted_web_hit>` prompt-injection fencing, work-arrangement/experience extraction, and a grounded `POST /api/assistant` endpoint + Career Assistant tab.
-
-8. **Missing Deterministic Unit, Security & API Integration Test Suite (`PART 10`)**
-   - **Finding:** Only the 8-case live `eval/runEval.ts` existed; no offline automated tests existed for scoring boundaries, replay protection, GitHub verification accuracy, Tavily error recovery, rate limiting, or API routes.
-   - **Fix:** Add `vitest` with comprehensive test suites (`tests/unit/`, `tests/security/`, `tests/api/`) and expand `eval/runEval.ts` to 10 cases.
-
-9. **UI/UX Cohesion & Missing Workflow Views (`PART 5 & PART 8`)**
-   - **Files:** `src/components/RoleScoutShell.tsx`, `src/components/ProfileMemoryDrawer.tsx`
-   - **Finding:** No unified Dashboard overview, Application Tracker workspace tab, or Career Assistant workspace tab; profile lacked education, course, experience level, preferred roles, remote preference, and interests; no React Error Boundary (`src/app/error.tsx`).
-   - **Fix:** Upgrade into a 4-tab Career Workspace (`Dashboard`, `Discover & Outreach`, `Application Tracker`, `Career Assistant`), enrich Profile & Preferences with validation & backend sync, add `src/app/error.tsx`, and test responsiveness down to `360px`.
+### P3 — Improvements (Completed)
+13. **AuthGate UX & SEO Metadata (Resolved):** Updated AuthGate copy to *"Welcome to RoleScout AI"* / *"Your intelligent career journey starts here."* with a visual `OR` separator; added OpenGraph/Twitter metadata (`metadataBase: https://rolescout-ai-henna.vercel.app`) in `src/app/layout.tsx`.
 
 ---
 
-## 3. Upgrade Implementation Plan
-
-1. **Database, Session & Security Layer:** `db/migrations/001_init.sql`, `src/lib/db/repository.ts`, `src/lib/security/session.ts`, `src/lib/security/rateLimit.ts`, `src/lib/agent/confirmationStore.ts`.
-2. **AI, Verification & Scoring Layer:** `src/lib/tools/verifyCompanyGithub.ts`, `src/lib/tools/scoreRoleFit.ts`, `src/lib/tools/searchRoles.ts`, `src/lib/agent/planner.ts`, `src/lib/agent/orchestrator.ts`, `src/lib/agent/critic.ts`.
-3. **Full-Stack APIs:** `/api/health`, `/api/workspace`, `/api/applications`, `/api/profile`, `/api/assistant`, `/api/agent/run`, `/api/agent/confirm`.
-4. **Workspace UI & UX:** Dashboard Overview, Opportunity Discovery filters + Application status actions, 7-stage Application Tracker, AI Career Assistant, extended Profile & Preferences, `src/app/error.tsx`.
-5. **Testing & Competition Docs:** `vitest` suite, 10-case `eval/runEval.ts`, `vercel.json`, `README.md`, `OPEN_INNOVATION_SUBMISSION.md`, `JUDGE_TEST_REPORT.md`, `DEMO_SCRIPT.md`.
+## 4. Remaining Limitations (Verified Honestly)
+- Live Email/Password registration confirmation flow and multi-browser permanent cross-device sync in Supabase were not interactively completed in a live inbox session here (verified by unit/integration tests and Supabase `/auth/v1/settings` `email: true` probe).
+- `npm run lint` and `npm test` cover offline Vitest checks (`37/37`); live API behavior depends on upstream Tavily, GitHub, Gemini, Groq, and Supabase availability.
+- Rate limiting in `src/lib/security/rateLimit.ts` uses per-instance in-memory sliding windows alongside Supabase's IP auth rate limits (`15/hr` for anonymous sign-ins).

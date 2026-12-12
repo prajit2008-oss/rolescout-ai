@@ -1,48 +1,49 @@
-# RoleScout AI — 3-Minute Competition Demo Script (180 Seconds)
+# RoleScout AI — 3-Minute Competition Demo Script
 
-**Target Duration:** <= 3 minutes  
-**Rule:** Show the live running app end-to-end using genuine AI calls, live web/GitHub verification, real fit scoring, and Sandbox Mode outreach preview. Never simulate or use real company/user email addresses.
+**Live URL:** https://rolescout-ai-henna.vercel.app/  
+**Target Duration:** 3 minutes (180 seconds)  
+**Rule:** Show the live running app end-to-end using genuine AI searches, real GitHub company checks, deterministic fit scoring, Supabase persistence, and Sandbox Mode outreach confirmation. Never use real company or student email addresses.
 
 ---
 
-## 0:00 – 0:20 | The Problem & Who It Is For (20s)
-- **Visual:** Open RoleScout AI cleanly at the **Discover & Outreach** view.
+## 0:00 – 0:20 | Problem Introduction (20s)
+- **Visual:** Show the RoleScout AI sign-in screen at `https://rolescout-ai-henna.vercel.app/`.
 - **Narration:**
-  > "Engineering students hunting for internships waste roughly two hours every week sorting through fragmented job boards, Instagram reposts, and expired links—trying to verify what tech a company actually uses and writing cold emails from scratch. RoleScout AI automates that workflow safely for students in English, Tamil, and Hindi."
+  > "Engineering students and fresh graduates spend hours each week filtering fragmented job boards, avoiding spam reposts, guessing whether employers actively build software in their stack, and tailoring cold outreach emails. RoleScout AI turns that multi-hour weekly workflow into one transparent, human-supervised workspace."
 
-## 0:20 – 0:40 | Solution & Workspace Architecture (20s)
-- **Visual:** Briefly highlight the top header (`Safe Preview Mode`, `EN | தமிழ் | हिंदी`, `Guide`, `Profile & Memory`) and workspace tabs (`Discover & Outreach`, `Dashboard`, `Application Tracker`, `Career Assistant`).
+## 0:20 – 0:45 | Open RoleScout & One-Click Guest / Judge Access (25s)
+- **Visual:** Highlight the **"Welcome to RoleScout AI"** login split — **Sign in to your account** on the left, **Continue as Guest / Judge** on the right. Click **Continue as Guest / Judge**.
 - **Narration:**
-  > "RoleScout AI pairs structured AI reasoning with deterministic verification tools—real-time web search restricted to legitimate career portals, exact GitHub organization verification, a transparent 0-to-100 fit scorer, a persistent 7-stage application tracker, and an approval-locked outreach flow."
+  > "Judges do not need a demo email or password. Clicking Continue as Guest / Judge starts a real isolated Supabase Anonymous session scoped with PostgreSQL Row Level Security. We land directly inside the live workspace, with a Guest / Demo Session badge and an optional Create Your Free Account upgrade button."
 
-## 0:40 – 1:25 | Live Multilingual Search & Intent Understanding (45s)
+## 0:45 – 1:15 | Multilingual Natural-Language Career Search (30s)
+- **Visual:** Switch languages (`EN | தமிழ் | हिंदी`) or enter a multilingual prompt, select the **`Python Internships • Bengaluru`** quick example (or switch to Tamil/Hindi), optionally set **Work Mode** / **Experience Level**, and click **Find Roles & Draft Emails**.
+- **Narration:**
+  > "Users can search in plain English, Tamil, or Hindi. Watch the 5-stage Execution Plan update live: Intent Analysis parses the role, city, and experience preference; Tavily retrieves recent career and ATS listings; GitHub checks employer organizations; the deterministic scorer ranks compatibility; and the Critic removes ungrounded links."
+
+## 1:15 – 1:45 | Live Opportunity Discovery (30s)
+- **Visual:** Point to the **Matched Roles** tab showing priority-ranked opportunities, trusted source badges (`LinkedIn`, `Internshala`, `Wellfound`, ATS links), posting recency, and verified application URLs.
+- **Narration:**
+  > "Every result card is strictly grounded in retrieved search URLs—zero fabricated links. Results are sorted in composite priority order combining fit score, posting freshness, source trust, and GitHub confirmation."
+
+## 1:45 – 2:10 | Company Verification & GitHub Evidence (25s)
+- **Visual:** Highlight the **GitHub Tech Stack** link on a verified company vs. **"Public engineering profile not listed"** on an unverified company.
+- **Narration:**
+  > "RoleScout distinguishes confirmed public GitHub organizations from unverified listings—showing exact repository languages without misleading prefix matches."
+
+## 2:10 – 2:30 | Transparent Job-Fit Scoring (20s)
+- **Visual:** Point to the **Fit Score (0–100)** card showing **Skills (60) / Tech Stack (25) / Location (15)** alongside **Matched Skills** and **Skills to Build**.
+- **Narration:**
+  > "Scores are 100% deterministic—never invented by an LLM. We separate listing skill overlap (60 points), verified GitHub stack alignment (25 points), and location/work-mode fit (15 points) with zero double-counting."
+
+## 2:30 – 2:50 | Application Tracking & Outreach Approval (20s)
 - **Visual:**
-  1. Click **`React Roles • Chennai (Tamil)`** (notice the entire interface switches instantaneously to **தமிழ்**).
-  2. Click **Find Roles & Draft Emails** (or also show the **Work Mode: Remote / Internship** filter).
-  3. Watch the live 5-step execution plan progress cleanly through Intent Analysis, Live Search, GitHub Check, Fit Scoring, and Draft Preparation.
+  1. Click **Save** on a role, open **Application Tracker**, update status from **Saved** to **Applied**, and show **Export CSV / Save PDF / Export Follow-Ups (.ics)**.
+  2. Switch back to **Outreach & Send**, point to the `.example.com` Sandbox lock, and approve one batch via **Approve & Send to Sandbox**.
 - **Narration:**
-  > "Here I select our Tamil request for frontend React internships in Chennai. Notice the entire UI switches cleanly into Tamil. The planner parses the role, city, and language, filters live search strictly to trusted career sites from the last 30 days, verifies company GitHub repositories in parallel, and removes any ungrounded links."
+  > "Saved roles persist in Supabase across browser refreshes into our 7-stage Application Tracker with CSV, landscape PDF, and calendar exports. Outreach is locked behind a one-time HMAC-SHA256 confirmation gate and routes strictly to safe `.example.com` sandbox inboxes."
 
-## 1:25 – 1:55 | Evidence, Verification & Explainable Fit Score (30s)
-- **Visual:** Point to the ranked result cards (`#1 Priority`), showing:
-  - **Legit Source** badge & **Recent** posting indicator
-  - Verified **GitHub Tech Stack** link vs. unverified distinction
-  - **Skills (60) / Tech Stack (25) / Location (15)** breakdown without double-counting
-  - Click **Save** on the top opening and briefly click **Coach** or show **Export CSV / Calendar Reminder**.
+## 2:50 – 3:00 | Safe Failure, Impact & Close (10s)
+- **Visual:** Briefly trigger **Mars Safety Test** (or point to Safe Failure recovery) showing 0 fabricated roles, and close cleanly on the Dashboard.
 - **Narration:**
-  > "Results arrive sorted in priority order. Every card distinguishes verified evidence—showing the exact career portal, posting freshness, confirmed GitHub stack, matched skills, and missing skills—so students know why they scored 60 out of 60 on skills or 25 out of 25 on stack compatibility."
-
-## 1:55 – 2:25 | Human Confirmation Gate & Sandbox Delivery (30s)
-- **Visual:** Click **Outreach & Send** tab -> edit a line in Draft #1 -> show the `.example.com` sandbox recipient badge -> click **Approve & Send to Sandbox** -> click **View Sent Email** on the receipt.
-- **Narration:**
-  > "No email ever sends without explicit approval. Even if a prompt tries to bypass confirmation, the server stops at `awaiting_confirmation` with an HMAC-SHA256, one-time-use lock bound to this session. After reviewing and editing in Tamil, I click Approve—delivering to our safe preview inbox where we can inspect the exact message immediately."
-
-## 2:25 – 2:45 | Application Tracker & Persistent Dashboard (20s)
-- **Visual:** Switch to **Application Tracker** -> update the saved opportunity status from `Saved` to `Applied` with a follow-up date and note -> switch to **Dashboard** showing live updated counts and the **Security Audit Trail** (`executed`).
-- **Narration:**
-  > "Saved roles carry straight into the persistent 7-stage Application Tracker with notes, follow-up dates, status history, and CSV export—and the Dashboard reflects real metrics plus the server-side security audit log."
-
-## 2:45 – 3:00 | Safe Failure, Impact & Close (15s)
-- **Visual:** Switch back to **Discover & Outreach** -> click **Mars Safety Test** (or type an impossible query) showing the agent stopping safely at Step 1 with zero fabricated results.
-- **Narration:**
-  > "When given an impossible request like internships on Mars, RoleScout AI refuses to hallucinate and offers guided recovery—turning a 2-hour weekly chore into a safe, verified 1-minute workflow."
+  > "When asked for impossible roles like internships on Mars, RoleScout stops safely at Step 1 without fabricating results—giving students a trustworthy, multilingual, and secure AI career co-pilot."

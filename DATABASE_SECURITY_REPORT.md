@@ -1,7 +1,9 @@
 # RoleScout AI — Database Security & Row Level Security (RLS) Report
 
 **Audit Date:** 2026-12-12  
-**Migration File:** [`db/migrations/002_supabase_auth_rls.sql`](db/migrations/002_supabase_auth_rls.sql)
+**Supabase Project:** `rolescout-ai` (`mnumewlkikupvdyccnhw`, `ap-south-1`)  
+**Migration File:** [`db/migrations/002_supabase_auth_rls.sql`](db/migrations/002_supabase_auth_rls.sql)  
+**Security Advisor Result:** `0` security lints (`get_advisors` verified)
 
 ---
 
@@ -20,12 +22,12 @@ All six user-owned tables enforce **both** `ENABLE ROW LEVEL SECURITY` and `FORC
 
 | Table | Primary Owner Column | SELECT Policy | INSERT / UPDATE / DELETE Policy | `anon` Role Privileges |
 | --- | --- | --- | --- | --- |
-| `public.user_profiles` | `user_id` (`REFERENCES auth.users(id) ON DELETE CASCADE`) | `auth.uid() = user_id` | `WITH CHECK (auth.uid() = user_id)` / `USING (auth.uid() = user_id)` | **REVOKED** (`REVOKE ALL ... FROM anon`) |
-| `public.search_runs` | `user_id` | `auth.uid() = user_id` | `auth.uid() = user_id` | **REVOKED** |
-| `public.discovered_opportunities` | `user_id` | `auth.uid() = user_id` | `auth.uid() = user_id` | **REVOKED** |
-| `public.applications` | `user_id` | `auth.uid() = user_id` | `auth.uid() = user_id` | **REVOKED** |
-| `public.confirmation_consumptions` | `user_id` | `auth.uid() = user_id` | `INSERT` (`auth.uid() = user_id`), `DELETE` (`auth.uid() = user_id`) | **REVOKED** |
-| `public.audit_logs` | `user_id` | `auth.uid() = user_id` | `INSERT` (`auth.uid() = user_id`) *(append-only from client JWT)* | **REVOKED** |
+| `public.user_profiles` | `user_id` (`REFERENCES auth.users(id) ON DELETE CASCADE`) | `(select auth.uid()) = user_id` | `INSERT` (`WITH CHECK`), `UPDATE` (`USING` + `WITH CHECK`) | **REVOKED** (`REVOKE ALL ... FROM anon`) |
+| `public.search_runs` | `user_id` | `(select auth.uid()) = user_id` | `INSERT`, `UPDATE` (`(select auth.uid()) = user_id`) | **REVOKED** |
+| `public.discovered_opportunities` | `user_id` | `(select auth.uid()) = user_id` | `ALL` (`USING` + `WITH CHECK (select auth.uid()) = user_id`) | **REVOKED** |
+| `public.applications` | `user_id` | `(select auth.uid()) = user_id` | `INSERT`, `UPDATE`, `DELETE` (`(select auth.uid()) = user_id`) | **REVOKED** |
+| `public.confirmation_consumptions` | `user_id` | `(select auth.uid()) = user_id` | `INSERT` only (`(select auth.uid()) = user_id`) — append-only replay protection | **REVOKED** |
+| `public.audit_logs` | `user_id` | `(select auth.uid()) = user_id` | `INSERT` only (`(select auth.uid()) = user_id`) — append-only audit log | **REVOKED** |
 
 *(Note: In Supabase, anonymous sign-in users receive a valid JWT with the `authenticated` PostgreSQL role and claim `is_anonymous = true`, so revoking unauthenticated `anon` privileges still allows anonymous logged-in guests while blocking anyone without a valid Supabase session.)*
 
