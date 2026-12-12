@@ -1,16 +1,61 @@
 "use client";
 
-import { Check, Loader2, Minus, RotateCw, X } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Cpu,
+  Loader2,
+  MinusCircle,
+  RefreshCw,
+  RotateCcw,
+  XCircle,
+} from "lucide-react";
 import type { PlanStep, PlanStepStatus } from "@/lib/schemas/agent";
 
+export type TraceExecutionStatus =
+  | "idle"
+  | "running"
+  | "awaiting_confirmation"
+  | "failed_safely";
+
 interface ExecutionTraceProps {
-  steps: ReadonlyArray<PlanStep>;
+  plan: PlanStep[];
+  isRunning: boolean;
+  providerUsed?: "gemini-key-1" | "gemini-key-2" | "groq";
+  modelUsed?: string;
+  fallbackTriggered?: boolean;
+  status?: TraceExecutionStatus;
+  failureReason?: string;
+  recoverySuggestion?: string;
+  onRetryBroadened?: () => void;
 }
 
 function getCompletedCount(steps: ReadonlyArray<PlanStep>): number {
   return steps.filter(
     (step) => step.status === "success" || step.status === "retried"
   ).length;
+}
+
+function formatDurationMs(durationMs: number): string {
+  if (durationMs < 1000) {
+    return `${Math.round(durationMs)}ms`;
+  }
+  return `${(durationMs / 1000).toFixed(1)}s`;
+}
+
+function formatProviderLabel(
+  providerUsed: "gemini-key-1" | "gemini-key-2" | "groq" | undefined
+): string {
+  switch (providerUsed) {
+    case "gemini-key-1":
+      return "Gemini Key 1";
+    case "gemini-key-2":
+      return "Gemini Key 2";
+    case "groq":
+      return "Groq Failover";
+    default:
+      return "Model Runtime";
+  }
 }
 
 function StepStatusCircle({
@@ -27,7 +72,10 @@ function StepStatusCircle({
           aria-label="Running"
           className="h-7 w-7 rounded-full border border-indigo-400 bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"
         >
-          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+          <Loader2
+            className="h-3.5 w-3.5 shrink-0 animate-spin"
+            aria-hidden="true"
+          />
         </span>
       );
     case "success":
@@ -36,7 +84,7 @@ function StepStatusCircle({
           aria-label="Completed"
           className="h-7 w-7 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
         >
-          <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
         </span>
       );
     case "retried":
@@ -45,7 +93,7 @@ function StepStatusCircle({
           aria-label="Completed after retry"
           className="h-7 w-7 rounded-full border border-amber-300 bg-amber-50 text-amber-700 flex items-center justify-center shrink-0"
         >
-          <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         </span>
       );
     case "failed":
@@ -54,7 +102,7 @@ function StepStatusCircle({
           aria-label="Failed"
           className="h-7 w-7 rounded-full border border-rose-300 bg-rose-50 text-rose-700 flex items-center justify-center shrink-0"
         >
-          <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
         </span>
       );
     case "skipped":
@@ -63,7 +111,7 @@ function StepStatusCircle({
           aria-label="Skipped"
           className="h-7 w-7 rounded-full border border-slate-200 bg-slate-100 text-slate-400 flex items-center justify-center shrink-0"
         >
-          <Minus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <MinusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
         </span>
       );
     case "pending":
@@ -76,15 +124,25 @@ function StepStatusCircle({
   }
 }
 
-export function ExecutionTrace({ steps }: ExecutionTraceProps) {
-  const completedCount = getCompletedCount(steps);
+export function ExecutionTrace({
+  plan,
+  isRunning,
+  providerUsed,
+  modelUsed,
+  fallbackTriggered,
+  status = "idle",
+  failureReason,
+  recoverySuggestion,
+  onRetryBroadened,
+}: ExecutionTraceProps) {
+  const completedCount = getCompletedCount(plan);
 
   return (
     <section
       aria-labelledby="execution-trace-heading"
       className="bg-white border border-slate-200 rounded-xl shadow-sm p-5 sm:p-6"
     >
-      <div className="flex items-center justify-between gap-3 mb-5">
+      <div className="flex items-center justify-between gap-3">
         <h2
           id="execution-trace-heading"
           className="text-base font-semibold text-slate-900 tracking-tight"
@@ -92,13 +150,40 @@ export function ExecutionTrace({ steps }: ExecutionTraceProps) {
           Execution Plan &amp; Live Trace
         </h2>
         <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700 tabular-nums shrink-0">
-          {completedCount} / {steps.length}
+          {completedCount} / {plan.length}
         </span>
       </div>
 
+      {modelUsed ? (
+        <div className="mt-3 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Cpu
+              className="h-3.5 w-3.5 text-indigo-600 shrink-0"
+              aria-hidden="true"
+            />
+            <span className="font-medium text-slate-800 whitespace-nowrap">
+              {formatProviderLabel(providerUsed)}
+            </span>
+            <span className="text-slate-400" aria-hidden="true">
+              •
+            </span>
+            <span className="font-mono text-[11px] text-slate-600 truncate">
+              {modelUsed}
+            </span>
+          </div>
+          {fallbackTriggered ? (
+            <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-medium text-amber-700 shrink-0">
+              Auto-Failover Used
+            </span>
+          ) : null}
+        </div>
+      ) : (
+        <div className="mt-4" />
+      )}
+
       <ol className="space-y-0">
-        {steps.map((step, index) => {
-          const isLast = index === steps.length - 1;
+        {plan.map((step, index) => {
+          const isLast = index === plan.length - 1;
           return (
             <li
               key={step.id}
@@ -129,7 +214,7 @@ export function ExecutionTrace({ steps }: ExecutionTraceProps) {
                     </span>
                     {step.durationMs !== undefined ? (
                       <span className="text-[11px] font-medium text-slate-500 tabular-nums">
-                        {step.durationMs} ms
+                        {formatDurationMs(step.durationMs)}
                       </span>
                     ) : null}
                   </div>
@@ -140,7 +225,7 @@ export function ExecutionTrace({ steps }: ExecutionTraceProps) {
                 </p>
 
                 {step.detail ? (
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  <p className="text-xs font-medium text-slate-700 mt-1 leading-relaxed">
                     {step.detail}
                   </p>
                 ) : null}
@@ -149,6 +234,44 @@ export function ExecutionTrace({ steps }: ExecutionTraceProps) {
           );
         })}
       </ol>
+
+      {status === "failed_safely" ? (
+        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2.5">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle
+              className="h-4 w-4 text-amber-700 mt-0.5 shrink-0"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-semibold text-amber-900">
+                Safe Failure Recovery
+              </p>
+              {failureReason ? (
+                <p className="text-xs text-rose-800 leading-relaxed">
+                  {failureReason}
+                </p>
+              ) : null}
+              {recoverySuggestion ? (
+                <p className="text-xs text-amber-900/90 leading-relaxed">
+                  {recoverySuggestion}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          {onRetryBroadened ? (
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={onRetryBroadened}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-medium text-amber-900 shadow-xs hover:bg-amber-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Broaden Search &amp; Retry</span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

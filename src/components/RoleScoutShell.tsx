@@ -1,23 +1,133 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { UserCheck, X } from "lucide-react";
+import { z } from "zod";
 import {
+  AgentRunResponseSchema,
+  ConfirmActionResponseSchema,
   DEFAULT_BLUEPRINT_PLAN,
+  type AgentRunResponse,
+  type ConfirmActionResponse,
   type LanguageCode,
+  type OutreachDraft,
   type OutreachTone,
+  type PlanStep,
 } from "@/lib/schemas/agent";
 import { Header } from "@/components/Header";
 import { RequestForm } from "@/components/RequestForm";
-import { ExecutionTrace } from "@/components/ExecutionTrace";
-import { ResultsWorkspace } from "@/components/ResultsWorkspace";
+import {
+  ExecutionTrace,
+  type TraceExecutionStatus,
+} from "@/components/ExecutionTrace";
+import {
+  ResultsWorkspace,
+  type WorkspaceViewState,
+} from "@/components/ResultsWorkspace";
+
+const SafeErrorResponseSchema = z.object({
+  message: z.string(),
+});
+
+function buildOptimisticRunningPlan(activeStepNumber: number): PlanStep[] {
+  return DEFAULT_BLUEPRINT_PLAN.map((step) => {
+    if (step.stepNumber < activeStepNumber) {
+      return { ...step, status: "success" };
+    }
+    if (step.stepNumber === activeStepNumber) {
+      return { ...step, status: "running" };
+    }
+    return { ...step, status: "pending" };
+  });
+}
 
 export function RoleScoutShell() {
   const [prompt, setPrompt] = useState<string>("");
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [tone, setTone] = useState<OutreachTone>("concise");
-  const [notice, setNotice] = useState<string | null>(null);
   const [showProfileNotice, setShowProfileNotice] = useState<boolean>(false);
+
+  const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [optimisticStep, setOptimisticStep] = useState<number>(1);
+  const [agentResponse, setAgentResponse] = useState<AgentRunResponse | null>(
+    null
+  );
+  const [dispatchResult, setDispatchResult] =
+    useState<ConfirmActionResponse | null>(null);
+  const [isCancelled, setIsCancelled] = useState<boolean>(false);
+  const [isConfirming, setIsConfirming] = useState<boolean>(false);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isRunning) {
+      return;
+    }
+
+    const intervalId = setInterval(() => {
+      setOptimisticStep((previous) => (previous < 4 ? previous + 1 : previous));
+    }, 2200);
+
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [isRunning]);
+
+  const executeAgentRun = useCallback(
+    async (relaxConstraints: boolean) => {
+      setIsRunning(true);
+      setOptimisticStep(1);
+      setRunError(null);
+      setConfirmError(null);
+      setDispatchResult(null);
+      setIsCancelled(false);
+
+      try {
+        const response = await fetch("/api/agent/run", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            prompt,
+            language,
+            tone,
+            relaxConstraints,
+          }),
+        });
+
+        const rawJson = (await response.json()) as unknown;
+
+        if (!response.ok) {
+          const parsedErr = SafeErrorResponseSchema.safeParse(rawJson);
+          setAgentResponse(null);
+          setRunError(
+            parsedErr.success
+              ? parsedErr.data.message
+              : `Request failed with status ${response.status}.`
+          );
+          return;
+        }
+
+        const parsedResult = AgentRunResponseSchema.safeParse(rawJson);
+        if (!parsedResult.success) {
+          setAgentResponse(null);
+          setRunError("Received an unexpected response format from server.");
+          return;
+        }
+
+        setAgentResponse(parsedResult.data);
+      } catch {
+        setAgentResponse(null);
+        setRunError(
+          "Network error while contacting RoleScout AI. Please retry."
+        );
+      } finally {
+        setIsRunning(false);
+      }
+    },
+    [prompt, language, tone]
+  );
 
   const handleApplyPreset = (
     presetPrompt: string,
@@ -29,9 +139,83 @@ export function RoleScoutShell() {
     }
   };
 
-  const handleSubmitRequest = () => {
-    setNotice("Stage 1 UI ready — backend agent pipeline connects in Stage 3.");
+  const handleConfirmOutreach = async (editedDrafts: OutreachDraft[]) => {
+    if (!agentResponse?.pendingAction) {
+      return;
+    }
+
+    setIsConfirming(true);
+    setConfirmError(null);
+
+    try {
+      const response = await fetch("/api/agent/confirm", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          pendingAction: agentResponse.pendingAction,
+          editedDrafts,
+        }),
+      });
+
+      const rawJson = (await response.json()) as unknown;
+
+      if (!response.ok) {
+        const parsedErr = SafeErrorResponseSchema.safeParse(rawJson);
+        setConfirmError(
+          parsedErr.success
+            ? parsedErr.data.message
+            : `Confirmation failed with status ${response.status}.`
+        );
+        return;
+      }
+
+      const parsedReceipt = ConfirmActionResponseSchema.safeParse(rawJson);
+      if (!parsedReceipt.success) {
+        setConfirmError(
+          "Received an unexpected confirmation receipt from server."
+        );
+        return;
+      }
+
+      setDispatchResult(parsedReceipt.data);
+    } catch {
+      setConfirmError(
+        "Network error while dispatching sandbox outreach. Please retry."
+      );
+    } finally {
+      setIsConfirming(false);
+    }
   };
+
+  const displayedPlan = useMemo<PlanStep[]>(() => {
+    if (isRunning) {
+      return buildOptimisticRunningPlan(optimisticStep);
+    }
+    if (agentResponse) {
+      return agentResponse.plan;
+    }
+    return DEFAULT_BLUEPRINT_PLAN;
+  }, [isRunning, optimisticStep, agentResponse]);
+
+  const traceStatus: TraceExecutionStatus = isRunning
+    ? "running"
+    : agentResponse?.status === "awaiting_confirmation"
+      ? "awaiting_confirmation"
+      : agentResponse?.status === "failed_safely"
+        ? "failed_safely"
+        : "idle";
+
+  const workspaceViewState: WorkspaceViewState = isRunning
+    ? "loading"
+    : runError
+      ? "error"
+      : agentResponse?.status === "failed_safely"
+        ? "failed_safely"
+        : agentResponse?.status === "awaiting_confirmation"
+          ? "ready"
+          : "idle";
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -83,16 +267,37 @@ export function RoleScoutShell() {
               tone={tone}
               onToneChange={setTone}
               onApplyPreset={handleApplyPreset}
-              onSubmitRequest={handleSubmitRequest}
-              isSubmitting={false}
+              onSubmitRequest={() => void executeAgentRun(false)}
+              isSubmitting={isRunning}
             />
-            <ExecutionTrace steps={DEFAULT_BLUEPRINT_PLAN} />
+            <ExecutionTrace
+              plan={displayedPlan}
+              isRunning={isRunning}
+              providerUsed={isRunning ? undefined : agentResponse?.providerUsed}
+              modelUsed={isRunning ? undefined : agentResponse?.modelUsed}
+              fallbackTriggered={
+                isRunning ? undefined : agentResponse?.fallbackTriggered
+              }
+              status={traceStatus}
+              failureReason={agentResponse?.failureReason}
+              recoverySuggestion={agentResponse?.recoverySuggestion}
+              onRetryBroadened={() => void executeAgentRun(true)}
+            />
           </div>
 
           <div className="lg:col-span-7">
             <ResultsWorkspace
-              statusNotice={notice}
-              onDismissStatusNotice={() => setNotice(null)}
+              viewState={workspaceViewState}
+              agentResponse={agentResponse}
+              errorMessage={runError}
+              dispatchResult={dispatchResult}
+              isCancelled={isCancelled}
+              isConfirming={isConfirming}
+              confirmError={confirmError}
+              onConfirmOutreach={handleConfirmOutreach}
+              onCancelOutreach={() => setIsCancelled(true)}
+              onRetry={() => void executeAgentRun(false)}
+              onRetryBroadened={() => void executeAgentRun(true)}
             />
           </div>
         </div>

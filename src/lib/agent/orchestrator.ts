@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { signPendingAction } from "@/lib/agent/confirmationStore";
+import { auditAgentOutputs } from "@/lib/agent/critic";
 import { buildInitialPlan, parseRequestIntent } from "@/lib/agent/planner";
 import { EmptyResultError, ToolTimeoutError, ValidationError } from "@/lib/errors";
 import {
@@ -623,16 +624,46 @@ Rules:
     };
   });
 
-  const pendingAction = signPendingAction(drafts);
+  const audit = auditAgentOutputs({
+    rawTavilyUrls: tavilyHits.map((hit) => hit.url),
+    candidates: scoredResults,
+    drafts,
+    requestedLanguage: effectiveLanguage,
+    userName: request.profile?.name.trim() || "Student Applicant",
+  });
+
   const step5DurationMs = Math.max(1, Date.now() - step5Start);
+
+  if (audit.verifiedResults.length === 0 || audit.verifiedDrafts.length === 0) {
+    plan = updatePlanStep(plan, 5, {
+      status: "failed",
+      detail: "Self-check critic rejected ungrounded entries — stopped safely.",
+      durationMs: step5DurationMs,
+    });
+
+    return AgentRunResponseSchema.parse({
+      status: "failed_safely",
+      providerUsed,
+      modelUsed,
+      fallbackTriggered,
+      plan,
+      results: [],
+      pendingAction: null,
+      criticSummary: audit.criticSummary,
+      failureReason:
+        "Self-check critic rejected ungrounded entries — no verified openings or drafts remained.",
+      recoverySuggestion:
+        "Try broadening your role or location keywords to discover verifiable live listings.",
+    });
+  }
+
+  const pendingAction = signPendingAction(audit.verifiedDrafts);
 
   plan = updatePlanStep(plan, 5, {
     status: "success",
-    detail: `Prepared ${drafts.length} sandbox outreach drafts — paused at human confirmation gate.`,
+    detail: audit.criticSummary,
     durationMs: step5DurationMs,
   });
-
-  const criticSummary = `Grounded ${scoredResults.length} live openings (${verifiedGithubCount} GitHub-verified). Prepared ${drafts.length} sandbox outreach drafts awaiting human approval.`;
 
   return AgentRunResponseSchema.parse({
     status: "awaiting_confirmation",
@@ -640,8 +671,8 @@ Rules:
     modelUsed,
     fallbackTriggered,
     plan,
-    results: scoredResults,
+    results: audit.verifiedResults,
     pendingAction,
-    criticSummary,
+    criticSummary: audit.criticSummary,
   });
 }
