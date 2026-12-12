@@ -283,17 +283,14 @@ function buildSearchQuery(input: SearchRolesInput): string {
   const locationPart = input.location.trim();
 
   if (input.relaxConstraints) {
-    const scopeTerms =
-      '(internship OR "entry level" OR junior OR hiring OR careers OR "software engineer" OR remote)';
     return locationPart.length > 0
-      ? `${rolePart} ${locationPart} OR remote ${scopeTerms}`
-      : `${rolePart} ${scopeTerms}`;
+      ? `${rolePart} ${locationPart} internship hiring careers`
+      : `${rolePart} internship hiring careers`;
   }
 
-  const baseTerms = "(internship OR intern OR hiring OR careers)";
   return locationPart.length > 0
-    ? `${rolePart} ${locationPart} ${baseTerms}`
-    : `${rolePart} ${baseTerms}`;
+    ? `${rolePart} ${locationPart} internship OR careers`
+    : `${rolePart} internship OR careers`;
 }
 
 function normalizeHttpUrl(rawUrl: string): string | null {
@@ -494,7 +491,7 @@ export async function searchRoles(
   appendUniqueHits(trustedHits);
 
   // Tier 2: Supplement with broad clean web career pages (still blocking spam/social/SEO farms)
-  if (combinedHits.length < 3) {
+  if (combinedHits.length < 5) {
     const cleanWebHits = await queryTavily({
       apiKey,
       query: searchQuery,
