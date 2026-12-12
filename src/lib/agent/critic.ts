@@ -182,6 +182,30 @@ function buildFallbackSubjectAndBody(
   };
 }
 
+function localizePostedLabel(
+  postedLabel: string | undefined,
+  language: LanguageCode
+): string | undefined {
+  if (!postedLabel) {
+    return undefined;
+  }
+  if (language === "ta") {
+    if (postedLabel === "Today") return "இன்று";
+    if (postedLabel === "Recent (30d)") return "கடந்த 30 நாட்கள்";
+    if (postedLabel === "Active Listing") return "செயலில் உள்ள வாய்ப்பு";
+    if (postedLabel === "Archive Listing") return "பழைய பதிவு";
+    return postedLabel;
+  }
+  if (language === "hi") {
+    if (postedLabel === "Today") return "आज";
+    if (postedLabel === "Recent (30d)") return "पिछले 30 दिन";
+    if (postedLabel === "Active Listing") return "सक्रिय अवसर";
+    if (postedLabel === "Archive Listing") return "पुराना पोस्ट";
+    return postedLabel;
+  }
+  return postedLabel;
+}
+
 export function auditAgentOutputs(input: CriticAuditInput): CriticAuditOutput {
   const safeUserName = input.userName.trim() || "Applicant";
 
@@ -204,22 +228,41 @@ export function auditAgentOutputs(input: CriticAuditInput): CriticAuditOutput {
 
   const removedCount = input.candidates.length - urlGroundedCandidates.length;
 
-  // 2. Score & Confidence Audit
-  const verifiedResults: RoleResult[] = urlGroundedCandidates.map((role) => {
-    const clampedScore = Math.min(100, Math.max(0, Math.round(role.fitScore)));
-    const { confidence, criticNote } = buildAuditedConfidenceAndNote(
-      role,
-      clampedScore,
-      input.requestedLanguage
-    );
+  // 2. Score, Recency, Priority & Confidence Audit
+  const sortedVerified = urlGroundedCandidates
+    .map((role) => {
+      const clampedScore = Math.min(100, Math.max(0, Math.round(role.fitScore)));
+      const { confidence, criticNote } = buildAuditedConfidenceAndNote(
+        role,
+        clampedScore,
+        input.requestedLanguage
+      );
 
-    return {
-      ...role,
-      fitScore: clampedScore,
-      confidence,
-      criticNote,
-    };
-  });
+      return {
+        ...role,
+        fitScore: clampedScore,
+        postedLabel: localizePostedLabel(role.postedLabel, input.requestedLanguage),
+        confidence,
+        criticNote,
+      };
+    })
+    .sort((a, b) => {
+      const priorityDiff =
+        (b.priorityScore ?? b.fitScore) - (a.priorityScore ?? a.fitScore);
+      if (priorityDiff !== 0) {
+        return priorityDiff;
+      }
+      const recencyDiff = (b.recencyScore ?? 0) - (a.recencyScore ?? 0);
+      if (recencyDiff !== 0) {
+        return recencyDiff;
+      }
+      return b.fitScore - a.fitScore;
+    });
+
+  const verifiedResults: RoleResult[] = sortedVerified.map((role, index) => ({
+    ...role,
+    priorityRank: index + 1,
+  }));
 
   // 3. Outreach Draft Audit & Sanitization
   const verifiedRolesByComposite = new Map<string, RoleResult>();

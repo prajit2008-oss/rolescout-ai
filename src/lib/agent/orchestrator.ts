@@ -56,6 +56,23 @@ const DraftGenerationOutputSchema = z.object({
   drafts: z.array(GeneratedDraftItemSchema),
 });
 
+const SENIOR_ROLE_REGEX =
+  /\b(?:senior|sr\.?|staff|principal|lead|manager|director|architect|sse[-\s]?2|5\s*[-–to]+\s*\d+\s*years?)\b/i;
+
+function computePriorityScore(params: {
+  fitScore: number;
+  recencyScore: number;
+  isTrustedSource: boolean;
+  githubVerified: boolean;
+}): number {
+  const weighted =
+    params.fitScore * 0.55 +
+    params.recencyScore * 0.3 +
+    (params.isTrustedSource ? 10 : 0) +
+    (params.githubVerified ? 5 : 0);
+  return Math.min(100, Math.max(0, Math.round(weighted)));
+}
+
 function slugifyCompany(company: string): string {
   const slug = company
     .toLowerCase()
@@ -390,8 +407,9 @@ Return a JSON object:
 }
 Strict Grounding Rules:
 - ONLY use "sourceUrl" values copied verbatim from the provided search hits.
-- Extract the actual hiring employer company name (NEVER output job-board aggregator names like Internshala, LinkedIn, Naukri, Indeed, Unstop, Wellfound, or Glassdoor as the company).
-- Extract at most ${intent.maxResults} distinct openings.
+- Extract the actual hiring employer company name (NEVER output job-board aggregator names like Internshala, LinkedIn, Naukri, Indeed, Unstop, Wellfound, Cutshort, or Glassdoor as the company).
+- Prefer genuine internship, trainee, fresher, or entry-level openings when the user requested internships; skip generic multi-company directory pages (e.g. "1240 Jobs in Bangalore").
+- Extract at most ${intent.maxResults} distinct openings ordered from strongest & most recent match first.
 - Do NOT invent companies, URLs, or unlisted openings. If a hit is not a job/internship/career page or relevant hiring post, skip it.`;
 
   const extractionUserPrompt = JSON.stringify({
@@ -400,6 +418,8 @@ Strict Grounding Rules:
     hits: tavilyHits.map((hit) => ({
       title: hit.title,
       url: hit.url,
+      source: hit.sourceBadge,
+      posted: hit.postedLabel,
       content: hit.content.slice(0, 700),
     })),
   });
@@ -412,39 +432,57 @@ Strict Grounding Rules:
   recordLlmMeta(extractionResult);
 
   // Grounding guard: keep ONLY roles whose sourceUrl matches a real Tavily hit URL
-  const exactUrlMap = new Map<string, string>();
-  const normalizedUrlMap = new Map<string, string>();
+  const exactHitMap = new Map<string, TavilyRoleHit>();
+  const normalizedHitMap = new Map<string, TavilyRoleHit>();
   for (const hit of tavilyHits) {
-    exactUrlMap.set(hit.url, hit.url);
+    exactHitMap.set(hit.url, hit);
     const norm = normalizeUrlKey(hit.url);
-    if (norm && !normalizedUrlMap.has(norm)) {
-      normalizedUrlMap.set(norm, hit.url);
+    if (norm && !normalizedHitMap.has(norm)) {
+      normalizedHitMap.set(norm, hit);
     }
   }
 
-  const groundedCandidates: ExtractedCandidate[] = [];
+  interface GroundedCandidateWithHit {
+    candidate: ExtractedCandidate;
+    hit: TavilyRoleHit;
+  }
+
+  const allGroundedWithHits: GroundedCandidateWithHit[] = [];
   const seenGroundedUrls = new Set<string>();
 
   for (const candidate of extractionResult.data.candidates) {
-    const exactMatch = exactUrlMap.get(candidate.sourceUrl);
+    const exactMatch = exactHitMap.get(candidate.sourceUrl);
     const normKey = normalizeUrlKey(candidate.sourceUrl);
-    const normalizedMatch = normKey ? normalizedUrlMap.get(normKey) : undefined;
-    const verifiedUrl = exactMatch ?? normalizedMatch;
+    const normalizedMatch = normKey ? normalizedHitMap.get(normKey) : undefined;
+    const matchedHit = exactMatch ?? normalizedMatch;
 
-    if (!verifiedUrl || seenGroundedUrls.has(verifiedUrl)) {
+    if (!matchedHit || seenGroundedUrls.has(matchedHit.url)) {
       continue;
     }
 
-    seenGroundedUrls.add(verifiedUrl);
-    groundedCandidates.push({
-      ...candidate,
-      sourceUrl: verifiedUrl,
+    seenGroundedUrls.add(matchedHit.url);
+    allGroundedWithHits.push({
+      candidate: {
+        ...candidate,
+        sourceUrl: matchedHit.url,
+      },
+      hit: matchedHit,
     });
-
-    if (groundedCandidates.length >= intent.maxResults) {
-      break;
-    }
   }
+
+  const wantsInternship = /\bintern/i.test(
+    `${request.prompt} ${intent.targetRole}`
+  );
+  const entryAppropriate = wantsInternship
+    ? allGroundedWithHits.filter(
+        (item) => !SENIOR_ROLE_REGEX.test(item.candidate.roleTitle)
+      )
+    : allGroundedWithHits;
+
+  const groundedWithHits = (
+    entryAppropriate.length > 0 ? entryAppropriate : allGroundedWithHits
+  ).slice(0, intent.maxResults);
+  const groundedCandidates = groundedWithHits.map((item) => item.candidate);
 
   const step2DurationMs = Math.max(1, Date.now() - step2Start);
 
@@ -507,10 +545,10 @@ Strict Grounding Rules:
     durationMs: step3DurationMs,
   });
 
-  // Step 4 — Calculate Deterministic Fit Scores
+  // Step 4 — Calculate Deterministic Fit Scores & Priority Ranking
   const step4Start = Date.now();
-  const scoredResults: RoleResult[] = groundedCandidates.map(
-    (candidate, index) => {
+  const scoredResults: RoleResult[] = groundedWithHits.map(
+    ({ candidate, hit }, index) => {
       const gh: GithubVerificationResult = githubResults[index] ?? {
         githubVerified: false,
         githubOrg: null,
@@ -527,6 +565,13 @@ Strict Grounding Rules:
         githubVerified: gh.githubVerified,
       });
 
+      const priorityScore = computePriorityScore({
+        fitScore: score.fitScore,
+        recencyScore: hit.recencyScore,
+        isTrustedSource: hit.isTrustedSource,
+        githubVerified: gh.githubVerified,
+      });
+
       return {
         id: `role-${index + 1}-${slugifyCompany(candidate.company)}`,
         company: candidate.company,
@@ -538,6 +583,12 @@ Strict Grounding Rules:
         missingSkills: score.missingSkills,
         fitScore: score.fitScore,
         scoreBreakdown: score.breakdown,
+        sourceDomain: hit.sourceDomain,
+        sourceBadge: hit.sourceBadge,
+        isTrustedSource: hit.isTrustedSource,
+        postedLabel: hit.postedLabel,
+        recencyScore: hit.recencyScore,
+        priorityScore,
         githubOrg: gh.githubOrg,
         githubTopLanguages: gh.githubTopLanguages,
         githubVerified: gh.githubVerified,
@@ -551,7 +602,17 @@ Strict Grounding Rules:
     }
   );
 
-  scoredResults.sort((a, b) => b.fitScore - a.fitScore);
+  scoredResults.sort((a, b) => {
+    const priorityDiff = (b.priorityScore ?? b.fitScore) - (a.priorityScore ?? a.fitScore);
+    if (priorityDiff !== 0) {
+      return priorityDiff;
+    }
+    const recencyDiff = (b.recencyScore ?? 0) - (a.recencyScore ?? 0);
+    if (recencyDiff !== 0) {
+      return recencyDiff;
+    }
+    return b.fitScore - a.fitScore;
+  });
   const step4DurationMs = Math.max(1, Date.now() - step4Start);
   const topScore = scoredResults[0]?.fitScore ?? 0;
 
@@ -641,7 +702,11 @@ Rules:
       );
     }
 
-    if (matchedIndex === -1 && !usedDraftIndices.has(index)) {
+    if (
+      matchedIndex === -1 &&
+      index < draftResult.data.drafts.length &&
+      !usedDraftIndices.has(index)
+    ) {
       matchedIndex = index;
     }
 

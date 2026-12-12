@@ -336,21 +336,39 @@ export function ConfirmationPanel({
     >
       {/* Security Header */}
       <div className="border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-6">
-        <div className="flex items-start gap-3">
-          <div className="h-9 w-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
-            <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <div className="h-9 w-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h3
+                id="confirmation-gate-heading"
+                className="text-sm sm:text-base font-semibold text-slate-900"
+              >
+                {labels.lockTitle}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                {labels.lockSubtitle}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h3
-              id="confirmation-gate-heading"
-              className="text-sm sm:text-base font-semibold text-slate-900"
+          {drafts.length > 1 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setLocalValidationError(null);
+                if (selectedIds.size === drafts.length) {
+                  setSelectedIds(new Set());
+                } else {
+                  setSelectedIds(new Set(drafts.map((d) => d.id)));
+                }
+              }}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
-              {labels.lockTitle}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-              {labels.lockSubtitle}
-            </p>
-          </div>
+              {labels.selectAllLabel} ({selectedCount}/{drafts.length})
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -403,7 +421,7 @@ export function ConfirmationPanel({
                       {draft.recipientEmail}
                     </span>
                     <span className="text-[10px] font-sans font-medium text-slate-500">
-                      Sandbox
+                      {labels.sandboxTag}
                     </span>
                   </div>
 
@@ -437,7 +455,7 @@ export function ConfirmationPanel({
                   htmlFor={subjectId}
                   className="block text-xs font-medium text-slate-700 mb-1"
                 >
-                  Subject
+                  {labels.subjectLabel}
                 </label>
                 <input
                   id={subjectId}
@@ -461,10 +479,10 @@ export function ConfirmationPanel({
                     htmlFor={bodyId}
                     className="block text-xs font-medium text-slate-700"
                   >
-                    Email Body
+                    {labels.bodyLabel}
                   </label>
                   <span className="text-[11px] text-slate-500 tabular-nums">
-                    {words} words · {chars} chars
+                    {words} {labels.wordsLabel} · {chars} {labels.charsLabel}
                   </span>
                 </div>
                 <textarea

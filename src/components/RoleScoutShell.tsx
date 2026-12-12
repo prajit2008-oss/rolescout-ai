@@ -272,14 +272,24 @@ export function RoleScoutShell() {
     [prompt, handleLanguageChange]
   );
 
+  const handlePromptChange = useCallback(
+    (nextPrompt: string) => {
+      setPrompt(nextPrompt);
+      if (/[\u0B80-\u0BFF]/.test(nextPrompt) && language !== "ta") {
+        handleLanguageChange("ta");
+      } else if (/[\u0900-\u097F]/.test(nextPrompt) && language !== "hi") {
+        handleLanguageChange("hi");
+      }
+    },
+    [language, handleLanguageChange]
+  );
+
   const handleApplyPreset = (
     presetPrompt: string,
     presetLanguage?: LanguageCode
   ) => {
     setPrompt(presetPrompt);
-    if (presetLanguage) {
-      handleLanguageChange(presetLanguage);
-    }
+    handleLanguageChange(presetLanguage ?? "en");
   };
 
   const handleConfirmOutreach = async (editedDrafts: OutreachDraft[]) => {
@@ -442,7 +452,7 @@ export function RoleScoutShell() {
           <div className="lg:col-span-5 space-y-6">
             <RequestForm
               prompt={prompt}
-              onPromptChange={setPrompt}
+              onPromptChange={handlePromptChange}
               tone={tone}
               onToneChange={handleToneChange}
               labels={labels.requestForm}
@@ -487,6 +497,52 @@ export function RoleScoutShell() {
           </div>
         </div>
       </main>
+
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  healthStatus === "ok"
+                    ? "bg-emerald-500"
+                    : healthStatus === "degraded"
+                      ? "bg-amber-500"
+                      : "bg-slate-400"
+                }`}
+              />
+              <span>RoleScout AI</span>
+            </span>
+            <span>{labels.footer.trustedSources}</span>
+            <span className="hidden md:inline text-slate-300" aria-hidden="true">
+              •
+            </span>
+            <span>{labels.footer.freshWindow}</span>
+            <span className="hidden md:inline text-slate-300" aria-hidden="true">
+              •
+            </span>
+            <span>{labels.footer.approvalRequired}</span>
+          </div>
+
+          <div className="flex items-center gap-4 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsGuideOpen(true)}
+              className="font-medium text-slate-700 hover:text-indigo-600 transition-colors"
+            >
+              {labels.footer.guideLink}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsProfileOpen(true)}
+              className="font-medium text-slate-700 hover:text-indigo-600 transition-colors"
+            >
+              {labels.footer.profileLink}
+            </button>
+          </div>
+        </div>
+      </footer>
 
       {isGuideOpen ? (
         <GuideDrawer

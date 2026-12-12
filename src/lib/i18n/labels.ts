@@ -74,6 +74,19 @@ export interface UiLabels {
     copiedBriefButton: string;
     exportCsvButton: string;
     exportIcsButton: string;
+    sortLabel: string;
+    sortPriority: string;
+    sortFit: string;
+    sortRecent: string;
+    priorityBadgePrefix: string;
+    verifiedSourcePrefix: string;
+    recentLabel: string;
+    saveRoleButton: string;
+    savedRoleButton: string;
+    savedOnlyLabel: string;
+    metricOpenings: string;
+    metricRecent: string;
+    metricTopPriority: string;
   };
   confirmationPanel: {
     lockTitle: string;
@@ -94,7 +107,12 @@ export interface UiLabels {
     fromLabel: string;
     toLabel: string;
     subjectLabel: string;
+    bodyLabel: string;
     messageIdLabel: string;
+    sandboxTag: string;
+    wordsLabel: string;
+    charsLabel: string;
+    selectAllLabel: string;
   };
   workspace: {
     tabRoles: string;
@@ -128,12 +146,23 @@ export interface UiLabels {
     bioExtractorTitle: string;
     bioExtractorPlaceholder: string;
     extractButton: string;
+    extractNoMatch: string;
+    extractAllPresent: string;
+    extractAddedSingle: string;
+    extractAddedPlural: string;
     pastRunsTitle: string;
     emptyRuns: string;
     rerunButton: string;
     clearHistoryButton: string;
     saveButton: string;
     savedBadge: string;
+  };
+  footer: {
+    trustedSources: string;
+    freshWindow: string;
+    approvalRequired: string;
+    guideLink: string;
+    profileLink: string;
   };
   guideDrawer: {
     title: string;
@@ -269,6 +298,19 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       copiedBriefButton: "Copied",
       exportCsvButton: "Export CSV",
       exportIcsButton: "Calendar Reminder",
+      sortLabel: "Sort:",
+      sortPriority: "Priority Order",
+      sortFit: "Highest Fit",
+      sortRecent: "Most Recent",
+      priorityBadgePrefix: "Priority",
+      verifiedSourcePrefix: "Legit Source",
+      recentLabel: "Recent (30d)",
+      saveRoleButton: "Save",
+      savedRoleButton: "Saved",
+      savedOnlyLabel: "Saved only",
+      metricOpenings: "Verified Openings",
+      metricRecent: "Recent (30d)",
+      metricTopPriority: "Top Priority Match",
     },
     confirmationPanel: {
       lockTitle: "Review & Approve Outreach Drafts",
@@ -291,7 +333,12 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       fromLabel: "From",
       toLabel: "To",
       subjectLabel: "Subject",
+      bodyLabel: "Email Body",
       messageIdLabel: "Receipt ID",
+      sandboxTag: "Sandbox",
+      wordsLabel: "words",
+      charsLabel: "chars",
+      selectAllLabel: "Select all",
     },
     workspace: {
       tabRoles: "Matched Roles",
@@ -346,12 +393,23 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       bioExtractorPlaceholder:
         "Paste your resume summary or project skills (e.g. Built FastAPI + React + PostgreSQL apps with Docker and Embedded C on ESP32)...",
       extractButton: "Extract Skills",
+      extractNoMatch: "No engineering skills detected in text",
+      extractAllPresent: "All detected skills already in profile",
+      extractAddedSingle: "new skill added",
+      extractAddedPlural: "new skills added",
       pastRunsTitle: "Past Searches",
       emptyRuns: "No previous searches recorded in this browser yet.",
       rerunButton: "Run Again",
       clearHistoryButton: "Clear History",
       saveButton: "Save Profile",
       savedBadge: "Saved",
+    },
+    footer: {
+      trustedSources: "Trusted Career Portals & ATS Only",
+      freshWindow: "Freshness Window: Last 30 Days",
+      approvalRequired: "Human Approval Required Before Send",
+      guideLink: "Guide",
+      profileLink: "Profile & Memory",
     },
     guideDrawer: {
       title: "How to Use RoleScout AI",
@@ -528,6 +586,19 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       copiedBriefButton: "நகலெடுக்கப்பட்டது",
       exportCsvButton: "CSV பதிவிறக்கு",
       exportIcsButton: "நினைவூட்டல் (.ics)",
+      sortLabel: "வரிசை:",
+      sortPriority: "முன்னுரிமை வரிசை",
+      sortFit: "உயர் பொருத்தம்",
+      sortRecent: "சமீபத்தியவை",
+      priorityBadgePrefix: "முன்னுரிமை",
+      verifiedSourcePrefix: "நம்பக தளம்",
+      recentLabel: "சமீபத்திய (30 நாட்கள்)",
+      saveRoleButton: "சேமி",
+      savedRoleButton: "சேமிக்கப்பட்டது",
+      savedOnlyLabel: "சேமித்தவை மட்டும்",
+      metricOpenings: "சரிபார்க்கப்பட்டவை",
+      metricRecent: "சமீபத்திய (30நா)",
+      metricTopPriority: "சிறந்த பொருத்தம்",
     },
     confirmationPanel: {
       lockTitle: "மின்னஞ்சல் வரைவுகளைப் பார்த்து ஒப்புதல் அளிக்கவும்",
@@ -550,7 +621,12 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       fromLabel: "அனுப்புநர்",
       toLabel: "பெறுநர்",
       subjectLabel: "தலைப்பு",
+      bodyLabel: "மின்னஞ்சல் உரை",
       messageIdLabel: "ரசீது எண்",
+      sandboxTag: "சோதனை",
+      wordsLabel: "சொற்கள்",
+      charsLabel: "எழுத்துகள்",
+      selectAllLabel: "அனைத்தையும் தேர்ந்தெடு",
     },
     workspace: {
       tabRoles: "பொருந்திய வாய்ப்புகள்",
@@ -604,12 +680,23 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       bioExtractorPlaceholder:
         "உங்கள் resume சுருக்கம் அல்லது திட்ட விவரங்களை ஒட்டவும் (எ.கா. FastAPI, React, PostgreSQL, Docker, Embedded C)...",
       extractButton: "திறன்களைப் பிரித்தெடு",
+      extractNoMatch: "உரையில் தொழில்நுட்பத் திறன்கள் கண்டறியப்படவில்லை",
+      extractAllPresent: "கண்டறியப்பட்ட திறன்கள் ஏற்கனவே உள்ளன",
+      extractAddedSingle: "புதிய திறன் சேர்க்கப்பட்டது",
+      extractAddedPlural: "புதிய திறன்கள் சேர்க்கப்பட்டன",
       pastRunsTitle: "முந்தைய தேடல்கள்",
       emptyRuns: "இந்த உலாவியில் முந்தைய தேடல்கள் எதுவும் இல்லை.",
       rerunButton: "மீண்டும் இயக்கு",
       clearHistoryButton: "வரலாற்றை அழி",
       saveButton: "சுயவிவரத்தைச் சேமி",
       savedBadge: "சேமிக்கப்பட்டது",
+    },
+    footer: {
+      trustedSources: "நம்பகமான வேலை தளங்கள் மட்டுமே",
+      freshWindow: "புதிய பதிவுகள்: கடந்த 30 நாட்கள்",
+      approvalRequired: "அனுப்பும் முன் உங்கள் ஒப்புதல் கட்டாயம்",
+      guideLink: "வழிகாட்டி",
+      profileLink: "சுயவிவரம் & நினைவகம்",
     },
     guideDrawer: {
       title: "RoleScout AI வழிகாட்டி",
@@ -786,6 +873,19 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       copiedBriefButton: "कॉपी हो गया",
       exportCsvButton: "CSV निर्यात",
       exportIcsButton: "कैलेंडर रिमाइंडर",
+      sortLabel: "क्रम:",
+      sortPriority: "प्राथमिकता क्रम",
+      sortFit: "उच्चतम फ़िट",
+      sortRecent: "नवीनतम पोस्ट",
+      priorityBadgePrefix: "प्राथमिकता",
+      verifiedSourcePrefix: "विश्वसनीय स्रोत",
+      recentLabel: "नवीनतम (30 दिन)",
+      saveRoleButton: "सहेजें",
+      savedRoleButton: "सहेजा गया",
+      savedOnlyLabel: "केवल सहेजे गए",
+      metricOpenings: "सत्यापित अवसर",
+      metricRecent: "नवीनतम (30 दिन)",
+      metricTopPriority: "शीर्ष प्राथमिकता स्कोर",
     },
     confirmationPanel: {
       lockTitle: "आउटरीच ड्राफ्ट की समीक्षा और स्वीकृति दें",
@@ -808,7 +908,12 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       fromLabel: "प्रेषक",
       toLabel: "प्राप्तकर्ता",
       subjectLabel: "विषय",
+      bodyLabel: "ईमेल संदेश",
       messageIdLabel: "रसीद आईडी",
+      sandboxTag: "सैंडबॉक्स",
+      wordsLabel: "शब्द",
+      charsLabel: "अक्षर",
+      selectAllLabel: "सभी चुनें",
     },
     workspace: {
       tabRoles: "मिलते अवसर",
@@ -863,12 +968,23 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       bioExtractorPlaceholder:
         "अपना रिज़्यूमे सारांश या प्रोजेक्ट कौशल पेस्ट करें (जैसे FastAPI, React, PostgreSQL, Docker, IoT)...",
       extractButton: "कौशल निकालें",
+      extractNoMatch: "टेक्स्ट में कोई तकनीकी कौशल नहीं मिला",
+      extractAllPresent: "पहचाने गए सभी कौशल पहले से मौजूद हैं",
+      extractAddedSingle: "नया कौशल जोड़ा गया",
+      extractAddedPlural: "नए कौशल जोड़े गए",
       pastRunsTitle: "पिछली खोजें",
       emptyRuns: "इस ब्राउज़र में अभी तक कोई पिछली खोज सहेजी नहीं गई है।",
       rerunButton: "फिर चलाएं",
       clearHistoryButton: "इतिहास साफ़ करें",
       saveButton: "प्रोफ़ाइल सहेजें",
       savedBadge: "सहेजा गया",
+    },
+    footer: {
+      trustedSources: "केवल विश्वसनीय करियर पोर्टल और ATS",
+      freshWindow: "नवीनतम पोस्ट: पिछले 30 दिन",
+      approvalRequired: "भेजने से पहले मानव स्वीकृति आवश्यक",
+      guideLink: "गाइड",
+      profileLink: "प्रोफ़ाइल और मेमोरी",
     },
     guideDrawer: {
       title: "RoleScout AI उपयोग गाइड",

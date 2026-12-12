@@ -189,7 +189,7 @@ export function ProfileMemoryDrawer({
   const handleExtractBioSkills = () => {
     const detected = extractSkillsFromText(bioSnippet);
     if (detected.length === 0) {
-      setExtractFeedback("No engineering skills detected in text");
+      setExtractFeedback(labels.extractNoMatch);
       return;
     }
 
@@ -201,7 +201,7 @@ export function ProfileMemoryDrawer({
     );
 
     if (newlyAdded.length === 0) {
-      setExtractFeedback("All detected skills already in profile");
+      setExtractFeedback(labels.extractAllPresent);
       return;
     }
 
@@ -214,8 +214,10 @@ export function ProfileMemoryDrawer({
     }));
 
     setExtractFeedback(
-      `Added ${skillsToAppend.length} new ${
-        skillsToAppend.length === 1 ? "skill" : "skills"
+      `${skillsToAppend.length} ${
+        skillsToAppend.length === 1
+          ? labels.extractAddedSingle
+          : labels.extractAddedPlural
       }`
     );
   };

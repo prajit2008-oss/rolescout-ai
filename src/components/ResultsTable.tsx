@@ -1,9 +1,19 @@
 "use client";
 
 import type React from "react";
-import { Code2, ExternalLink, MapPin, ShieldCheck } from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  Bookmark,
+  Clock,
+  Code2,
+  ExternalLink,
+  MapPin,
+  ShieldCheck,
+} from "lucide-react";
 import type { UiLabels } from "@/lib/i18n/labels";
 import type { ConfidenceLevel, RoleResult } from "@/lib/schemas/agent";
+
+type SortMode = "priority" | "fit" | "recent";
 
 interface ResultsTableProps {
   results: RoleResult[];
@@ -55,18 +65,76 @@ export function ResultsTable({
   labels,
   headerActions,
 }: ResultsTableProps) {
+  const [sortMode, setSortMode] = useState<SortMode>("priority");
+  const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
+  const [savedOnly, setSavedOnly] = useState<boolean>(false);
+
+  const toggleSavedRole = (roleId: string) => {
+    setSavedIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(roleId)) {
+        next.delete(roleId);
+        if (next.size === 0) {
+          setSavedOnly(false);
+        }
+      } else {
+        next.add(roleId);
+      }
+      return next;
+    });
+  };
+
+  const recentCount = useMemo(
+    () => results.filter((r) => (r.recencyScore ?? 75) >= 65).length,
+    [results]
+  );
+
+  const topFit = useMemo(
+    () => results.reduce((max, r) => Math.max(max, r.fitScore), 0),
+    [results]
+  );
+
+  const displayedResults = useMemo(() => {
+    const filtered =
+      savedOnly && savedIds.size > 0
+        ? results.filter((role) => savedIds.has(role.id))
+        : results;
+
+    return [...filtered].sort((a, b) => {
+      if (sortMode === "fit") {
+        return b.fitScore - a.fitScore;
+      }
+      if (sortMode === "recent") {
+        const recencyDiff = (b.recencyScore ?? 0) - (a.recencyScore ?? 0);
+        return recencyDiff !== 0 ? recencyDiff : b.fitScore - a.fitScore;
+      }
+      const rankA = a.priorityRank ?? Number.MAX_SAFE_INTEGER;
+      const rankB = b.priorityRank ?? Number.MAX_SAFE_INTEGER;
+      if (rankA !== rankB) {
+        return rankA - rankB;
+      }
+      return (b.priorityScore ?? b.fitScore) - (a.priorityScore ?? a.fitScore);
+    });
+  }, [results, sortMode, savedOnly, savedIds]);
+
+  const sortOptions: ReadonlyArray<{ mode: SortMode; label: string }> = [
+    { mode: "priority", label: labels.sortPriority },
+    { mode: "fit", label: labels.sortFit },
+    { mode: "recent", label: labels.sortRecent },
+  ];
+
   return (
     <section
       aria-labelledby="verified-roles-heading"
       className="space-y-4"
     >
       {/* Self-Check Critic Banner */}
-      <div className="rounded-xl border border-slate-200 border-l-4 border-l-emerald-600 bg-white p-5 shadow-sm space-y-3">
+      <div className="rounded-xl border border-slate-200 border-l-4 border-l-emerald-600 bg-white p-5 shadow-sm space-y-3.5">
         <div className="flex items-start gap-3 min-w-0">
           <div className="h-8 w-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2
               id="verified-roles-heading"
               className="text-sm font-semibold text-slate-900"
@@ -79,6 +147,73 @@ export function ResultsTable({
           </div>
         </div>
 
+        {/* Metrics Summary Strip */}
+        <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
+          <div>
+            <p className="text-[11px] text-slate-500">{labels.metricOpenings}</p>
+            <p className="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">
+              {results.length}
+            </p>
+          </div>
+          <div className="border-x border-slate-200 px-3">
+            <p className="text-[11px] text-slate-500">{labels.metricRecent}</p>
+            <p className="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">
+              {recentCount}
+            </p>
+          </div>
+          <div className="pl-1">
+            <p className="text-[11px] text-slate-500">{labels.metricTopPriority}</p>
+            <p className="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">
+              {topFit}/100
+            </p>
+          </div>
+        </div>
+
+        {/* Sort + Bookmark Filter Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-slate-500 mr-0.5">
+              {labels.sortLabel}
+            </span>
+            {sortOptions.map((option) => {
+              const isSelected = sortMode === option.mode;
+              return (
+                <button
+                  key={option.mode}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setSortMode(option.mode)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                    isSelected
+                      ? "bg-slate-900 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200/70"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {savedIds.size > 0 ? (
+            <button
+              type="button"
+              aria-pressed={savedOnly}
+              onClick={() => setSavedOnly((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                savedOnly
+                  ? "border-indigo-300 bg-indigo-50 text-indigo-700"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <Bookmark className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>
+                {labels.savedOnlyLabel} ({savedIds.size})
+              </span>
+            </button>
+          ) : null}
+        </div>
+
         {headerActions ? (
           <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
             {headerActions}
@@ -88,19 +223,30 @@ export function ResultsTable({
 
       {/* Role Cards Stack */}
       <div className="space-y-4">
-        {results.map((role) => {
+        {displayedResults.map((role, index) => {
           const scoreBarClass = getScoreBarClass(role.fitScore);
           const confidencePill = getConfidencePill(role.confidence, labels);
+          const rankNumber = role.priorityRank ?? index + 1;
+          const isSaved = savedIds.has(role.id);
 
           return (
             <article
               key={role.id}
               className="bg-white border border-slate-200 rounded-xl shadow-sm p-5 sm:p-6 space-y-4"
             >
-              {/* Top Row: Company, Role, Location + Fit Score & Confidence */}
+              {/* Top Row: Priority Rank, Company, Role, Location + Fit Score & Confidence */}
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                        rankNumber === 1
+                          ? "bg-slate-900 text-white"
+                          : "bg-slate-100 border border-slate-200 text-slate-700"
+                      }`}
+                    >
+                      #{rankNumber} {labels.priorityBadgePrefix}
+                    </span>
                     <h3 className="text-base font-semibold text-slate-900 tracking-tight">
                       {role.company}
                     </h3>
@@ -115,9 +261,44 @@ export function ResultsTable({
                   <p className="text-sm font-medium text-slate-700">
                     {role.roleTitle}
                   </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    {role.sourceBadge ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"
+                        />
+                        <span>
+                          {labels.verifiedSourcePrefix}: {role.sourceBadge}
+                        </span>
+                      </span>
+                    ) : null}
+                    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                      <Clock className="h-3 w-3 text-slate-500 shrink-0" aria-hidden="true" />
+                      <span>{role.postedLabel ?? labels.recentLabel}</span>
+                    </span>
+                  </div>
                 </div>
 
                 <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-pressed={isSaved}
+                      onClick={() => toggleSavedRole(role.id)}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                        isSaved
+                          ? "border-indigo-300 bg-indigo-50 text-indigo-700"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                      }`}
+                    >
+                      <Bookmark className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>
+                        {isSaved ? labels.savedRoleButton : labels.saveRoleButton}
+                      </span>
+                    </button>
+                  </div>
+
                   <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 min-w-[124px]">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">

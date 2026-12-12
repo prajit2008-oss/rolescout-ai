@@ -17,10 +17,13 @@ function escapeCsvCell(rawValue: string | number | boolean): string {
 
 export function buildTrackerCsv(results: RoleResult[]): string {
   const headers = [
+    "Priority",
     "Company",
     "Role Title",
     "Location",
     "Fit Score",
+    "Posted",
+    "Verified Source",
     "Confidence",
     "Matched Skills",
     "Missing Skills",
@@ -33,11 +36,14 @@ export function buildTrackerCsv(results: RoleResult[]): string {
 
   const rows: string[][] = [
     headers,
-    ...results.map((role) => [
+    ...results.map((role, index) => [
+      `#${role.priorityRank ?? index + 1}`,
       role.company,
       role.roleTitle,
       role.location,
       String(role.fitScore),
+      role.postedLabel ?? "Recent (30d)",
+      role.sourceBadge ?? role.sourceDomain ?? "Verified Link",
       role.confidence,
       role.matchedSkills.join("; "),
       role.missingSkills.join("; "),
