@@ -230,12 +230,13 @@ function isAuthError(err: unknown): boolean {
     return false;
   }
   const msg = err.message.toLowerCase();
+  if (msg.includes("quota") || msg.includes("rate limit") || msg.includes("429")) {
+    return false;
+  }
   return (
     msg.includes("401") ||
-    msg.includes("403") ||
     msg.includes("api_key_invalid") ||
     msg.includes("api key not valid") ||
-    msg.includes("permission_denied") ||
     msg.includes("unauthenticated")
   );
 }

@@ -36,6 +36,14 @@ function formatDispatchTimestamp(isoString: string): string {
   return date.toLocaleString();
 }
 
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) {
+    return 0;
+  }
+  return trimmed.split(/\s+/).length;
+}
+
 export function ConfirmationPanel({
   pendingAction,
   isSubmitting,
@@ -52,6 +60,9 @@ export function ConfirmationPanel({
     () => new Set(pendingAction.drafts.map((draft) => draft.id))
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [localValidationError, setLocalValidationError] = useState<
+    string | null
+  >(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -63,6 +74,7 @@ export function ConfirmationPanel({
   }, []);
 
   const toggleDraftSelection = (draftId: string) => {
+    setLocalValidationError(null);
     setSelectedIds((previous) => {
       const next = new Set(previous);
       if (next.has(draftId)) {
@@ -79,6 +91,9 @@ export function ConfirmationPanel({
     field: "subject" | "body",
     value: string
   ) => {
+    if (localValidationError) {
+      setLocalValidationError(null);
+    }
     setDrafts((previous) =>
       previous.map((draft) =>
         draft.id === draftId ? { ...draft, [field]: value } : draft
@@ -104,6 +119,21 @@ export function ConfirmationPanel({
 
   const selectedDrafts = drafts.filter((draft) => selectedIds.has(draft.id));
   const selectedCount = selectedDrafts.length;
+
+  const handleApproveClick = () => {
+    const hasEmptySelectedDraft = selectedDrafts.some(
+      (draft) =>
+        draft.subject.trim().length === 0 || draft.body.trim().length === 0
+    );
+
+    if (hasEmptySelectedDraft) {
+      setLocalValidationError(labels.emptyDraftError);
+      return;
+    }
+
+    setLocalValidationError(null);
+    void onConfirm(selectedDrafts);
+  };
 
   if (dispatchResult !== null) {
     return (
@@ -175,6 +205,8 @@ export function ConfirmationPanel({
     );
   }
 
+  const displayedError = localValidationError ?? errorMessage;
+
   return (
     <section
       aria-labelledby="confirmation-gate-heading"
@@ -207,6 +239,10 @@ export function ConfirmationPanel({
           const isCopied = copiedId === draft.id;
           const subjectId = `draft-subject-${draft.id}`;
           const bodyId = `draft-body-${draft.id}`;
+          const subjectEmpty = isSelected && draft.subject.trim().length === 0;
+          const bodyEmpty = isSelected && draft.body.trim().length === 0;
+          const words = countWords(draft.body);
+          const chars = draft.body.length;
 
           return (
             <div
@@ -284,17 +320,27 @@ export function ConfirmationPanel({
                   onChange={(event) =>
                     updateDraftField(draft.id, "subject", event.target.value)
                   }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-2 focus:outline-transparent focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                  aria-invalid={subjectEmpty ? "true" : undefined}
+                  className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 focus:outline-2 focus:outline-transparent focus:ring-2 ${
+                    subjectEmpty
+                      ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                      : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20"
+                  }`}
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor={bodyId}
-                  className="block text-xs font-medium text-slate-700 mb-1"
-                >
-                  Email Body
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label
+                    htmlFor={bodyId}
+                    className="block text-xs font-medium text-slate-700"
+                  >
+                    Email Body
+                  </label>
+                  <span className="text-[11px] text-slate-500 tabular-nums">
+                    {words} words · {chars} chars
+                  </span>
+                </div>
                 <textarea
                   id={bodyId}
                   rows={4}
@@ -302,14 +348,19 @@ export function ConfirmationPanel({
                   onChange={(event) =>
                     updateDraftField(draft.id, "body", event.target.value)
                   }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 leading-relaxed focus:outline-2 focus:outline-transparent focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-y"
+                  aria-invalid={bodyEmpty ? "true" : undefined}
+                  className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 leading-relaxed focus:outline-2 focus:outline-transparent focus:ring-2 resize-y ${
+                    bodyEmpty
+                      ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                      : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20"
+                  }`}
                 />
               </div>
             </div>
           );
         })}
 
-        {errorMessage ? (
+        {displayedError ? (
           <div
             role="alert"
             className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs sm:text-sm text-rose-800"
@@ -318,7 +369,7 @@ export function ConfirmationPanel({
               className="h-4 w-4 text-rose-600 mt-0.5 shrink-0"
               aria-hidden="true"
             />
-            <p className="leading-snug">{errorMessage}</p>
+            <p className="leading-snug">{displayedError}</p>
           </div>
         ) : null}
 
@@ -335,7 +386,7 @@ export function ConfirmationPanel({
           <button
             type="button"
             disabled={selectedCount === 0 || isSubmitting}
-            onClick={() => void onConfirm(selectedDrafts)}
+            onClick={handleApproveClick}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
             {isSubmitting ? (

@@ -54,6 +54,13 @@ export const PlanStepSchema = z.object({
 });
 export type PlanStep = z.infer<typeof PlanStepSchema>;
 
+export const ScoreBreakdownSchema = z.object({
+  skillScore: z.number().min(0).max(60),
+  githubScore: z.number().min(0).max(25),
+  locationScore: z.number().min(0).max(15),
+});
+export type ScoreBreakdown = z.infer<typeof ScoreBreakdownSchema>;
+
 export const RoleResultSchema = z.object({
   id: z.string(),
   company: z.string(),
@@ -64,6 +71,7 @@ export const RoleResultSchema = z.object({
   matchedSkills: z.array(z.string()),
   missingSkills: z.array(z.string()),
   fitScore: z.number().min(0).max(100),
+  scoreBreakdown: ScoreBreakdownSchema.optional(),
   githubOrg: z.string().url().nullable(),
   githubTopLanguages: z.array(z.string()),
   githubVerified: z.boolean(),

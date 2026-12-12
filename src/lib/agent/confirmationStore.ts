@@ -158,10 +158,18 @@ export function validateApprovedDrafts(
 
     if (
       edited.company !== original.company ||
-      edited.recipientEmail !== original.recipientEmail
+      edited.roleTitle !== original.roleTitle ||
+      edited.recipientEmail !== original.recipientEmail ||
+      edited.language !== original.language
     ) {
       throw new ConfirmationSecurityError(
-        "Approved drafts cannot alter signed company or recipient email addresses."
+        "Approved drafts cannot alter signed company, role, language, or recipient email addresses."
+      );
+    }
+
+    if (edited.subject.trim().length === 0 || edited.body.trim().length === 0) {
+      throw new ConfirmationSecurityError(
+        `Draft for ${edited.company} must include a non-empty subject and body.`
       );
     }
   }

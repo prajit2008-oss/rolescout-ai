@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -47,6 +48,10 @@ const SafeErrorResponseSchema = z.object({
   message: z.string(),
 });
 
+const HealthResponseSchema = z.object({
+  status: z.enum(["ok", "degraded"]),
+});
+
 function buildOptimisticRunningPlan(activeStepNumber: number): PlanStep[] {
   return DEFAULT_BLUEPRINT_PLAN.map((step) => {
     if (step.stepNumber < activeStepNumber) {
@@ -69,8 +74,13 @@ export function RoleScoutShell() {
   const language = memory.profile.language;
   const tone = memory.profile.tone;
 
+  const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
   const [prompt, setPrompt] = useState<string>("");
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
+  const [healthStatus, setHealthStatus] = useState<"ok" | "degraded" | null>(
+    null
+  );
 
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [optimisticStep, setOptimisticStep] = useState<number>(1);
@@ -84,6 +94,33 @@ export function RoleScoutShell() {
   const [isConfirming, setIsConfirming] = useState<boolean>(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function checkHealth(): Promise<void> {
+      try {
+        const res = await fetch("/api/health", {
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          return;
+        }
+        const json = (await res.json()) as unknown;
+        const parsed = HealthResponseSchema.safeParse(json);
+        if (parsed.success) {
+          setHealthStatus(parsed.data.status);
+        }
+      } catch {
+        // Ignore aborted or offline health checks
+      }
+    }
+
+    void checkHealth();
+    return () => {
+      controller.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (!isRunning) {
@@ -315,6 +352,14 @@ export function RoleScoutShell() {
     clearPastRuns(getSessionMemorySnapshot());
   };
 
+  const handleEditPrompt = () => {
+    promptTextareaRef.current?.focus();
+    promptTextareaRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  };
+
   const displayedPlan = useMemo<PlanStep[]>(() => {
     if (isRunning) {
       return buildOptimisticRunningPlan(optimisticStep);
@@ -324,6 +369,19 @@ export function RoleScoutShell() {
     }
     return DEFAULT_BLUEPRINT_PLAN;
   }, [isRunning, optimisticStep, agentResponse]);
+
+  const canBroadenRetry = useMemo<boolean>(() => {
+    if (!agentResponse || agentResponse.status !== "failed_safely") {
+      return false;
+    }
+    const step1Failed = agentResponse.plan.some(
+      (step) => step.stepNumber === 1 && step.status === "failed"
+    );
+    const missingKey = agentResponse.failureReason
+      ?.toLowerCase()
+      .includes("api_key");
+    return !step1Failed && !missingKey;
+  }, [agentResponse]);
 
   const traceStatus: TraceExecutionStatus = isRunning
     ? "running"
@@ -349,6 +407,7 @@ export function RoleScoutShell() {
         language={language}
         onLanguageChange={handleLanguageChange}
         skillCount={memory.profile.skills.length}
+        healthStatus={healthStatus}
         labels={labels.header}
         onOpenProfile={() => setIsProfileOpen(true)}
       />
@@ -362,6 +421,7 @@ export function RoleScoutShell() {
               tone={tone}
               onToneChange={handleToneChange}
               labels={labels.requestForm}
+              textareaRef={promptTextareaRef}
               onApplyPreset={handleApplyPreset}
               onSubmitRequest={() => void executeAgentRun(false)}
               isSubmitting={isRunning}
@@ -378,7 +438,9 @@ export function RoleScoutShell() {
               status={traceStatus}
               failureReason={agentResponse?.failureReason}
               recoverySuggestion={agentResponse?.recoverySuggestion}
+              canBroadenRetry={canBroadenRetry}
               onRetryBroadened={() => void executeAgentRun(true)}
+              onEditPrompt={handleEditPrompt}
             />
           </div>
 
@@ -393,10 +455,12 @@ export function RoleScoutShell() {
               confirmError={confirmError}
               userName={memory.profile.name}
               labels={labels}
+              canBroadenRetry={canBroadenRetry}
               onConfirmOutreach={handleConfirmOutreach}
               onCancelOutreach={() => setIsCancelled(true)}
               onRetry={() => void executeAgentRun(false)}
               onRetryBroadened={() => void executeAgentRun(true)}
+              onEditPrompt={handleEditPrompt}
             />
           </div>
         </div>

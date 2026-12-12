@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Cpu,
+  Edit3,
   Loader2,
   MinusCircle,
   RefreshCw,
@@ -29,7 +30,9 @@ interface ExecutionTraceProps {
   status?: TraceExecutionStatus;
   failureReason?: string;
   recoverySuggestion?: string;
+  canBroadenRetry?: boolean;
   onRetryBroadened?: () => void;
+  onEditPrompt?: () => void;
 }
 
 function getCompletedCount(steps: ReadonlyArray<PlanStep>): number {
@@ -136,7 +139,9 @@ export function ExecutionTrace({
   status = "idle",
   failureReason,
   recoverySuggestion,
+  canBroadenRetry = true,
   onRetryBroadened,
+  onEditPrompt,
 }: ExecutionTraceProps) {
   const completedCount = getCompletedCount(plan);
 
@@ -262,7 +267,7 @@ export function ExecutionTrace({
             </div>
           </div>
 
-          {onRetryBroadened ? (
+          {canBroadenRetry && onRetryBroadened ? (
             <button
               type="button"
               disabled={isRunning}
@@ -271,6 +276,16 @@ export function ExecutionTrace({
             >
               <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{labels.retryButton}</span>
+            </button>
+          ) : onEditPrompt ? (
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={onEditPrompt}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-medium text-amber-900 shadow-xs hover:bg-amber-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              <Edit3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{labels.editPromptButton}</span>
             </button>
           ) : null}
         </div>

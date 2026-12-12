@@ -34,25 +34,28 @@ function getScoreColors(fitScore: number): {
   };
 }
 
-function getConfidencePill(confidence: ConfidenceLevel): {
+function getConfidencePill(
+  confidence: ConfidenceLevel,
+  labels: UiLabels["resultsTable"]
+): {
   label: string;
   classes: string;
 } {
   switch (confidence) {
     case "high":
       return {
-        label: "High Confidence",
+        label: labels.confidenceHigh,
         classes: "bg-emerald-50 border-emerald-200 text-emerald-700",
       };
     case "medium":
       return {
-        label: "Medium Confidence",
+        label: labels.confidenceMedium,
         classes: "bg-indigo-50 border-indigo-200 text-indigo-700",
       };
     case "low":
     default:
       return {
-        label: "Low Confidence",
+        label: labels.confidenceLow,
         classes: "bg-amber-50 border-amber-200 text-amber-700",
       };
   }
@@ -101,7 +104,7 @@ export function ResultsTable({
       <div className="space-y-4">
         {results.map((role) => {
           const scoreColors = getScoreColors(role.fitScore);
-          const confidencePill = getConfidencePill(role.confidence);
+          const confidencePill = getConfidencePill(role.confidence, labels);
 
           return (
             <article
@@ -155,6 +158,36 @@ export function ResultsTable({
                   </span>
                 </div>
               </div>
+
+              {/* Explainable Score Breakdown */}
+              {role.scoreBreakdown ? (
+                <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-slate-600 truncate">
+                      {labels.scoreBreakdownSkills}
+                    </span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      {role.scoreBreakdown.skillScore}/60
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1 border-x border-slate-200 px-2">
+                    <span className="text-slate-600 truncate">
+                      {labels.scoreBreakdownGithub}
+                    </span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      {role.scoreBreakdown.githubScore}/25
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-slate-600 truncate">
+                      {labels.scoreBreakdownLocation}
+                    </span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      {role.scoreBreakdown.locationScore}/15
+                    </span>
+                  </div>
+                </div>
+              ) : null}
 
               {/* Middle Row: Summary + Source & GitHub Verification */}
               <div className="space-y-3">
@@ -223,7 +256,7 @@ export function ResultsTable({
                     </div>
                   ) : (
                     <p className="text-xs text-slate-500">
-                      No direct skill overlap detected
+                      {labels.noMatchedSkills}
                     </p>
                   )}
                 </div>
@@ -245,7 +278,7 @@ export function ResultsTable({
                     </div>
                   ) : (
                     <p className="text-xs text-slate-500">
-                      No major skill gaps flagged
+                      {labels.noMissingSkills}
                     </p>
                   )}
                 </div>

@@ -47,6 +47,7 @@ type ExtractedCandidate = z.infer<typeof ExtractedCandidateSchema>;
 
 const GeneratedDraftItemSchema = z.object({
   company: z.string().trim().min(1),
+  roleTitle: z.string().trim().optional().default(""),
   subject: z.string().trim().min(3).max(200),
   body: z.string().trim().min(20).max(2000),
 });
@@ -384,6 +385,7 @@ Return a JSON object:
 }
 Strict Grounding Rules:
 - ONLY use "sourceUrl" values copied verbatim from the provided search hits.
+- Extract the actual hiring employer company name (NEVER output job-board aggregator names like Internshala, LinkedIn, Naukri, Indeed, Unstop, Wellfound, or Glassdoor as the company).
 - Extract at most ${intent.maxResults} distinct openings.
 - Do NOT invent companies, URLs, or unlisted openings. If a hit is not a job/internship/career page or relevant hiring post, skip it.`;
 
@@ -520,6 +522,7 @@ Strict Grounding Rules:
         matchedSkills: score.matchedSkills,
         missingSkills: score.missingSkills,
         fitScore: score.fitScore,
+        scoreBreakdown: score.breakdown,
         githubOrg: gh.githubOrg,
         githubTopLanguages: gh.githubTopLanguages,
         githubVerified: gh.githubVerified,
@@ -563,6 +566,7 @@ Return a JSON object:
   "drafts": [
     {
       "company": string (exact company name from input),
+      "roleTitle": string (exact roleTitle from input),
       "subject": string,
       "body": string
     }
@@ -597,11 +601,36 @@ Rules:
   });
   recordLlmMeta(draftResult);
 
+  const usedDraftIndices = new Set<number>();
   const drafts: OutreachDraft[] = topRolesForDrafts.map((role, index) => {
+    const companyLower = role.company.trim().toLowerCase();
+    const roleLower = role.roleTitle.trim().toLowerCase();
+
+    let matchedIndex = draftResult.data.drafts.findIndex(
+      (d, idx) =>
+        !usedDraftIndices.has(idx) &&
+        d.company.trim().toLowerCase() === companyLower &&
+        d.roleTitle.trim().toLowerCase() === roleLower
+    );
+
+    if (matchedIndex === -1) {
+      matchedIndex = draftResult.data.drafts.findIndex(
+        (d, idx) =>
+          !usedDraftIndices.has(idx) &&
+          d.company.trim().toLowerCase() === companyLower
+      );
+    }
+
+    if (matchedIndex === -1 && !usedDraftIndices.has(index)) {
+      matchedIndex = index;
+    }
+
+    if (matchedIndex !== -1) {
+      usedDraftIndices.add(matchedIndex);
+    }
+
     const matchedDraft =
-      draftResult.data.drafts.find(
-        (d) => d.company.toLowerCase() === role.company.toLowerCase()
-      ) ?? draftResult.data.drafts[index];
+      matchedIndex !== -1 ? draftResult.data.drafts[matchedIndex] : undefined;
 
     const fallbackDraft = buildFallbackDraftText(
       role,

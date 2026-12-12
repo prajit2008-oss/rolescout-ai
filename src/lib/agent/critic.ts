@@ -168,11 +168,16 @@ export function auditAgentOutputs(input: CriticAuditInput): CriticAuditOutput {
   });
 
   // 3. Outreach Draft Audit & Sanitization
+  const verifiedRolesByComposite = new Map<string, RoleResult>();
   const verifiedRolesByCompany = new Map<string, RoleResult>();
   for (const role of verifiedResults) {
-    const key = role.company.trim().toLowerCase();
-    if (!verifiedRolesByCompany.has(key)) {
-      verifiedRolesByCompany.set(key, role);
+    const companyKey = role.company.trim().toLowerCase();
+    const compositeKey = `${companyKey}::${role.roleTitle.trim().toLowerCase()}`;
+    if (!verifiedRolesByComposite.has(compositeKey)) {
+      verifiedRolesByComposite.set(compositeKey, role);
+    }
+    if (!verifiedRolesByCompany.has(companyKey)) {
+      verifiedRolesByCompany.set(companyKey, role);
     }
   }
 
@@ -180,9 +185,11 @@ export function auditAgentOutputs(input: CriticAuditInput): CriticAuditOutput {
   const verifiedDrafts: OutreachDraft[] = [];
 
   for (const draft of input.drafts) {
-    const matchingRole = verifiedRolesByCompany.get(
-      draft.company.trim().toLowerCase()
-    );
+    const companyKey = draft.company.trim().toLowerCase();
+    const compositeKey = `${companyKey}::${draft.roleTitle.trim().toLowerCase()}`;
+    const matchingRole =
+      verifiedRolesByComposite.get(compositeKey) ??
+      verifiedRolesByCompany.get(companyKey);
     if (!matchingRole) {
       continue;
     }

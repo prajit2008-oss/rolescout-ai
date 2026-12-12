@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import type { UiLabels } from "@/lib/i18n/labels";
@@ -11,6 +12,7 @@ interface RequestFormProps {
   tone: OutreachTone;
   onToneChange: (tone: OutreachTone) => void;
   labels: UiLabels["requestForm"];
+  textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
   onApplyPreset: (presetPrompt: string, presetLanguage?: LanguageCode) => void;
   onSubmitRequest: () => void;
   isSubmitting: boolean;
@@ -51,6 +53,7 @@ export function RequestForm({
   tone,
   onToneChange,
   labels,
+  textareaRef,
   onApplyPreset,
   onSubmitRequest,
   isSubmitting,
@@ -68,12 +71,12 @@ export function RequestForm({
     const trimmed = prompt.trim();
 
     if (trimmed.length < 5) {
-      setValidationError("Please describe the roles you want to find.");
+      setValidationError(labels.minPromptError);
       return;
     }
 
     if (trimmed.length > 1000) {
-      setValidationError("Please keep your request under 1000 characters.");
+      setValidationError(labels.maxPromptError);
       return;
     }
 
@@ -110,6 +113,7 @@ export function RequestForm({
             {labels.title}
           </label>
           <textarea
+            ref={textareaRef}
             id="agent-prompt"
             name="prompt"
             rows={4}

@@ -1,11 +1,15 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import {
   AlertOctagon,
   AlertTriangle,
   CalendarPlus,
+  Check,
   CheckCircle2,
+  ClipboardCopy,
   Download,
+  Edit3,
   GitBranch,
   Info,
   MailCheck,
@@ -23,6 +27,7 @@ import type {
   AgentRunResponse,
   ConfirmActionResponse,
   OutreachDraft,
+  RoleResult,
 } from "@/lib/schemas/agent";
 import { ConfirmationPanel } from "@/components/ConfirmationPanel";
 import { ResultsTable } from "@/components/ResultsTable";
@@ -44,48 +49,44 @@ interface ResultsWorkspaceProps {
   confirmError: string | null;
   userName: string;
   labels: UiLabels;
+  canBroadenRetry: boolean;
   onConfirmOutreach: (editedDrafts: OutreachDraft[]) => Promise<void>;
   onCancelOutreach: () => void;
   onRetry: () => void;
   onRetryBroadened: () => void;
+  onEditPrompt: () => void;
 }
 
-interface CapabilityCard {
-  id: string;
-  title: string;
-  description: string;
-  icon: typeof GitBranch;
-  accentClasses: string;
-}
-
-const CAPABILITIES: ReadonlyArray<CapabilityCard> = [
-  {
-    id: "discovery-github",
-    title: "Live Discovery & GitHub Stack Verification",
-    description:
-      "Queries active internship and job listings in real time and inspects public company GitHub repositories to verify real engineering languages.",
+const CAPABILITY_ICON_MAP = {
+  "discovery-github": {
     icon: GitBranch,
     accentClasses: "bg-indigo-50 text-indigo-600 border-indigo-200",
   },
-  {
-    id: "fit-critic",
-    title: "Deterministic Fit Scoring & Self-Check Audit",
-    description:
-      "Computes transparent 0–100 skill match scores with matched and missing skills, then runs a self-check critic to flag weak or unverified leads.",
+  "fit-critic": {
     icon: SearchCheck,
     accentClasses: "bg-amber-50 text-amber-700 border-amber-200",
   },
-  {
-    id: "sandbox-outreach",
-    title: "Human-Approved Sandbox Outreach & Exports",
-    description:
-      "Drafts tailored outreach in English, Tamil, or Hindi and gates every dispatch behind explicit human review in safe Sandbox Mode.",
+  "sandbox-outreach": {
     icon: MailCheck,
     accentClasses: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
-];
+} as const;
 
 const SKELETON_CARD_IDS = ["sk-1", "sk-2", "sk-3"] as const;
+
+function formatMarkdownBrief(results: RoleResult[]): string {
+  const lines = [
+    "# RoleScout AI — Verified Shortlist",
+    "",
+    ...results.map((role, index) => {
+      const gh = role.githubVerified
+        ? `GitHub Verified (${role.githubTopLanguages.slice(0, 3).join(", ") || "org"})`
+        : "GitHub unverified";
+      return `${index + 1}. **${role.company}** — ${role.roleTitle} (${role.location}) | Fit: **${role.fitScore}/100** | ${gh}\n   - Source: ${role.sourceUrl}`;
+    }),
+  ];
+  return lines.join("\n");
+}
 
 export function ResultsWorkspace({
   viewState,
@@ -97,11 +98,24 @@ export function ResultsWorkspace({
   confirmError,
   userName,
   labels,
+  canBroadenRetry,
   onConfirmOutreach,
   onCancelOutreach,
   onRetry,
   onRetryBroadened,
+  onEditPrompt,
 }: ResultsWorkspaceProps) {
+  const [copiedBrief, setCopiedBrief] = useState<boolean>(false);
+  const copyBriefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyBriefTimerRef.current !== null) {
+        clearTimeout(copyBriefTimerRef.current);
+      }
+    };
+  }, []);
+
   if (viewState === "loading") {
     return (
       <div className="space-y-4" aria-busy="true" aria-live="polite">
@@ -111,7 +125,7 @@ export function ResultsWorkspace({
             aria-hidden="true"
           />
           <p className="text-sm font-medium text-indigo-950">
-            Scouting live roles, checking GitHub stacks, and auditing fit...
+            {labels.workspace.loadingMessage}
           </p>
         </div>
 
@@ -154,13 +168,13 @@ export function ResultsWorkspace({
           </div>
           <div className="min-w-0 space-y-1.5">
             <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-              {labels.executionTrace.safeFailureTitle} • Zero Hallucinations
+              {labels.workspace.safeFailureBadge}
             </span>
             <h2
               id="safe-failure-heading"
               className="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight"
             >
-              Agent stopped safely without fabricating roles
+              {labels.workspace.safeFailureHeading}
             </h2>
           </div>
         </div>
@@ -176,21 +190,34 @@ export function ResultsWorkspace({
           </p>
           {agentResponse.recoverySuggestion ? (
             <p className="text-slate-600 text-xs sm:text-sm pt-1 border-t border-slate-200">
-              <span className="font-medium text-slate-800">Suggestion:</span>{" "}
+              <span className="font-medium text-slate-800">
+                {labels.workspace.suggestionLabel}
+              </span>{" "}
               {agentResponse.recoverySuggestion}
             </p>
           ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={onRetryBroadened}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-          >
-            <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{labels.executionTrace.retryButton}</span>
-          </button>
+          {canBroadenRetry ? (
+            <button
+              type="button"
+              onClick={onRetryBroadened}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{labels.executionTrace.retryButton}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onEditPrompt}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              <Edit3 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{labels.executionTrace.editPromptButton}</span>
+            </button>
+          )}
         </div>
       </section>
     );
@@ -212,7 +239,7 @@ export function ResultsWorkspace({
               id="workspace-error-heading"
               className="text-lg font-semibold text-slate-900"
             >
-              Unable to complete agent run
+              {labels.workspace.errorHeading}
             </h2>
             <p className="text-sm text-rose-800 leading-relaxed">
               {errorMessage ??
@@ -228,7 +255,7 @@ export function ResultsWorkspace({
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
             <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Retry Request</span>
+            <span>{labels.workspace.retryButton}</span>
           </button>
         </div>
       </section>
@@ -236,6 +263,22 @@ export function ResultsWorkspace({
   }
 
   if (viewState === "ready" && agentResponse) {
+    const handleCopyBrief = async () => {
+      const markdown = formatMarkdownBrief(agentResponse.results);
+      try {
+        await navigator.clipboard.writeText(markdown);
+        setCopiedBrief(true);
+        if (copyBriefTimerRef.current !== null) {
+          clearTimeout(copyBriefTimerRef.current);
+        }
+        copyBriefTimerRef.current = setTimeout(() => {
+          setCopiedBrief(false);
+        }, 2000);
+      } catch {
+        // Clipboard unavailable
+      }
+    };
+
     const handleExportCsv = () => {
       const csvContent = buildTrackerCsv(agentResponse.results);
       downloadTextFile(
@@ -256,6 +299,27 @@ export function ResultsWorkspace({
 
     const exportActions = (
       <>
+        <button
+          type="button"
+          onClick={() => void handleCopyBrief()}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 shadow-xs hover:bg-emerald-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        >
+          {copiedBrief ? (
+            <>
+              <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{labels.resultsTable.copiedBriefButton}</span>
+            </>
+          ) : (
+            <>
+              <ClipboardCopy
+                className="h-3.5 w-3.5 shrink-0"
+                aria-hidden="true"
+              />
+              <span>{labels.resultsTable.copyBriefButton}</span>
+            </>
+          )}
+        </button>
+
         <button
           type="button"
           onClick={handleExportCsv}
@@ -295,10 +359,7 @@ export function ResultsWorkspace({
                 className="h-4 w-4 text-slate-500 mt-0.5 shrink-0"
                 aria-hidden="true"
               />
-              <p className="leading-snug">
-                Outreach confirmation discarded — no sandbox emails were sent.
-                Your verified role matches above remain available.
-              </p>
+              <p className="leading-snug">{labels.workspace.discardedNotice}</p>
             </div>
           ) : (
             <ConfirmationPanel
@@ -324,31 +385,33 @@ export function ResultsWorkspace({
     >
       <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-xs font-medium text-indigo-700">
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Execution Workspace</span>
+        <span>{labels.workspace.emptyBadge}</span>
       </div>
 
       <h2
         id="workspace-empty-heading"
         className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 mt-4"
       >
-        Ready to scout verified roles
+        {labels.workspace.emptyHeading}
       </h2>
       <p className="text-sm text-slate-600 mt-2 max-w-2xl leading-relaxed">
-        Enter your target role, location, and preferences on the left — or pick
-        a quick preset — to trace live discovery, GitHub tech verification,
-        deterministic fit scoring, and gated outreach drafts.
+        {labels.workspace.emptySubtitle}
       </p>
 
       <div className="mt-6 grid grid-cols-1 gap-4">
-        {CAPABILITIES.map((item) => {
-          const Icon = item.icon;
+        {labels.workspace.capabilities.map((item) => {
+          const style =
+            CAPABILITY_ICON_MAP[
+              item.id as keyof typeof CAPABILITY_ICON_MAP
+            ] ?? CAPABILITY_ICON_MAP["discovery-github"];
+          const Icon = style.icon;
           return (
             <div
               key={item.id}
               className="flex items-start gap-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5"
             >
               <div
-                className={`h-9 w-9 rounded-lg border flex items-center justify-center shrink-0 ${item.accentClasses}`}
+                className={`h-9 w-9 rounded-lg border flex items-center justify-center shrink-0 ${style.accentClasses}`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
               </div>
@@ -371,12 +434,10 @@ export function ResultsWorkspace({
             className="h-4 w-4 text-emerald-600 shrink-0"
             aria-hidden="true"
           />
-          <span>
-            Zero unverified listings • Every outreach action requires approval
-          </span>
+          <span>{labels.workspace.emptyFooter}</span>
         </div>
         <span className="font-medium text-slate-600">
-          Ready • Sandbox Mode
+          {labels.header.sandboxCompact}
         </span>
       </div>
     </section>

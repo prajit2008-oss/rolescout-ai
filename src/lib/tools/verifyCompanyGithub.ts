@@ -39,6 +39,29 @@ const GithubRepoListSchema = z.array(
 const SUFFIX_REGEX =
   /\b(pvt|private|ltd|limited|llp|llc|inc|incorporated|corp|corporation|co|technologies|technology|tech|solutions|software|systems|labs|services|global|group|india)\b/gi;
 
+const AGGREGATOR_NAMES = new Set([
+  "internshala",
+  "linkedin",
+  "naukri",
+  "indeed",
+  "unstop",
+  "wellfound",
+  "angellist",
+  "glassdoor",
+  "foundit",
+  "monster",
+  "shine",
+  "timesjobs",
+  "freshersworld",
+  "simplyhired",
+  "ziprecruiter",
+  "cutshort",
+  "instahyre",
+  "hirist",
+  "remotive",
+  "weworkremotely",
+]);
+
 function sanitizeCompanyName(companyName: string): string {
   const strippedPunctuation = companyName
     .replace(/[^\p{L}\p{N}\s-]/gu, " ")
@@ -125,6 +148,11 @@ export async function verifyCompanyGithub(
     return UNVERIFIED_RESULT;
   }
 
+  const normalizedTarget = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (normalizedTarget.length < 2 || AGGREGATOR_NAMES.has(normalizedTarget)) {
+    return UNVERIFIED_RESULT;
+  }
+
   const headers = buildGithubHeaders();
 
   try {
@@ -146,13 +174,20 @@ export async function verifyCompanyGithub(
       return UNVERIFIED_RESULT;
     }
 
-    const normalizedTarget = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "");
     const bestMatch =
       parsedSearch.data.items.find(
         (item) =>
           item.login.toLowerCase().replace(/[^a-z0-9]/g, "") ===
           normalizedTarget
-      ) ?? parsedSearch.data.items[0];
+      ) ??
+      parsedSearch.data.items.find((item) => {
+        const loginNorm = item.login.toLowerCase().replace(/[^a-z0-9]/g, "");
+        return (
+          normalizedTarget.length >= 3 &&
+          (loginNorm.startsWith(normalizedTarget) ||
+            normalizedTarget.startsWith(loginNorm))
+        );
+      });
 
     if (!bestMatch) {
       return UNVERIFIED_RESULT;
