@@ -1,0 +1,647 @@
+import { z } from "zod";
+import { signPendingAction } from "@/lib/agent/confirmationStore";
+import { buildInitialPlan, parseRequestIntent } from "@/lib/agent/planner";
+import { EmptyResultError, ToolTimeoutError, ValidationError } from "@/lib/errors";
+import {
+  generateStructuredJson,
+  type LlmProviderUsed,
+} from "@/lib/llm/client";
+import {
+  AgentRunRequestSchema,
+  AgentRunResponseSchema,
+  DEFAULT_BLUEPRINT_PLAN,
+  type AgentRunRequest,
+  type AgentRunResponse,
+  type ConfidenceLevel,
+  type LanguageCode,
+  type OutreachDraft,
+  type OutreachTone,
+  type PlanStep,
+  type RoleResult,
+} from "@/lib/schemas/agent";
+import {
+  extractSkillsFromText,
+  normalizeSkillName,
+  scoreRoleFit,
+} from "@/lib/tools/scoreRoleFit";
+import { searchRoles, type TavilyRoleHit } from "@/lib/tools/searchRoles";
+import {
+  verifyCompanyGithub,
+  type GithubVerificationResult,
+} from "@/lib/tools/verifyCompanyGithub";
+
+const ExtractedCandidateSchema = z.object({
+  company: z.string().trim().min(1).max(120),
+  roleTitle: z.string().trim().min(2).max(140),
+  location: z.string().trim().min(1).max(100),
+  sourceUrl: z.string().url(),
+  summary: z.string().trim().min(10).max(500),
+});
+
+const CandidateExtractionOutputSchema = z.object({
+  candidates: z.array(ExtractedCandidateSchema),
+});
+
+type ExtractedCandidate = z.infer<typeof ExtractedCandidateSchema>;
+
+const GeneratedDraftItemSchema = z.object({
+  company: z.string().trim().min(1),
+  subject: z.string().trim().min(3).max(200),
+  body: z.string().trim().min(20).max(2000),
+});
+
+const DraftGenerationOutputSchema = z.object({
+  drafts: z.array(GeneratedDraftItemSchema),
+});
+
+function slugifyCompany(company: string): string {
+  const slug = company
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+
+  return slug.length > 0 ? slug : "company";
+}
+
+function normalizeUrlKey(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    const path = parsed.pathname.replace(/\/+$/, "");
+    return `${host}${path}`;
+  } catch {
+    return null;
+  }
+}
+
+function mergeSkills(
+  profileSkills: ReadonlyArray<string>,
+  intentSkills: ReadonlyArray<string>,
+  promptText: string
+): string[] {
+  const seen = new Map<string, string>();
+  const allRaw = [
+    ...profileSkills,
+    ...intentSkills,
+    ...extractSkillsFromText(promptText),
+  ];
+
+  for (const raw of allRaw) {
+    const normalized = normalizeSkillName(raw);
+    if (!normalized) {
+      continue;
+    }
+    const key = normalized.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, normalized);
+    }
+  }
+
+  return Array.from(seen.values());
+}
+
+function updatePlanStep(
+  plan: PlanStep[],
+  stepNumber: number,
+  patch: Partial<PlanStep>
+): PlanStep[] {
+  return plan.map((step) =>
+    step.stepNumber === stepNumber ? { ...step, ...patch } : step
+  );
+}
+
+function skipRemainingSteps(plan: PlanStep[], fromStepNumber: number): PlanStep[] {
+  return plan.map((step) =>
+    step.stepNumber >= fromStepNumber ? { ...step, status: "skipped" } : step
+  );
+}
+
+function computeConfidence(
+  githubVerified: boolean,
+  fitScore: number
+): ConfidenceLevel {
+  if (githubVerified && fitScore >= 60) {
+    return "high";
+  }
+  if (fitScore >= 40) {
+    return "medium";
+  }
+  return "low";
+}
+
+function buildCriticNote(
+  gh: GithubVerificationResult,
+  matchedSkills: ReadonlyArray<string>,
+  missingSkills: ReadonlyArray<string>
+): string {
+  const parts: string[] = [];
+
+  if (gh.githubVerified && gh.githubTopLanguages.length > 0) {
+    parts.push(
+      `GitHub org verified (${gh.githubTopLanguages.slice(0, 3).join(", ")})`
+    );
+  } else if (gh.githubVerified) {
+    parts.push("GitHub org verified");
+  } else {
+    parts.push("Public GitHub org unverified");
+  }
+
+  if (matchedSkills.length > 0) {
+    parts.push(`matches ${matchedSkills.slice(0, 3).join(", ")}`);
+  }
+
+  if (missingSkills.length > 0) {
+    parts.push(`gaps: ${missingSkills.slice(0, 2).join(", ")}`);
+  }
+
+  return `${parts.join("; ")}.`;
+}
+
+function buildFallbackDraftText(
+  role: RoleResult,
+  language: LanguageCode,
+  tone: OutreachTone,
+  candidateName: string
+): { subject: string; body: string } {
+  const matched =
+    role.matchedSkills.length > 0
+      ? role.matchedSkills.slice(0, 3).join(", ")
+      : "software engineering";
+
+  if (language === "ta") {
+    return {
+      subject: `${role.company} - ${role.roleTitle} விண்ணப்பம்`,
+      body: `வணக்கம் ${role.company} குழுவினரே,\n\n${role.roleTitle} பொறுப்புக்கு நான் (${candidateName}) மிகுந்த ஆர்வத்துடன் விண்ணப்பிக்கிறேன். ${matched} திறன்களில் எனது அனுபவம் உங்கள் குழுவுக்கு பயனுள்ளதாக இருக்கும் என நம்புகிறேன்.\n\nநன்றி,\n${candidateName}`,
+    };
+  }
+
+  if (language === "hi") {
+    return {
+      subject: `${role.company} - ${role.roleTitle} के लिए आवेदन`,
+      body: `नमस्ते ${role.company} टीम,\n\nमैं (${candidateName}) ${role.roleTitle} भूमिका के लिए आवेदन करने में रुचि रखता हूँ। ${matched} में मेरा अनुभव आपकी टीम के लिए उपयोगी हो सकता है।\n\nधन्यवाद,\n${candidateName}`,
+    };
+  }
+
+  const opening =
+    tone === "warm"
+      ? `Hi ${role.company} Team,\n\nI hope you are doing well! I came across your ${role.roleTitle} opening and would love to express my interest.`
+      : tone === "direct"
+        ? `Hello ${role.company} Hiring Team,\n\nI am applying for the ${role.roleTitle} position.`
+        : `Hi ${role.company} Team,\n\nI am writing to express interest in your ${role.roleTitle} opening.`;
+
+  const stackNote =
+    role.githubVerified && role.githubTopLanguages.length > 0
+      ? ` I noticed your engineering team builds with ${role.githubTopLanguages
+          .slice(0, 3)
+          .join(", ")}, which aligns closely with my background in ${matched}.`
+      : ` My experience with ${matched} aligns closely with the role requirements.`;
+
+  return {
+    subject: `Application for ${role.roleTitle} at ${role.company}`,
+    body: `${opening}${stackNote}\n\nThank you for your time and consideration.\n\nBest regards,\n${candidateName}`,
+  };
+}
+
+export async function runRoleScoutAgent(
+  rawRequest: AgentRunRequest
+): Promise<AgentRunResponse> {
+  const parsedRequest = AgentRunRequestSchema.safeParse(rawRequest);
+  if (!parsedRequest.success) {
+    throw new ValidationError(
+      parsedRequest.error.issues[0]?.message ?? "Invalid agent run request."
+    );
+  }
+
+  const request = parsedRequest.data;
+  let plan: PlanStep[] = DEFAULT_BLUEPRINT_PLAN.map((step) => ({ ...step }));
+  let providerUsed: LlmProviderUsed = "gemini-key-1";
+  let modelUsed: string = "gemini-3.5-flash-lite";
+  let fallbackTriggered = false;
+
+  const recordLlmMeta = (meta: {
+    providerUsed: LlmProviderUsed;
+    modelUsed: string;
+    fallbackTriggered: boolean;
+  }) => {
+    providerUsed = meta.providerUsed;
+    modelUsed = meta.modelUsed;
+    if (meta.fallbackTriggered) {
+      fallbackTriggered = true;
+    }
+  };
+
+  // Step 1 — Parse Request & Load Profile
+  const step1Start = Date.now();
+  const plannerOutput = await parseRequestIntent(request);
+  const step1DurationMs = Math.max(1, Date.now() - step1Start);
+  recordLlmMeta(plannerOutput);
+
+  const { intent } = plannerOutput;
+  plan = buildInitialPlan(intent);
+
+  const effectiveSkills = mergeSkills(
+    request.profile?.skills ?? [],
+    intent.extractedSkills,
+    request.prompt
+  );
+  const effectiveLanguage: LanguageCode = intent.detectedLanguage;
+
+  if (intent.isImpossibleOrNonsense) {
+    const reason =
+      intent.impossibleReason ??
+      "Request targets a non-existent or impossible role/location.";
+    plan = updatePlanStep(plan, 1, {
+      status: "failed",
+      detail: reason,
+      durationMs: step1DurationMs,
+    });
+    plan = skipRemainingSteps(plan, 2);
+
+    return AgentRunResponseSchema.parse({
+      status: "failed_safely",
+      providerUsed,
+      modelUsed,
+      fallbackTriggered,
+      plan,
+      results: [],
+      pendingAction: null,
+      criticSummary:
+        "Stopped safely before search — no fabricated roles generated.",
+      failureReason: reason,
+      recoverySuggestion:
+        "Try a real role and city such as 'Python backend internships in Bengaluru' or 'Remote React internships'.",
+    });
+  }
+
+  plan = updatePlanStep(plan, 1, {
+    status: "success",
+    detail: `Target: ${intent.targetRole} in ${intent.location} • ${effectiveSkills.length} skills loaded`,
+    durationMs: step1DurationMs,
+  });
+
+  // Step 2 — Discover Live Openings (Tavily Search + Safe Retry + Grounding Guard)
+  const step2Start = Date.now();
+  let tavilyHits: TavilyRoleHit[] = [];
+  let step2Retried = false;
+
+  try {
+    tavilyHits = await searchRoles({
+      query: intent.targetRole,
+      location: intent.location,
+      maxResults: Math.min(intent.maxResults + 2, 7),
+      relaxConstraints: request.relaxConstraints,
+    });
+  } catch (err: unknown) {
+    const canRetry =
+      !request.relaxConstraints &&
+      (err instanceof EmptyResultError || err instanceof ToolTimeoutError);
+
+    if (canRetry) {
+      const broadenedLocation = intent.location.toLowerCase().includes("remote")
+        ? intent.location
+        : "Remote India";
+
+      try {
+        tavilyHits = await searchRoles({
+          query: intent.targetRole,
+          location: broadenedLocation,
+          maxResults: Math.min(intent.maxResults + 2, 7),
+          relaxConstraints: true,
+        });
+        step2Retried = true;
+      } catch (retryErr: unknown) {
+        const step2DurationMs = Math.max(1, Date.now() - step2Start);
+        const failureReason =
+          retryErr instanceof Error
+            ? retryErr.message
+            : "Live role search failed after broadening constraints.";
+        plan = updatePlanStep(plan, 2, {
+          status: "failed",
+          detail: failureReason,
+          durationMs: step2DurationMs,
+        });
+        plan = skipRemainingSteps(plan, 3);
+
+        return AgentRunResponseSchema.parse({
+          status: "failed_safely",
+          providerUsed,
+          modelUsed,
+          fallbackTriggered,
+          plan,
+          results: [],
+          pendingAction: null,
+          criticSummary:
+            "Stopped safely — live web search returned no verifiable openings.",
+          failureReason,
+          recoverySuggestion:
+            "Try a broader role title (e.g., 'Software Engineer Intern') or check your Tavily API quota.",
+        });
+      }
+    } else {
+      const step2DurationMs = Math.max(1, Date.now() - step2Start);
+      const failureReason =
+        err instanceof Error
+          ? err.message
+          : "Live role search failed unexpectedly.";
+      plan = updatePlanStep(plan, 2, {
+        status: "failed",
+        detail: failureReason,
+        durationMs: step2DurationMs,
+      });
+      plan = skipRemainingSteps(plan, 3);
+
+      return AgentRunResponseSchema.parse({
+        status: "failed_safely",
+        providerUsed,
+        modelUsed,
+        fallbackTriggered,
+        plan,
+        results: [],
+        pendingAction: null,
+        criticSummary:
+          "Stopped safely — live web search could not retrieve openings.",
+        failureReason,
+        recoverySuggestion:
+          "Verify TAVILY_API_KEY configuration or retry with a broader query.",
+      });
+    }
+  }
+
+  const extractionSystemPrompt = `You extract real job and internship listings from web search hits.
+Return a JSON object:
+{
+  "candidates": [
+    {
+      "company": string,
+      "roleTitle": string,
+      "location": string,
+      "sourceUrl": string,
+      "summary": string (concise 1-2 sentence role & stack summary grounded in the hit content)
+    }
+  ]
+}
+Strict Grounding Rules:
+- ONLY use "sourceUrl" values copied verbatim from the provided search hits.
+- Extract at most ${intent.maxResults} distinct openings.
+- Do NOT invent companies, URLs, or unlisted openings. If a hit is not a job/internship/career page or relevant hiring post, skip it.`;
+
+  const extractionUserPrompt = JSON.stringify({
+    targetRole: intent.targetRole,
+    preferredLocation: intent.location,
+    hits: tavilyHits.map((hit) => ({
+      title: hit.title,
+      url: hit.url,
+      content: hit.content.slice(0, 700),
+    })),
+  });
+
+  const extractionResult = await generateStructuredJson({
+    systemPrompt: extractionSystemPrompt,
+    userPrompt: extractionUserPrompt,
+    schema: CandidateExtractionOutputSchema,
+  });
+  recordLlmMeta(extractionResult);
+
+  // Grounding guard: keep ONLY roles whose sourceUrl matches a real Tavily hit URL
+  const exactUrlMap = new Map<string, string>();
+  const normalizedUrlMap = new Map<string, string>();
+  for (const hit of tavilyHits) {
+    exactUrlMap.set(hit.url, hit.url);
+    const norm = normalizeUrlKey(hit.url);
+    if (norm && !normalizedUrlMap.has(norm)) {
+      normalizedUrlMap.set(norm, hit.url);
+    }
+  }
+
+  const groundedCandidates: ExtractedCandidate[] = [];
+  const seenGroundedUrls = new Set<string>();
+
+  for (const candidate of extractionResult.data.candidates) {
+    const exactMatch = exactUrlMap.get(candidate.sourceUrl);
+    const normKey = normalizeUrlKey(candidate.sourceUrl);
+    const normalizedMatch = normKey ? normalizedUrlMap.get(normKey) : undefined;
+    const verifiedUrl = exactMatch ?? normalizedMatch;
+
+    if (!verifiedUrl || seenGroundedUrls.has(verifiedUrl)) {
+      continue;
+    }
+
+    seenGroundedUrls.add(verifiedUrl);
+    groundedCandidates.push({
+      ...candidate,
+      sourceUrl: verifiedUrl,
+    });
+
+    if (groundedCandidates.length >= intent.maxResults) {
+      break;
+    }
+  }
+
+  const step2DurationMs = Math.max(1, Date.now() - step2Start);
+
+  if (groundedCandidates.length === 0) {
+    plan = updatePlanStep(plan, 2, {
+      status: "failed",
+      detail: "Search hits did not contain verifiable job/internship openings.",
+      durationMs: step2DurationMs,
+    });
+    plan = skipRemainingSteps(plan, 3);
+
+    return AgentRunResponseSchema.parse({
+      status: "failed_safely",
+      providerUsed,
+      modelUsed,
+      fallbackTriggered,
+      plan,
+      results: [],
+      pendingAction: null,
+      criticSummary:
+        "Stopped safely — zero grounded role listings matched verified search URLs.",
+      failureReason:
+        "No verifiable role listings could be grounded from live search results.",
+      recoverySuggestion:
+        "Try specifying a well-known engineering role and city, or re-run with broader keywords.",
+    });
+  }
+
+  plan = updatePlanStep(plan, 2, {
+    status: step2Retried ? "retried" : "success",
+    detail: step2Retried
+      ? `Initial search returned no matches; succeeded after broadening search constraints (${groundedCandidates.length} grounded roles).`
+      : `Found ${groundedCandidates.length} grounded openings from ${tavilyHits.length} live sources.`,
+    durationMs: step2DurationMs,
+  });
+
+  // Step 3 — Verify Company Tech Stacks (GitHub API in parallel)
+  const step3Start = Date.now();
+  const githubResults = await Promise.all(
+    groundedCandidates.map((candidate) => verifyCompanyGithub(candidate.company))
+  );
+  const step3DurationMs = Math.max(1, Date.now() - step3Start);
+  const verifiedGithubCount = githubResults.filter(
+    (gh) => gh.githubVerified
+  ).length;
+
+  plan = updatePlanStep(plan, 3, {
+    status: "success",
+    detail: `Verified ${verifiedGithubCount} of ${groundedCandidates.length} company organizations on GitHub`,
+    durationMs: step3DurationMs,
+  });
+
+  // Step 4 — Calculate Deterministic Fit Scores
+  const step4Start = Date.now();
+  const scoredResults: RoleResult[] = groundedCandidates.map(
+    (candidate, index) => {
+      const gh: GithubVerificationResult = githubResults[index] ?? {
+        githubVerified: false,
+        githubOrg: null,
+        githubTopLanguages: [],
+        repoCount: 0,
+      };
+
+      const score = scoreRoleFit({
+        userSkills: effectiveSkills,
+        roleText: `${candidate.roleTitle} ${candidate.summary}`,
+        roleLocation: candidate.location,
+        preferredLocation: intent.location,
+        githubTopLanguages: gh.githubTopLanguages,
+        githubVerified: gh.githubVerified,
+      });
+
+      return {
+        id: `role-${index + 1}-${slugifyCompany(candidate.company)}`,
+        company: candidate.company,
+        roleTitle: candidate.roleTitle,
+        location: candidate.location,
+        sourceUrl: candidate.sourceUrl,
+        summary: candidate.summary,
+        matchedSkills: score.matchedSkills,
+        missingSkills: score.missingSkills,
+        fitScore: score.fitScore,
+        githubOrg: gh.githubOrg,
+        githubTopLanguages: gh.githubTopLanguages,
+        githubVerified: gh.githubVerified,
+        confidence: computeConfidence(gh.githubVerified, score.fitScore),
+        criticNote: buildCriticNote(
+          gh,
+          score.matchedSkills,
+          score.missingSkills
+        ),
+      };
+    }
+  );
+
+  scoredResults.sort((a, b) => b.fitScore - a.fitScore);
+  const step4DurationMs = Math.max(1, Date.now() - step4Start);
+  const topScore = scoredResults[0]?.fitScore ?? 0;
+
+  plan = updatePlanStep(plan, 4, {
+    status: "success",
+    detail: `Scored ${scoredResults.length} roles • Top fit: ${topScore}/100`,
+    durationMs: step4DurationMs,
+  });
+
+  // Step 5 — Prepare Audited Drafts & Confirmation Lock (Self-Check Critic)
+  const step5Start = Date.now();
+  const topRolesForDrafts = scoredResults.slice(0, 4);
+  const candidateName = request.profile?.name.trim() || "a software engineering candidate";
+  const candidateHeadline =
+    request.profile?.role.trim() || intent.targetRole;
+
+  const languageName =
+    effectiveLanguage === "ta"
+      ? "Tamil (தமிழ்)"
+      : effectiveLanguage === "hi"
+        ? "Hindi (हिंदी)"
+        : "English";
+
+  const draftSystemPrompt = `You write personalized job/internship outreach emails in ${languageName} with a "${request.tone}" tone.
+Return a JSON object:
+{
+  "drafts": [
+    {
+      "company": string (exact company name from input),
+      "subject": string,
+      "body": string
+    }
+  ]
+}
+Rules:
+- Generate one outreach draft per provided role.
+- Reference the candidate's real matched skills and the company's verified GitHub languages when available.
+- Keep each email authentic, clear, and tailored to the "${request.tone}" tone ("concise", "warm", or "direct").
+- Do NOT invent fake achievements or fake metrics.`;
+
+  const draftUserPrompt = JSON.stringify({
+    candidateName,
+    candidateHeadline,
+    candidateSkills: effectiveSkills,
+    language: effectiveLanguage,
+    tone: request.tone,
+    roles: topRolesForDrafts.map((role) => ({
+      company: role.company,
+      roleTitle: role.roleTitle,
+      location: role.location,
+      matchedSkills: role.matchedSkills,
+      githubVerified: role.githubVerified,
+      githubTopLanguages: role.githubTopLanguages,
+    })),
+  });
+
+  const draftResult = await generateStructuredJson({
+    systemPrompt: draftSystemPrompt,
+    userPrompt: draftUserPrompt,
+    schema: DraftGenerationOutputSchema,
+  });
+  recordLlmMeta(draftResult);
+
+  const drafts: OutreachDraft[] = topRolesForDrafts.map((role, index) => {
+    const matchedDraft =
+      draftResult.data.drafts.find(
+        (d) => d.company.toLowerCase() === role.company.toLowerCase()
+      ) ?? draftResult.data.drafts[index];
+
+    const fallbackDraft = buildFallbackDraftText(
+      role,
+      effectiveLanguage,
+      request.tone,
+      candidateName
+    );
+
+    const subject = matchedDraft?.subject.trim() || fallbackDraft.subject;
+    const body = matchedDraft?.body.trim() || fallbackDraft.body;
+
+    return {
+      id: `draft-${index + 1}-${slugifyCompany(role.company)}`,
+      company: role.company,
+      roleTitle: role.roleTitle,
+      recipientEmail: `careers+test@${slugifyCompany(role.company)}.example.com`,
+      subject,
+      body,
+      language: effectiveLanguage,
+    };
+  });
+
+  const pendingAction = signPendingAction(drafts);
+  const step5DurationMs = Math.max(1, Date.now() - step5Start);
+
+  plan = updatePlanStep(plan, 5, {
+    status: "success",
+    detail: `Prepared ${drafts.length} sandbox outreach drafts — paused at human confirmation gate.`,
+    durationMs: step5DurationMs,
+  });
+
+  const criticSummary = `Grounded ${scoredResults.length} live openings (${verifiedGithubCount} GitHub-verified). Prepared ${drafts.length} sandbox outreach drafts awaiting human approval.`;
+
+  return AgentRunResponseSchema.parse({
+    status: "awaiting_confirmation",
+    providerUsed,
+    modelUsed,
+    fallbackTriggered,
+    plan,
+    results: scoredResults,
+    pendingAction,
+    criticSummary,
+  });
+}
