@@ -35,11 +35,11 @@ export function Header({
         : labels.sandboxBadge;
 
   return (
-    <header className="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+    <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
       <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left brand lockup */}
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
+          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-xs shrink-0">
             <Compass
               className="h-4 w-4 sm:h-5 sm:w-5 shrink-0"
               aria-hidden="true"
@@ -56,21 +56,19 @@ export function Header({
         </div>
 
         {/* Right controls */}
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <div
-            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2 sm:px-3 py-1 text-[11px] sm:text-xs font-medium text-emerald-700 shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 border border-slate-200 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-medium text-slate-700 shrink-0"
             title={healthTitle}
           >
-            {healthStatus !== null ? (
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                  healthStatus === "ok" ? "bg-emerald-500" : "bg-amber-500"
-                }`}
-              />
-            ) : null}
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                healthStatus === "degraded" ? "bg-amber-500" : "bg-emerald-500"
+              }`}
+            />
             <ShieldCheck
-              className="h-3.5 w-3.5 text-emerald-600 shrink-0"
+              className="h-3.5 w-3.5 text-slate-600 shrink-0"
               aria-hidden="true"
             />
             <span className="hidden lg:inline whitespace-nowrap">
@@ -111,11 +109,11 @@ export function Header({
             onClick={onOpenProfile}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 sm:px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
-            <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <User className="h-3.5 w-3.5 text-slate-600 shrink-0" aria-hidden="true" />
             <span className="sr-only sm:not-sr-only whitespace-nowrap">
               {labels.profileButton}
             </span>
-            <span className="inline-flex items-center justify-center rounded-full bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 tabular-nums shrink-0">
+            <span className="inline-flex items-center justify-center rounded-full bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 tabular-nums shrink-0">
               {skillCount}
             </span>
           </button>

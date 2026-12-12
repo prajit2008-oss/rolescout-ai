@@ -75,7 +75,7 @@ function StepStatusCircle({
       return (
         <span
           aria-label="Running"
-          className="h-7 w-7 rounded-full border border-indigo-400 bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"
+          className="h-7 w-7 rounded-full border border-indigo-600 bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0"
         >
           <Loader2
             className="h-3.5 w-3.5 shrink-0 animate-spin"
@@ -87,7 +87,7 @@ function StepStatusCircle({
       return (
         <span
           aria-label="Completed"
-          className="h-7 w-7 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+          className="h-7 w-7 rounded-full border border-slate-200 bg-white text-emerald-600 flex items-center justify-center shrink-0"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
         </span>
@@ -96,7 +96,7 @@ function StepStatusCircle({
       return (
         <span
           aria-label="Completed after retry"
-          className="h-7 w-7 rounded-full border border-amber-300 bg-amber-50 text-amber-700 flex items-center justify-center shrink-0"
+          className="h-7 w-7 rounded-full border border-slate-200 bg-white text-amber-600 flex items-center justify-center shrink-0"
         >
           <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         </span>
@@ -105,7 +105,7 @@ function StepStatusCircle({
       return (
         <span
           aria-label="Failed"
-          className="h-7 w-7 rounded-full border border-rose-300 bg-rose-50 text-rose-700 flex items-center justify-center shrink-0"
+          className="h-7 w-7 rounded-full border border-rose-200 bg-white text-rose-600 flex items-center justify-center shrink-0"
         >
           <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
         </span>
@@ -114,7 +114,7 @@ function StepStatusCircle({
       return (
         <span
           aria-label="Skipped"
-          className="h-7 w-7 rounded-full border border-slate-200 bg-slate-100 text-slate-400 flex items-center justify-center shrink-0"
+          className="h-7 w-7 rounded-full border border-slate-200 bg-slate-50 text-slate-400 flex items-center justify-center shrink-0"
         >
           <MinusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
         </span>
@@ -122,7 +122,7 @@ function StepStatusCircle({
     case "pending":
     default:
       return (
-        <span className="h-7 w-7 rounded-full border border-slate-300 bg-white text-slate-600 flex items-center justify-center text-xs font-semibold tabular-nums shrink-0">
+        <span className="h-7 w-7 rounded-full border border-slate-300 bg-white text-slate-700 flex items-center justify-center text-xs font-semibold tabular-nums shrink-0">
           {stepNumber}
         </span>
       );
@@ -166,7 +166,7 @@ export function ExecutionTrace({
         <div className="mt-3 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <Cpu
-              className="h-3.5 w-3.5 text-indigo-600 shrink-0"
+              className="h-3.5 w-3.5 text-slate-600 shrink-0"
               aria-hidden="true"
             />
             <span className="font-medium text-slate-800 whitespace-nowrap">
@@ -180,8 +180,9 @@ export function ExecutionTrace({
             </span>
           </div>
           {fallbackTriggered ? (
-            <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-medium text-amber-700 shrink-0">
-              {labels.failoverBadge}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700 shrink-0">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+              <span>{labels.failoverBadge}</span>
             </span>
           ) : null}
         </div>
@@ -244,23 +245,23 @@ export function ExecutionTrace({
       </ol>
 
       {status === "failed_safely" ? (
-        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2.5">
+        <div className="mt-5 rounded-xl border border-slate-200 border-l-4 border-l-amber-500 bg-slate-50 p-4 space-y-3">
           <div className="flex items-start gap-2.5">
             <AlertTriangle
-              className="h-4 w-4 text-amber-700 mt-0.5 shrink-0"
+              className="h-4 w-4 text-amber-600 mt-0.5 shrink-0"
               aria-hidden="true"
             />
             <div className="min-w-0 space-y-1">
-              <p className="text-xs font-semibold text-amber-900">
+              <p className="text-xs font-semibold text-slate-900">
                 {labels.safeFailureTitle}
               </p>
               {failureReason ? (
-                <p className="text-xs text-rose-800 leading-relaxed">
+                <p className="text-xs text-slate-700 leading-relaxed">
                   {failureReason}
                 </p>
               ) : null}
               {recoverySuggestion ? (
-                <p className="text-xs text-amber-900/90 leading-relaxed">
+                <p className="text-xs text-slate-600 leading-relaxed">
                   {recoverySuggestion}
                 </p>
               ) : null}
@@ -272,7 +273,7 @@ export function ExecutionTrace({
               type="button"
               disabled={isRunning}
               onClick={onRetryBroadened}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-medium text-amber-900 shadow-xs hover:bg-amber-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-xs hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
               <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{labels.retryButton}</span>
@@ -282,7 +283,7 @@ export function ExecutionTrace({
               type="button"
               disabled={isRunning}
               onClick={onEditPrompt}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-medium text-amber-900 shadow-xs hover:bg-amber-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-xs hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
               <Edit3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{labels.editPromptButton}</span>

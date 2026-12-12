@@ -1,99 +1,106 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-label="RoleScout AI 5-Step Agent Architecture Diagram">
-  <rect width="1200" height="500" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-label="RoleScout AI 5-Step Safe-Failure Agent Pipeline">
+  <rect width="1200" height="500" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
 
-  <text x="48" y="48" fill="#0f172a" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="22" font-weight="700">5-Step Safe-Failure Agent Pipeline</text>
-  <text x="48" y="72" fill="#475569" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14">Deterministic scoring, grounded live web discovery, parallel GitHub verification, and stateless HMAC approval</text>
+  <g font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+    <text x="48" y="48" fill="#0f172a" font-size="22" font-weight="700">5-Step Safe-Failure Agent Pipeline</text>
+    <text x="48" y="72" fill="#475569" font-size="14">Deterministic scoring, grounded live search, parallel GitHub verification, and stateless HMAC approval</text>
 
-  <!-- Step 1 -->
-  <rect x="48" y="108" width="200" height="142" rx="12" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5"/>
-  <rect x="64" y="124" width="26" height="26" rx="13" fill="#4f46e5"/>
-  <text x="77" y="142" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="700">1</text>
-  <text x="98" y="142" fill="#0f172a" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Intent Planner</text>
-  <text x="64" y="170" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• Role, location, count</text>
-  <text x="64" y="190" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• Language (EN / TA / HI)</text>
-  <text x="64" y="210" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• Merge Profile Skills</text>
-  <rect x="64" y="222" width="168" height="20" rx="6" fill="#eef2ff"/>
-  <text x="148" y="236" text-anchor="middle" fill="#4338ca" font-family="system-ui, sans-serif" font-size="11" font-weight="600">planner.ts + LLM Failover</text>
+    <!-- 5 Equal Step Cards (w=200, gap=26 -> x: 48, 274, 500, 726, 952) -->
+    <!-- Step 1 -->
+    <rect x="48" y="106" width="200" height="148" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <circle cx="76" cy="134" r="13" fill="#0f172a"/>
+    <text x="76" y="139" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">1</text>
+    <text x="98" y="139" fill="#0f172a" font-size="14" font-weight="700">Intent Planner</text>
+    <text x="64" y="168" fill="#475569" font-size="12">• Role, city &amp; count</text>
+    <text x="64" y="188" fill="#475569" font-size="12">• EN / தமிழ் / हिंदी</text>
+    <text x="64" y="208" fill="#475569" font-size="12">• Profile skills merge</text>
+    <rect x="64" y="222" width="168" height="22" rx="6" fill="#f1f5f9"/>
+    <text x="148" y="237" text-anchor="middle" fill="#334155" font-size="11" font-weight="600">planner.ts</text>
 
-  <!-- Arrow 1->2 -->
-  <line x1="248" y1="179" x2="274" y2="179" stroke="#64748b" stroke-width="2"/>
-  <polygon points="274,174 284,179 274,184" fill="#64748b"/>
+    <!-- Arrow 1->2 -->
+    <line x1="248" y1="180" x2="266" y2="180" stroke="#64748b" stroke-width="2"/>
+    <polygon points="266,175 274,180 266,185" fill="#64748b"/>
 
-  <!-- Step 2 -->
-  <rect x="284" y="108" width="200" height="142" rx="12" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5"/>
-  <rect x="300" y="124" width="26" height="26" rx="13" fill="#4f46e5"/>
-  <text x="313" y="142" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="700">2</text>
-  <text x="334" y="142" fill="#0f172a" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Live Discovery</text>
-  <text x="300" y="170" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• Tavily Search (12s TTL)</text>
-  <text x="300" y="190" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• Auto-retry if relaxed</text>
-  <text x="300" y="210" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• Strict URL grounding</text>
-  <rect x="300" y="222" width="168" height="20" rx="6" fill="#eef2ff"/>
-  <text x="384" y="236" text-anchor="middle" fill="#4338ca" font-family="system-ui, sans-serif" font-size="11" font-weight="600">searchRoles.ts</text>
+    <!-- Step 2 -->
+    <rect x="274" y="106" width="200" height="148" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <circle cx="302" cy="134" r="13" fill="#0f172a"/>
+    <text x="302" y="139" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">2</text>
+    <text x="324" y="139" fill="#0f172a" font-size="14" font-weight="700">Live Discovery</text>
+    <text x="290" y="168" fill="#475569" font-size="12">• Tavily Search (12s)</text>
+    <text x="290" y="188" fill="#475569" font-size="12">• Single relax retry</text>
+    <text x="290" y="208" fill="#475569" font-size="12">• Strict URL grounding</text>
+    <rect x="290" y="222" width="168" height="22" rx="6" fill="#f1f5f9"/>
+    <text x="374" y="237" text-anchor="middle" fill="#334155" font-size="11" font-weight="600">searchRoles.ts</text>
 
-  <!-- Arrow 2->3 -->
-  <line x1="484" y1="179" x2="510" y2="179" stroke="#64748b" stroke-width="2"/>
-  <polygon points="510,174 520,179 510,184" fill="#64748b"/>
+    <!-- Arrow 2->3 -->
+    <line x1="474" y1="180" x2="492" y2="180" stroke="#64748b" stroke-width="2"/>
+    <polygon points="492,175 500,180 492,185" fill="#64748b"/>
 
-  <!-- Step 3 -->
-  <rect x="520" y="108" width="200" height="142" rx="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5"/>
-  <rect x="536" y="124" width="26" height="26" rx="13" fill="#059669"/>
-  <text x="549" y="142" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="700">3</text>
-  <text x="570" y="142" fill="#0f172a" font-family="system-ui, sans-serif" font-size="14" font-weight="700">GitHub Verify</text>
-  <text x="536" y="170" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• Org lookup (Promise.all)</text>
-  <text x="536" y="190" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• Top 5 repo languages</text>
-  <text x="536" y="210" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• Safe unverified fallback</text>
-  <rect x="536" y="222" width="168" height="20" rx="6" fill="#ecfdf5"/>
-  <text x="620" y="236" text-anchor="middle" fill="#047857" font-family="system-ui, sans-serif" font-size="11" font-weight="600">verifyCompanyGithub.ts</text>
+    <!-- Step 3 -->
+    <rect x="500" y="106" width="200" height="148" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <circle cx="528" cy="134" r="13" fill="#0f172a"/>
+    <text x="528" y="139" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">3</text>
+    <text x="550" y="139" fill="#0f172a" font-size="14" font-weight="700">GitHub Verify</text>
+    <text x="516" y="168" fill="#475569" font-size="12">• Parallel org check</text>
+    <text x="516" y="188" fill="#475569" font-size="12">• Top 5 repo stacks</text>
+    <text x="516" y="208" fill="#475569" font-size="12">• Aggregator guard</text>
+    <rect x="516" y="222" width="168" height="22" rx="6" fill="#f1f5f9"/>
+    <text x="600" y="237" text-anchor="middle" fill="#334155" font-size="11" font-weight="600">verifyCompanyGithub.ts</text>
 
-  <!-- Arrow 3->4 -->
-  <line x1="720" y1="179" x2="746" y2="179" stroke="#64748b" stroke-width="2"/>
-  <polygon points="746,174 756,179 746,184" fill="#64748b"/>
+    <!-- Arrow 3->4 -->
+    <line x1="700" y1="180" x2="718" y2="180" stroke="#64748b" stroke-width="2"/>
+    <polygon points="718,175 726,180 718,185" fill="#64748b"/>
 
-  <!-- Step 4 -->
-  <rect x="756" y="108" width="190" height="142" rx="12" fill="#ffffff" stroke="#fde68a" stroke-width="1.5"/>
-  <rect x="772" y="124" width="26" height="26" rx="13" fill="#d97706"/>
-  <text x="785" y="142" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="700">4</text>
-  <text x="806" y="142" fill="#0f172a" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Fit Scorer</text>
-  <text x="772" y="170" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• 60 pts Skill Overlap</text>
-  <text x="772" y="190" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• 25 pts GitHub Stack</text>
-  <text x="772" y="210" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• 15 pts Location Fit</text>
-  <rect x="772" y="222" width="158" height="20" rx="6" fill="#fffbeb"/>
-  <text x="851" y="236" text-anchor="middle" fill="#b45309" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Zero-LLM TypeScript Math</text>
+    <!-- Step 4 -->
+    <rect x="726" y="106" width="200" height="148" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <circle cx="754" cy="134" r="13" fill="#0f172a"/>
+    <text x="754" y="139" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">4</text>
+    <text x="776" y="139" fill="#0f172a" font-size="14" font-weight="700">Fit Scorer</text>
+    <text x="742" y="168" fill="#475569" font-size="12">• 60 pts Skill Overlap</text>
+    <text x="742" y="188" fill="#475569" font-size="12">• 25 pts GitHub Stack</text>
+    <text x="742" y="208" fill="#475569" font-size="12">• 15 pts Location Fit</text>
+    <rect x="742" y="222" width="168" height="22" rx="6" fill="#f1f5f9"/>
+    <text x="826" y="237" text-anchor="middle" fill="#334155" font-size="11" font-weight="600">scoreRoleFit.ts</text>
 
-  <!-- Arrow 4->5 -->
-  <line x1="946" y1="179" x2="972" y2="179" stroke="#64748b" stroke-width="2"/>
-  <polygon points="972,174 982,179 972,184" fill="#64748b"/>
+    <!-- Arrow 4->5 -->
+    <line x1="926" y1="180" x2="944" y2="180" stroke="#64748b" stroke-width="2"/>
+    <polygon points="944,175 952,180 944,185" fill="#64748b"/>
 
-  <!-- Step 5 -->
-  <rect x="982" y="108" width="170" height="142" rx="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5"/>
-  <rect x="998" y="124" width="26" height="26" rx="13" fill="#059669"/>
-  <text x="1011" y="142" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="700">5</text>
-  <text x="1032" y="142" fill="#0f172a" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Self-Check</text>
-  <text x="998" y="170" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• URL Grounding Audit</text>
-  <text x="998" y="190" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• Sanitize Draft Leaks</text>
-  <text x="998" y="210" fill="#475569" font-family="system-ui, sans-serif" font-size="12">• Sign PendingAction</text>
-  <rect x="998" y="222" width="138" height="20" rx="6" fill="#ecfdf5"/>
-  <text x="1067" y="236" text-anchor="middle" fill="#047857" font-family="system-ui, sans-serif" font-size="11" font-weight="600">critic.ts + HMAC Lock</text>
+    <!-- Step 5 -->
+    <rect x="952" y="106" width="200" height="148" rx="12" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.5"/>
+    <circle cx="980" cy="134" r="13" fill="#4f46e5"/>
+    <text x="980" y="139" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">5</text>
+    <text x="1002" y="139" fill="#0f172a" font-size="14" font-weight="700">Self-Check</text>
+    <text x="968" y="168" fill="#475569" font-size="12">• Grounded URL audit</text>
+    <text x="968" y="188" fill="#475569" font-size="12">• Strip AI leaks</text>
+    <text x="968" y="208" fill="#475569" font-size="12">• Sign PendingAction</text>
+    <rect x="968" y="222" width="168" height="22" rx="6" fill="#eef2ff"/>
+    <text x="1052" y="237" text-anchor="middle" fill="#4338ca" font-size="11" font-weight="600">critic.ts + HMAC Lock</text>
 
-  <!-- Safe Failure Exit Branch (Steps 1 & 2) -->
-  <line x1="148" y1="250" x2="148" y2="306" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4 4"/>
-  <line x1="384" y1="250" x2="384" y2="306" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4 4"/>
-  <rect x="48" y="306" width="436" height="148" rx="12" fill="#fff1f2" stroke="#fecdd3" stroke-width="1.5"/>
-  <text x="68" y="336" fill="#9f1239" font-family="system-ui, sans-serif" font-size="15" font-weight="700">Safe Failure &amp; Recovery Path (Zero Hallucinations)</text>
-  <text x="68" y="362" fill="#881337" font-family="system-ui, sans-serif" font-size="13">• Fictional locations (Mars, Atlantis) stop cleanly at Step 1</text>
-  <text x="68" y="384" fill="#881337" font-family="system-ui, sans-serif" font-size="13">• Empty / timed-out search auto-retries once with relaxConstraints</text>
-  <text x="68" y="406" fill="#881337" font-family="system-ui, sans-serif" font-size="13">• Returns status: "failed_safely", results: [], recoverySuggestion</text>
-  <rect x="68" y="420" width="220" height="22" rx="6" fill="#ffffff" stroke="#fda4af"/>
-  <text x="178" y="435" text-anchor="middle" fill="#be123c" font-family="system-ui, sans-serif" font-size="11" font-weight="600">1-Click "Broaden Search &amp; Retry" in UI</text>
+    <!-- Safe Failure Exit Branch -->
+    <line x1="148" y1="254" x2="148" y2="306" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <line x1="374" y1="254" x2="374" y2="306" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 4"/>
 
-  <!-- Confirmation Gate + Sandbox SMTP Branch (Step 5 -> Gate) -->
-  <line x1="1067" y1="250" x2="1067" y2="306" stroke="#059669" stroke-width="2"/>
-  <polygon points="1062,296 1067,306 1072,296" fill="#059669"/>
-  <rect x="520" y="306" width="632" height="148" rx="12" fill="#ffffff" stroke="#fde68a" stroke-width="1.5"/>
-  <rect x="520" y="306" width="632" height="36" rx="12" fill="#fffbeb"/>
-  <text x="540" y="329" fill="#92400e" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Stateless HMAC-SHA256 Human Confirmation Gate → Ethereal Sandbox SMTP</text>
-  <text x="540" y="366" fill="#334155" font-family="system-ui, sans-serif" font-size="13">1. Orchestrator stops at status: "awaiting_confirmation" (never imports sendOutreachSandbox)</text>
-  <text x="540" y="388" fill="#334155" font-family="system-ui, sans-serif" font-size="13">2. User reviews, selects, and edits subject/body in ConfirmationPanel.tsx (or exports CSV/ICS)</text>
-  <text x="540" y="410" fill="#334155" font-family="system-ui, sans-serif" font-size="13">3. POST /api/agent/confirm verifies timingSafeEqual HMAC + locked .example.com recipients</text>
-  <text x="540" y="432" fill="#047857" font-family="system-ui, sans-serif" font-size="13" font-weight="600">4. Dispatches via Ethereal Test SMTP and returns live message preview URLs</text>
+    <rect x="48" y="306" width="426" height="150" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="48" y="306" width="5" height="150" rx="2.5" fill="#d97706"/>
+    <text x="70" y="336" fill="#0f172a" font-size="15" font-weight="700">Safe Failure &amp; Recovery Path</text>
+    <text x="70" y="362" fill="#475569" font-size="12.5">• Fictional requests (Mars, Atlantis) stop safely at Step 1</text>
+    <text x="70" y="384" fill="#475569" font-size="12.5">• Empty or timed-out search retries once with relaxed scope</text>
+    <text x="70" y="406" fill="#475569" font-size="12.5">• Returns zero hallucinated listings + clear recovery prompt</text>
+    <rect x="70" y="420" width="246" height="22" rx="6" fill="#f1f5f9"/>
+    <text x="193" y="435" text-anchor="middle" fill="#334155" font-size="11" font-weight="600">Smart UI Retry or Edit Prompt Focus</text>
+
+    <!-- Confirmation Gate Branch -->
+    <line x1="1052" y1="254" x2="1052" y2="298" stroke="#4f46e5" stroke-width="2"/>
+    <polygon points="1047,296 1052,306 1057,296" fill="#4f46e5"/>
+
+    <rect x="500" y="306" width="652" height="150" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="500" y="306" width="5" height="150" rx="2.5" fill="#4f46e5"/>
+    <text x="522" y="336" fill="#0f172a" font-size="15" font-weight="700">HMAC-SHA256 Human Confirmation Gate → Sandbox SMTP</text>
+    <line x1="522" y1="348" x2="1128" y2="348" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="522" y="370" fill="#475569" font-size="12.5">1. Orchestrator halts at awaiting_confirmation (zero access to sendOutreachSandbox)</text>
+    <text x="522" y="392" fill="#475569" font-size="12.5">2. Candidate edits subject/body, copies Markdown brief, or exports CSV / ICS</text>
+    <text x="522" y="414" fill="#475569" font-size="12.5">3. POST /api/agent/confirm checks timingSafeEqual + locked .example.com recipients</text>
+    <text x="522" y="436" fill="#047857" font-size="12.5" font-weight="600">4. Sends via Ethereal Test SMTP and returns live message preview URLs</text>
+  </g>
 </svg>

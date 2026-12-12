@@ -58,18 +58,9 @@ interface ResultsWorkspaceProps {
 }
 
 const CAPABILITY_ICON_MAP = {
-  "discovery-github": {
-    icon: GitBranch,
-    accentClasses: "bg-indigo-50 text-indigo-600 border-indigo-200",
-  },
-  "fit-critic": {
-    icon: SearchCheck,
-    accentClasses: "bg-amber-50 text-amber-700 border-amber-200",
-  },
-  "sandbox-outreach": {
-    icon: MailCheck,
-    accentClasses: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  },
+  "discovery-github": GitBranch,
+  "fit-critic": SearchCheck,
+  "sandbox-outreach": MailCheck,
 } as const;
 
 const SKELETON_CARD_IDS = ["sk-1", "sk-2", "sk-3"] as const;
@@ -119,12 +110,12 @@ export function ResultsWorkspace({
   if (viewState === "loading") {
     return (
       <div className="space-y-4" aria-busy="true" aria-live="polite">
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3.5 flex items-center gap-3">
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 flex items-center gap-3 shadow-xs">
           <Sparkles
             className="h-4 w-4 text-indigo-600 shrink-0 animate-pulse"
             aria-hidden="true"
           />
-          <p className="text-sm font-medium text-indigo-950">
+          <p className="text-sm font-medium text-slate-900">
             {labels.workspace.loadingMessage}
           </p>
         </div>
@@ -160,15 +151,19 @@ export function ResultsWorkspace({
     return (
       <section
         aria-labelledby="safe-failure-heading"
-        className="bg-white border border-amber-200 rounded-xl shadow-sm p-6 sm:p-8 space-y-5"
+        className="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-xl shadow-sm p-6 sm:p-8 space-y-5"
       >
         <div className="flex items-start gap-3.5">
-          <div className="h-10 w-10 rounded-lg border border-amber-200 bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+          <div className="h-10 w-10 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
             <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
           </div>
           <div className="min-w-0 space-y-1.5">
-            <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-              {labels.workspace.safeFailureBadge}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-amber-500"
+              />
+              <span>{labels.workspace.safeFailureBadge}</span>
             </span>
             <h2
               id="safe-failure-heading"
@@ -179,17 +174,17 @@ export function ResultsWorkspace({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2 text-sm">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-sm">
           {agentResponse.failureReason ? (
-            <p className="font-medium text-rose-800">
+            <p className="font-medium text-slate-900">
               {agentResponse.failureReason}
             </p>
           ) : null}
-          <p className="text-slate-700 leading-relaxed">
+          <p className="text-slate-600 leading-relaxed">
             {agentResponse.criticSummary}
           </p>
           {agentResponse.recoverySuggestion ? (
-            <p className="text-slate-600 text-xs sm:text-sm pt-1 border-t border-slate-200">
+            <p className="text-slate-600 text-xs sm:text-sm pt-2 border-t border-slate-200">
               <span className="font-medium text-slate-800">
                 {labels.workspace.suggestionLabel}
               </span>{" "}
@@ -228,10 +223,10 @@ export function ResultsWorkspace({
       <section
         aria-labelledby="workspace-error-heading"
         role="alert"
-        className="bg-white border border-rose-200 rounded-xl shadow-sm p-6 sm:p-8 space-y-4"
+        className="bg-white border border-slate-200 border-l-4 border-l-rose-600 rounded-xl shadow-sm p-6 sm:p-8 space-y-4"
       >
         <div className="flex items-start gap-3.5">
-          <div className="h-10 w-10 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 flex items-center justify-center shrink-0">
+          <div className="h-10 w-10 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
             <AlertOctagon className="h-5 w-5 shrink-0" aria-hidden="true" />
           </div>
           <div className="min-w-0 space-y-1">
@@ -241,7 +236,7 @@ export function ResultsWorkspace({
             >
               {labels.workspace.errorHeading}
             </h2>
-            <p className="text-sm text-rose-800 leading-relaxed">
+            <p className="text-sm text-rose-700 leading-relaxed">
               {errorMessage ??
                 "An unexpected error occurred while contacting the server."}
             </p>
@@ -302,11 +297,14 @@ export function ResultsWorkspace({
         <button
           type="button"
           onClick={() => void handleCopyBrief()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 shadow-xs hover:bg-emerald-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
         >
           {copiedBrief ? (
             <>
-              <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Check
+                className="h-3.5 w-3.5 text-emerald-600 shrink-0"
+                aria-hidden="true"
+              />
               <span>{labels.resultsTable.copiedBriefButton}</span>
             </>
           ) : (
@@ -323,7 +321,7 @@ export function ResultsWorkspace({
         <button
           type="button"
           onClick={handleExportCsv}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 shadow-xs hover:bg-emerald-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
         >
           <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{labels.resultsTable.exportCsvButton}</span>
@@ -332,7 +330,7 @@ export function ResultsWorkspace({
         <button
           type="button"
           onClick={handleExportIcs}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 shadow-xs hover:bg-emerald-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
         >
           <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{labels.resultsTable.exportIcsButton}</span>
@@ -383,8 +381,11 @@ export function ResultsWorkspace({
       aria-labelledby="workspace-empty-heading"
       className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 sm:p-8"
     >
-      <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-xs font-medium text-indigo-700">
-        <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700">
+        <Sparkles
+          className="h-3.5 w-3.5 text-indigo-600 shrink-0"
+          aria-hidden="true"
+        />
         <span>{labels.workspace.emptyBadge}</span>
       </div>
 
@@ -400,19 +401,16 @@ export function ResultsWorkspace({
 
       <div className="mt-6 grid grid-cols-1 gap-4">
         {labels.workspace.capabilities.map((item) => {
-          const style =
+          const Icon =
             CAPABILITY_ICON_MAP[
               item.id as keyof typeof CAPABILITY_ICON_MAP
-            ] ?? CAPABILITY_ICON_MAP["discovery-github"];
-          const Icon = style.icon;
+            ] ?? GitBranch;
           return (
             <div
               key={item.id}
-              className="flex items-start gap-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5"
+              className="flex items-start gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5"
             >
-              <div
-                className={`h-9 w-9 rounded-lg border flex items-center justify-center shrink-0 ${style.accentClasses}`}
-              >
+              <div className="h-9 w-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
               </div>
               <div className="min-w-0">

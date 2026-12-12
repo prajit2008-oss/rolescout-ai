@@ -139,11 +139,11 @@ export function ConfirmationPanel({
     return (
       <section
         aria-labelledby="dispatch-receipt-heading"
-        className="bg-white border border-emerald-200 rounded-xl shadow-sm p-5 sm:p-6 space-y-4"
+        className="bg-white border border-slate-200 border-l-4 border-l-emerald-600 rounded-xl shadow-sm p-5 sm:p-6 space-y-4"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="h-9 w-9 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <div className="h-9 w-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -165,7 +165,7 @@ export function ConfirmationPanel({
           {dispatchResult.previews.map((preview, index) => (
             <div
               key={`${preview.company}-${preview.recipientEmail}-${index}`}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
             >
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-900">
@@ -191,10 +191,16 @@ export function ConfirmationPanel({
                     />
                   </a>
                 ) : (
-                  <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
-                    {preview.sandboxFallback
-                      ? "Recorded in Local Sandbox Receipt (SMTP Preview Offline)"
-                      : "Dispatched to Sandbox"}
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                    />
+                    <span>
+                      {preview.sandboxFallback
+                        ? "Recorded in Local Sandbox Receipt (SMTP Preview Offline)"
+                        : "Dispatched to Sandbox"}
+                    </span>
                   </span>
                 )}
               </div>
@@ -210,12 +216,12 @@ export function ConfirmationPanel({
   return (
     <section
       aria-labelledby="confirmation-gate-heading"
-      className="bg-white border border-amber-200 rounded-xl shadow-sm overflow-hidden"
+      className="bg-white border border-slate-200 border-l-4 border-l-indigo-600 rounded-xl shadow-sm overflow-hidden"
     >
       {/* Security Header */}
-      <div className="border-b border-amber-200 bg-amber-50/80 px-5 py-4 sm:px-6">
+      <div className="border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-6">
         <div className="flex items-start gap-3">
-          <div className="h-9 w-9 rounded-lg border border-amber-300 bg-white text-amber-700 flex items-center justify-center shrink-0">
+          <div className="h-9 w-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
             <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -225,7 +231,7 @@ export function ConfirmationPanel({
             >
               {labels.lockTitle}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
               {labels.lockSubtitle}
             </p>
           </div>
@@ -273,10 +279,14 @@ export function ConfirmationPanel({
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-mono text-slate-700">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"
+                    />
                     <span className="truncate max-w-[200px]">
                       {draft.recipientEmail}
                     </span>
-                    <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 text-[10px] font-sans font-semibold text-emerald-700">
+                    <span className="text-[10px] font-sans font-medium text-slate-500">
                       Sandbox
                     </span>
                   </div>
@@ -292,7 +302,7 @@ export function ConfirmationPanel({
                           className="h-3.5 w-3.5 text-emerald-600 shrink-0"
                           aria-hidden="true"
                         />
-                        <span className="text-emerald-700">
+                        <span className="text-slate-900">
                           {labels.copiedButton}
                         </span>
                       </>
