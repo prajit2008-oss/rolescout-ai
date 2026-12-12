@@ -1,0 +1,224 @@
+"use client";
+
+import { useState } from "react";
+import { Loader2, Sparkles } from "lucide-react";
+import type { LanguageCode, OutreachTone } from "@/lib/schemas/agent";
+
+interface RequestFormProps {
+  prompt: string;
+  onPromptChange: (prompt: string) => void;
+  tone: OutreachTone;
+  onToneChange: (tone: OutreachTone) => void;
+  onApplyPreset: (presetPrompt: string, presetLanguage?: LanguageCode) => void;
+  onSubmitRequest: () => void;
+  isSubmitting: boolean;
+}
+
+interface PresetChip {
+  id: string;
+  label: string;
+  prompt: string;
+  language?: LanguageCode;
+}
+
+const PRESET_CHIPS: ReadonlyArray<PresetChip> = [
+  {
+    id: "python-bengaluru",
+    label: "Python Internships • Bengaluru",
+    prompt:
+      "Find 4 Python backend internships in Bengaluru, verify their GitHub tech stack, score my fit, and draft outreach emails.",
+  },
+  {
+    id: "react-chennai-ta",
+    label: "React Roles • Chennai (Tamil)",
+    prompt:
+      "சென்னையில் உள்ள Frontend React internship 4 தேடி, GitHub stack சரிபார்த்து, outreach email draft உருவாக்கு.",
+    language: "ta",
+  },
+  {
+    id: "aerospace-mars",
+    label: "Aerospace Intern • Mars",
+    prompt:
+      "Find 3 aerospace propulsion internships on Mars Colony 9 and prepare outreach emails.",
+  },
+];
+
+const TONE_OPTIONS: ReadonlyArray<{ value: OutreachTone; label: string }> = [
+  { value: "concise", label: "Concise" },
+  { value: "warm", label: "Warm" },
+  { value: "direct", label: "Direct" },
+];
+
+export function RequestForm({
+  prompt,
+  onPromptChange,
+  tone,
+  onToneChange,
+  onApplyPreset,
+  onSubmitRequest,
+  isSubmitting,
+}: RequestFormProps) {
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = prompt.trim();
+
+    if (trimmed.length < 5) {
+      setValidationError("Please describe the roles you want to find.");
+      return;
+    }
+
+    if (trimmed.length > 1000) {
+      setValidationError("Please keep your request under 1000 characters.");
+      return;
+    }
+
+    setValidationError(null);
+    onSubmitRequest();
+  };
+
+  return (
+    <section
+      aria-labelledby="start-task-heading"
+      className="bg-white border border-slate-200 rounded-xl shadow-sm p-5 sm:p-6"
+    >
+      <div>
+        <h2
+          id="start-task-heading"
+          className="text-base font-semibold text-slate-900 tracking-tight"
+        >
+          Start a Task
+        </h2>
+        <p className="text-sm text-slate-600 mt-1">
+          Describe target roles, location, tech verification, and outreach goals.
+        </p>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        aria-labelledby="start-task-heading"
+        className="mt-4 space-y-4"
+        noValidate
+      >
+        <div>
+          <label
+            htmlFor="agent-prompt"
+            className="block text-xs font-medium text-slate-700 mb-1.5"
+          >
+            Role search &amp; outreach brief
+          </label>
+          <textarea
+            id="agent-prompt"
+            name="prompt"
+            rows={4}
+            required
+            minLength={5}
+            maxLength={1000}
+            value={prompt}
+            onChange={(event) => {
+              onPromptChange(event.target.value);
+              if (validationError) {
+                setValidationError(null);
+              }
+            }}
+            aria-invalid={validationError ? "true" : undefined}
+            aria-describedby={validationError ? "prompt-error" : "prompt-hint"}
+            placeholder="e.g., Find 4 full-stack TypeScript internships in Bengaluru, verify their GitHub stack, score my fit, and draft outreach emails."
+            className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-2 focus:outline-transparent focus:ring-2 resize-y min-h-[104px] ${
+              validationError
+                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20"
+            }`}
+          />
+          <p id="prompt-hint" className="sr-only">
+            Enter between 5 and 1000 characters describing the internships or roles you want to scout.
+          </p>
+          {validationError ? (
+            <p
+              id="prompt-error"
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-rose-600"
+            >
+              {validationError}
+            </p>
+          ) : null}
+        </div>
+
+        {/* Preset chips */}
+        <div>
+          <p className="text-xs font-medium text-slate-600 mb-2">
+            Quick presets
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {PRESET_CHIPS.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => {
+                  setValidationError(null);
+                  onApplyPreset(chip.prompt, chip.language);
+                }}
+                className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Outreach tone segmented pills */}
+        <div>
+          <span
+            id="outreach-tone-label"
+            className="block text-xs font-medium text-slate-700 mb-1.5"
+          >
+            Outreach Tone
+          </span>
+          <div
+            role="group"
+            aria-labelledby="outreach-tone-label"
+            className="grid grid-cols-3 rounded-lg bg-slate-100 p-1 border border-slate-200"
+          >
+            {TONE_OPTIONS.map((option) => {
+              const isSelected = tone === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onToneChange(option.value)}
+                  className={`py-1.5 px-3 text-xs font-medium rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                    isSelected
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+              <span>Running RoleScout Agent...</span>
+            </>
+          ) : (
+            <>
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Run RoleScout Agent</span>
+            </>
+          )}
+        </button>
+      </form>
+    </section>
+  );
+}
