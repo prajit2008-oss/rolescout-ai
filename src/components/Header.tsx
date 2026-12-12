@@ -100,7 +100,7 @@ export function Header({
           <div
             role="group"
             aria-label="Output language"
-            className="inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200 shrink-0"
+            className="hidden sm:inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200 shrink-0"
           >
             {LANGUAGE_OPTIONS.map((option) => {
               const isActive = language === option.code;
@@ -110,7 +110,7 @@ export function Header({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => onLanguageChange(option.code)}
-                  className={`px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                  className={`px-2 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
                     isActive
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
@@ -121,6 +121,24 @@ export function Header({
               );
             })}
           </div>
+
+          <label htmlFor="mobile-language-select" className="sr-only">
+            Output language
+          </label>
+          <select
+            id="mobile-language-select"
+            value={language}
+            onChange={(event) =>
+              onLanguageChange(event.target.value as LanguageCode)
+            }
+            className="sm:hidden rounded-lg border border-slate-200 bg-slate-100 px-1.5 py-1 text-[11px] font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 shrink-0"
+          >
+            {LANGUAGE_OPTIONS.map((option) => (
+              <option key={option.code} value={option.code}>
+                {option.label}
+              </option>
+            ))}
+          </select>
 
           <button
             type="button"
@@ -147,7 +165,7 @@ export function Header({
             <span className="hidden sm:inline xl:hidden whitespace-nowrap">
               Profile
             </span>
-            <span className="inline-flex items-center justify-center rounded-full bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 tabular-nums shrink-0">
+            <span className="hidden sm:inline-flex items-center justify-center rounded-full bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 tabular-nums shrink-0">
               {skillCount}
             </span>
           </button>

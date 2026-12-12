@@ -156,6 +156,23 @@ function normalizeAlnum(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+function extractBlogHostLabel(rawBlog: string | null | undefined): string {
+  if (!rawBlog || rawBlog.trim().length === 0) {
+    return "";
+  }
+  const trimmed = rawBlog.trim();
+  const withProto = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    const host = new URL(withProto).hostname.toLowerCase().replace(/^www\./, "");
+    const primaryLabel = host.split(".")[0] ?? "";
+    return normalizeAlnum(primaryLabel);
+  } catch {
+    return "";
+  }
+}
+
 export async function verifyCompanyGithub(
   companyName: string
 ): Promise<GithubVerificationResult> {
@@ -222,14 +239,15 @@ export async function verifyCompanyGithub(
           continue;
         }
         const orgDisplayNorm = normalizeAlnum(parsedDetail.data.name ?? "");
-        const orgBlogNorm = normalizeAlnum(parsedDetail.data.blog ?? "");
+        const blogHostLabel = extractBlogHostLabel(parsedDetail.data.blog);
         const matchesDisplayName =
           orgDisplayNorm.length >= 3 &&
           (orgDisplayNorm === normalizedTarget ||
             orgDisplayNorm === fullNormalized);
         const matchesBlogDomain =
           normalizedTarget.length >= 4 &&
-          orgBlogNorm.includes(normalizedTarget);
+          (blogHostLabel === normalizedTarget ||
+            blogHostLabel === fullNormalized);
 
         if (matchesDisplayName || matchesBlogDomain) {
           confirmedLogin = parsedDetail.data.login;

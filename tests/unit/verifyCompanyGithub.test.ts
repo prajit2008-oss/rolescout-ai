@@ -74,6 +74,38 @@ describe("verifyCompanyGithub organization verification", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("rejects substring blog matches like Convin vs convince-project.org", async () => {
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      const urlStr = String(url);
+      if (urlStr.includes("/search/users")) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                login: "convince-project",
+                html_url: "https://github.com/convince-project",
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          login: "convince-project",
+          name: "CONVINCE Project",
+          blog: "https://convince-project.org",
+        }),
+        { status: 200 }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await verifyCompanyGithub("Convin");
+    expect(res.githubVerified).toBe(false);
+    expect(res.githubOrg).toBeNull();
+  });
+
   it("fails safely on GitHub rate limit (403/429)", async () => {
     vi.stubGlobal(
       "fetch",
