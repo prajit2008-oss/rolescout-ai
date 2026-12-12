@@ -74,19 +74,37 @@ export function AccountUpgradeModal({
     setIsSubmitting(true);
     try {
       // Identity linking keeps the exact anonymous auth.uid(), preserving all guest records automatically
-      const { data: emailData, error: emailError } =
-        await supabase.auth.updateUser({
-          email: trimmedEmail,
-          password,
-          data: trimmedName ? { full_name: trimmedName } : undefined,
-        });
+      let linkedUser = null;
+      const firstAttempt = await supabase.auth.updateUser({
+        email: trimmedEmail,
+        password,
+        data: trimmedName ? { full_name: trimmedName } : undefined,
+      });
 
-      if (emailError || !emailData.user) {
-        throw emailError ?? new Error("Failed to upgrade guest account.");
+      if (firstAttempt.error) {
+        const lowerMsg = firstAttempt.error.message.toLowerCase();
+        // Supabase projects with email confirmation require email verification before adding a password
+        if (lowerMsg.includes("verif") || lowerMsg.includes("password")) {
+          const emailOnlyAttempt = await supabase.auth.updateUser({
+            email: trimmedEmail,
+            data: trimmedName ? { full_name: trimmedName } : undefined,
+          });
+          if (emailOnlyAttempt.error || !emailOnlyAttempt.data.user) {
+            throw emailOnlyAttempt.error ?? firstAttempt.error;
+          }
+          setPendingConfirmationEmail(trimmedEmail);
+          return;
+        }
+        throw firstAttempt.error;
+      }
+
+      linkedUser = firstAttempt.data.user;
+      if (!linkedUser) {
+        throw new Error("Failed to upgrade guest account.");
       }
 
       const { data: userCheck } = await supabase.auth.getUser();
-      const updatedUser = userCheck.user ?? emailData.user;
+      const updatedUser = userCheck.user ?? linkedUser;
 
       if (updatedUser.is_anonymous) {
         setPendingConfirmationEmail(trimmedEmail);

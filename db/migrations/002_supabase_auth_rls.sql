@@ -98,6 +98,9 @@ CREATE TABLE IF NOT EXISTS public.confirmation_consumptions (
 CREATE INDEX IF NOT EXISTS idx_conf_expires
   ON public.confirmation_consumptions (expires_at);
 
+CREATE INDEX IF NOT EXISTS idx_conf_user_id
+  ON public.confirmation_consumptions (user_id);
+
 -- 6. Irreversible Action Audit Trail
 CREATE TABLE IF NOT EXISTS public.audit_logs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -140,86 +143,91 @@ ALTER TABLE public.audit_logs FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "user_profiles_select_own" ON public.user_profiles;
 CREATE POLICY "user_profiles_select_own" ON public.user_profiles
   FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
+  USING ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "user_profiles_insert_own" ON public.user_profiles;
 CREATE POLICY "user_profiles_insert_own" ON public.user_profiles
   FOR INSERT TO authenticated
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "user_profiles_update_own" ON public.user_profiles;
 CREATE POLICY "user_profiles_update_own" ON public.user_profiles
   FOR UPDATE TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
 
 -- search_runs policies
 DROP POLICY IF EXISTS "search_runs_select_own" ON public.search_runs;
 CREATE POLICY "search_runs_select_own" ON public.search_runs
   FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
+  USING ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "search_runs_insert_own" ON public.search_runs;
 CREATE POLICY "search_runs_insert_own" ON public.search_runs
   FOR INSERT TO authenticated
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "search_runs_update_own" ON public.search_runs;
 CREATE POLICY "search_runs_update_own" ON public.search_runs
   FOR UPDATE TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
 
 -- discovered_opportunities policies
 DROP POLICY IF EXISTS "discovered_opportunities_all_own" ON public.discovered_opportunities;
 CREATE POLICY "discovered_opportunities_all_own" ON public.discovered_opportunities
   FOR ALL TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
 
 -- applications policies
 DROP POLICY IF EXISTS "applications_select_own" ON public.applications;
 CREATE POLICY "applications_select_own" ON public.applications
   FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
+  USING ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "applications_insert_own" ON public.applications;
 CREATE POLICY "applications_insert_own" ON public.applications
   FOR INSERT TO authenticated
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "applications_update_own" ON public.applications;
 CREATE POLICY "applications_update_own" ON public.applications
   FOR UPDATE TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "applications_delete_own" ON public.applications;
 CREATE POLICY "applications_delete_own" ON public.applications
   FOR DELETE TO authenticated
-  USING (auth.uid() = user_id);
+  USING ((select auth.uid()) = user_id);
 
 -- confirmation_consumptions policies (insert & select own only; never update/delete)
 DROP POLICY IF EXISTS "confirmation_consumptions_select_own" ON public.confirmation_consumptions;
 CREATE POLICY "confirmation_consumptions_select_own" ON public.confirmation_consumptions
   FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
+  USING ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "confirmation_consumptions_insert_own" ON public.confirmation_consumptions;
 CREATE POLICY "confirmation_consumptions_insert_own" ON public.confirmation_consumptions
   FOR INSERT TO authenticated
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK ((select auth.uid()) = user_id);
 
 -- audit_logs policies (append-only own audit logs)
 DROP POLICY IF EXISTS "audit_logs_select_own" ON public.audit_logs;
 CREATE POLICY "audit_logs_select_own" ON public.audit_logs
   FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
+  USING ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "audit_logs_insert_own" ON public.audit_logs;
 CREATE POLICY "audit_logs_insert_own" ON public.audit_logs
   FOR INSERT TO authenticated
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK ((select auth.uid()) = user_id);
 
--- Prevent anonymous/public role direct table access
+-- Explicitly grant authenticated users Data API privileges (RLS still restricts every row to auth.uid() = user_id)
+GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.user_profiles, public.search_runs, public.discovered_opportunities, public.applications TO authenticated;
+GRANT SELECT, INSERT ON public.confirmation_consumptions, public.audit_logs TO authenticated;
+
+-- Prevent unauthenticated anon role direct table access
 REVOKE ALL ON public.user_profiles, public.search_runs, public.discovered_opportunities, public.applications, public.confirmation_consumptions, public.audit_logs FROM anon;

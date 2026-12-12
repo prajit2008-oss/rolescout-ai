@@ -19,28 +19,38 @@
 
 ---
 
-## 2. Live Supabase & Production End-to-End Test Matrix (Status)
+## 2. Live Supabase Project & Production Server Checks
 
-Because this workspace does not currently have `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, or `SUPABASE_SERVICE_ROLE_KEY` configured in `.env.local` (and Vercel preview URL `https://rolescout-7h3pdwc2b-prajit7.vercel.app/` currently enforces Vercel Deployment Protection `HTTP 302`), the **live external Supabase Auth and Vercel browser E2E scenarios** below are **PENDING live Supabase & Vercel environment configuration**:
+Created Supabase project **`rolescout-ai`** (`mnumewlkikupvdyccnhw`, `ap-south-1`), applied migrations (`rolescout_auth_rls_init`, `add_confirmation_user_index`), and connected `.env.local` locally.
 
-| Live Scenario | Required Environment Precondition | Automated Implementation Status | Live Browser Status |
+- **Supabase Security Advisor (`get_advisors` security):** **0 security lints**.
+- **Supabase Auth Settings Probe (`/auth/v1/settings`):** `external.email = true`, `external.anonymous_users = false` *(requires enabling **Allow anonymous sign-ins** in Supabase Dashboard)*.
+- **Local Production Server Smoke Test (`next start -p 3100`):**
+  - `GET /api/health` → `HTTP 200`, `"storageMode": "supabase"`, `"supabaseConfigured": true`
+  - `GET /` → `HTTP 200`, rendered `"Continue as Guest / Judge"` AuthGate
+  - `GET /api/workspace` (unauthenticated) → `HTTP 401`
+
+| Live Scenario | Required Environment Precondition | Automated Implementation Status | Live Status |
 | --- | --- | --- | --- |
-| TEST 1 — Guest / Judge One-Click Login (`signInAnonymously`) | Supabase project URL + Anon Key + Anonymous Sign-Ins enabled | Implemented in `src/components/AuthGate.tsx` | **Pending live Supabase keys** |
-| TEST 2 — Guest Workspace Full Feature Operation | Configured Supabase + Tavily + Gemini/Groq keys | Uses unified `RoleScoutShell` & real tools | **Pending live Supabase keys** |
-| TEST 3 — Guest Persistence Across Browser Refresh | Supabase SSR cookie session + `createSupabaseServerClientForComponent()` | Implemented in `src/app/page.tsx` + `src/lib/supabase/server.ts` | **Pending live Supabase keys** |
-| TEST 4 — Guest A vs Guest B Cross-Browser Isolation | Applied `db/migrations/002_supabase_auth_rls.sql` | Covered locally via `supabaseAuthAndIsolation.test.ts` + `supabaseRepositoryRls.test.ts` | **Pending live Supabase DB** |
-| TEST 5 — Normal User Registration (`signUp`) & Logout | Supabase Email provider configured | Implemented in `src/components/AuthGate.tsx` + `/auth/callback` | **Pending live Supabase keys** |
-| TEST 6 — Normal User Sign-In & Cross-Device Restore | Registered Supabase user + RLS tables | Implemented via `GET /api/workspace` hydration | **Pending live Supabase DB** |
-| TEST 7 — Guest Cannot Access Normal User Data (`auth.uid()` RLS) | Applied `db/migrations/002_supabase_auth_rls.sql` | Verified in SQL policies (`FORCE ROW LEVEL SECURITY`) | **Pending live Supabase DB** |
-| TEST 8 — Guest-to-Normal Account Conversion (`updateUser`) | Supabase Identity Linking / Email update enabled | Implemented in `AccountUpgradeModal.tsx` + `/api/auth/sync-profile` | **Pending live Supabase keys** |
-| TEST 9 — Unauthenticated API Access Blocked (`401`) | `isSupabaseConfigured() === true` | Verified via `supabaseAuthAndIsolation.test.ts` | **Pending live deployment check** |
+| TEST 1 — Guest / Judge One-Click Login (`signInAnonymously`) | Toggle **Allow anonymous sign-ins** ON in Supabase Dashboard | Implemented in `src/components/AuthGate.tsx` | **Pending Supabase toggle (`anonymous_users: false`)** |
+| TEST 2 — Guest Workspace Full Feature Operation | Enable Anonymous Sign-Ins in Supabase Dashboard | Uses unified `RoleScoutShell` & real tools | **Pending anonymous toggle** |
+| TEST 3 — Guest Persistence Across Browser Refresh | Enable Anonymous Sign-Ins + SSR cookies | Implemented in `src/app/page.tsx` + `src/lib/supabase/server.ts` | **Pending anonymous toggle** |
+| TEST 4 — Guest A vs Guest B Cross-Browser Isolation | Applied `002_supabase_auth_rls.sql` + enable Anonymous Sign-Ins | Verified locally in `supabaseAuthAndIsolation.test.ts` + `supabaseRepositoryRls.test.ts` | **Verified locally; pending live browser test** |
+| TEST 5 — Normal User Registration (`signUp`) & Logout | Supabase Email provider (`email: true`) | Implemented in `src/components/AuthGate.tsx` + `/auth/callback` | **Ready for browser test** |
+| TEST 6 — Normal User Sign-In & Cross-Device Restore | Registered Supabase user + RLS tables | Implemented via `GET /api/workspace` hydration | **Ready for browser test** |
+| TEST 7 — Guest Cannot Access Normal User Data (`auth.uid()` RLS) | Applied `002_supabase_auth_rls.sql` | Verified in Postgres RLS + Security Advisor (`0` lints) | **RLS verified in DB; pending anonymous toggle** |
+| TEST 8 — Guest-to-Normal Account Conversion (`updateUser`) | Enable **Manual Linking** + **Anonymous Sign-Ins** in Supabase | Implemented in `AccountUpgradeModal.tsx` + `/api/auth/sync-profile` | **Pending Supabase toggles** |
+| TEST 9 — Unauthenticated API Access Blocked (`401`) | `isSupabaseConfigured() === true` | Verified live on `next start` (`GET /api/workspace` -> `HTTP 401`) & Vitest | **PASSED (`401`)** |
 | TEST 10 — Public Production URL Access | Disable Vercel Deployment Protection + set Vercel env vars | Vercel config & headers verified in `vercel.json` | **Pending Vercel config** |
-| TEST 11 — Mobile & Desktop Auth Gate Responsiveness | Live/local dev server with Supabase env vars | Responsive CSS grid & layout built (`lg:col-span-7` / `lg:col-span-5`) | **Pending live visual run** |
+| TEST 11 — Mobile & Desktop Auth Gate Responsiveness | Live browser viewport verification | Rendered `HTTP 200` on local production build | **Pending live browser inspection** |
 
 ---
 
-## 3. Exact Steps to Activate Live Supabase & Production Verification
-1. Connect or create a Supabase project and apply [`db/migrations/002_supabase_auth_rls.sql`](db/migrations/002_supabase_auth_rls.sql).
-2. In Supabase **Authentication → Providers → Anonymous Sign-Ins**, enable **Allow anonymous sign-ins**.
-3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` and Vercel Project Settings.
-4. Disable **Vercel Deployment Protection** on your production URL (`rolescout-7h3pdwc2b-prajit7.vercel.app`) so judges can access `/` without Vercel SSO login.
+## 3. Remaining Dashboard & Vercel Checklist
+1. Open [Supabase Authentication Providers](https://supabase.com/dashboard/project/mnumewlkikupvdyccnhw/auth/providers) and enable **Allow anonymous sign-ins** (plus **Allow manual linking** in Auth settings for seamless Guest → Permanent conversion).
+2. Under **Authentication → URL Configuration**, add `http://localhost:3000/auth/callback` and `https://rolescout-7h3pdwc2b-prajit7.vercel.app/auth/callback` (plus your canonical production URL).
+3. In **Vercel → Project Settings → Environment Variables**, set:
+   - `NEXT_PUBLIC_SUPABASE_URL=https://mnumewlkikupvdyccnhw.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_1IHpyk9hiNkmcF02mNC79g_geCyt3bb`
+   - `CONFIRMATION_SECRET` (a random 32+ character secret)
+4. Disable **Vercel Deployment Protection** on your production URL so judges can access `/` without Vercel SSO login.
