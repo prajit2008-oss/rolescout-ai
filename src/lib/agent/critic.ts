@@ -42,16 +42,69 @@ function slugifyCompany(company: string): string {
   return slug.length > 0 ? slug : "company";
 }
 
-function buildAuditedConfidenceAndNote(role: RoleResult, fitScore: number): {
+function buildAuditedConfidenceAndNote(
+  role: RoleResult,
+  fitScore: number,
+  language: LanguageCode
+): {
   confidence: RoleResult["confidence"];
   criticNote: string;
 } {
+  const langs = role.githubTopLanguages.slice(0, 3).join(", ");
+
+  if (language === "ta") {
+    if (role.githubVerified && fitScore >= 60) {
+      return {
+        confidence: "high",
+        criticNote: langs
+          ? `சரிபார்க்கப்பட்ட வேலை வாய்ப்பு மற்றும் நிறுவன தொழில்நுட்பத் தளம் (${langs}).`
+          : "சரிபார்க்கப்பட்ட வேலை வாய்ப்பு மற்றும் நிறுவன தொழில்நுட்பத் தளம்.",
+      };
+    }
+    if (fitScore >= 40) {
+      return {
+        confidence: "medium",
+        criticNote: role.githubVerified
+          ? "சரிபார்க்கப்பட்ட வாய்ப்பு மற்றும் தொழில்நுட்பத் தளம்; மிதமான திறன் பொருத்தம்."
+          : "சரிபார்க்கப்பட்ட வாய்ப்பு; நிறுவன தொழில்நுட்பத் தளம் நேரடியாகக் கிடைக்கவில்லை.",
+      };
+    }
+    return {
+      confidence: "low",
+      criticNote:
+        "சரிபார்க்கப்பட்ட வாய்ப்பு, ஆனால் குறைந்த திறன் பொருத்தம்.",
+    };
+  }
+
+  if (language === "hi") {
+    if (role.githubVerified && fitScore >= 60) {
+      return {
+        confidence: "high",
+        criticNote: langs
+          ? `सत्यापित नौकरी लिस्टिंग और कंपनी तकनीकी प्रोफ़ाइल (${langs})।`
+          : "सत्यापित नौकरी लिस्टिंग और कंपनी तकनीकी प्रोफ़ाइल।",
+      };
+    }
+    if (fitScore >= 40) {
+      return {
+        confidence: "medium",
+        criticNote: role.githubVerified
+          ? "सत्यापित लिस्टिंग और कंपनी स्टैक; मध्यम कौशल मिलान।"
+          : "सत्यापित लिस्टिंग; सार्वजनिक तकनीकी प्रोफ़ाइल उपलब्ध नहीं।",
+      };
+    }
+    return {
+      confidence: "low",
+      criticNote: "सत्यापित लिस्टिंग, लेकिन कम कौशल मिलान।",
+    };
+  }
+
   if (role.githubVerified && fitScore >= 60) {
-    const langs =
-      role.githubTopLanguages.slice(0, 3).join(", ") || "public repos";
     return {
       confidence: "high",
-      criticNote: `Verified live listing + active GitHub org (${langs}).`,
+      criticNote: langs
+        ? `Verified live opening with matching engineering stack (${langs}).`
+        : "Verified live opening with confirmed engineering profile.",
     };
   }
 
@@ -59,15 +112,15 @@ function buildAuditedConfidenceAndNote(role: RoleResult, fitScore: number): {
     return {
       confidence: "medium",
       criticNote: role.githubVerified
-        ? "Verified live listing + GitHub org; moderate skill overlap."
-        : "Verified live listing; no public GitHub org found to cross-check.",
+        ? "Verified opening and engineering profile; moderate skill overlap."
+        : "Verified opening; public engineering profile was not found.",
     };
   }
 
   return {
     confidence: "low",
     criticNote:
-      "Verified live listing, but low skill overlap or missing public GitHub verification.",
+      "Verified opening with limited overlap against your saved skills.",
   };
 }
 
@@ -156,7 +209,8 @@ export function auditAgentOutputs(input: CriticAuditInput): CriticAuditOutput {
     const clampedScore = Math.min(100, Math.max(0, Math.round(role.fitScore)));
     const { confidence, criticNote } = buildAuditedConfidenceAndNote(
       role,
-      clampedScore
+      clampedScore,
+      input.requestedLanguage
     );
 
     return {
@@ -247,7 +301,14 @@ export function auditAgentOutputs(input: CriticAuditInput): CriticAuditOutput {
     (role) => role.githubVerified
   ).length;
 
-  const criticSummary = `Audited ${verifiedResults.length} verified roles (${githubVerifiedCount} GitHub-confirmed, ${removedCount} ungrounded entries removed) and ${verifiedDrafts.length} sandbox-safe drafts.`;
+  let criticSummary: string;
+  if (input.requestedLanguage === "ta") {
+    criticSummary = `${verifiedResults.length} சரிபார்க்கப்பட்ட வாய்ப்புகள் (${githubVerifiedCount} நிறுவன தொழில்நுட்பத் தளம் உறுதி) மற்றும் ${verifiedDrafts.length} தயார் மின்னஞ்சல் வரைவுகள்.`;
+  } else if (input.requestedLanguage === "hi") {
+    criticSummary = `${verifiedResults.length} सत्यापित भूमिकाएं (${githubVerifiedCount} कंपनी तकनीकी प्रोफ़ाइल सत्यापित) और ${verifiedDrafts.length} ईमेल ड्राफ्ट तैयार हैं।`;
+  } else {
+    criticSummary = `Reviewed ${verifiedResults.length} verified openings (${githubVerifiedCount} engineering profiles confirmed) and prepared ${verifiedDrafts.length} outreach drafts.`;
+  }
 
   return {
     verifiedResults,

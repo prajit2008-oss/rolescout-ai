@@ -1,6 +1,6 @@
 "use client";
 
-import { Compass, ShieldCheck, User } from "lucide-react";
+import { BookOpen, Compass, ShieldCheck, User } from "lucide-react";
 import type { UiLabels } from "@/lib/i18n/labels";
 import type { LanguageCode } from "@/lib/schemas/agent";
 
@@ -10,6 +10,7 @@ interface HeaderProps {
   skillCount: number;
   healthStatus?: "ok" | "degraded" | null;
   labels: UiLabels["header"];
+  onOpenGuide: () => void;
   onOpenProfile: () => void;
 }
 
@@ -25,6 +26,7 @@ export function Header({
   skillCount,
   healthStatus = null,
   labels,
+  onOpenGuide,
   onOpenProfile,
 }: HeaderProps) {
   const healthTitle =
@@ -103,6 +105,17 @@ export function Header({
               );
             })}
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 sm:px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-slate-600 shrink-0" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only whitespace-nowrap">
+              {labels.guideButton}
+            </span>
+          </button>
 
           <button
             type="button"

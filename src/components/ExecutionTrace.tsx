@@ -3,12 +3,12 @@
 import {
   AlertTriangle,
   CheckCircle2,
-  Cpu,
   Edit3,
   Loader2,
   MinusCircle,
   RefreshCw,
   RotateCcw,
+  ShieldCheck,
   XCircle,
 } from "lucide-react";
 import type { UiLabels } from "@/lib/i18n/labels";
@@ -24,9 +24,6 @@ interface ExecutionTraceProps {
   plan: PlanStep[];
   isRunning: boolean;
   labels: UiLabels["executionTrace"];
-  providerUsed?: "gemini-key-1" | "gemini-key-2" | "groq";
-  modelUsed?: string;
-  fallbackTriggered?: boolean;
   status?: TraceExecutionStatus;
   failureReason?: string;
   recoverySuggestion?: string;
@@ -39,28 +36,6 @@ function getCompletedCount(steps: ReadonlyArray<PlanStep>): number {
   return steps.filter(
     (step) => step.status === "success" || step.status === "retried"
   ).length;
-}
-
-function formatDurationMs(durationMs: number): string {
-  if (durationMs < 1000) {
-    return `${Math.round(durationMs)}ms`;
-  }
-  return `${(durationMs / 1000).toFixed(1)}s`;
-}
-
-function formatProviderLabel(
-  providerUsed: "gemini-key-1" | "gemini-key-2" | "groq" | undefined
-): string {
-  switch (providerUsed) {
-    case "gemini-key-1":
-      return "Gemini Key 1";
-    case "gemini-key-2":
-      return "Gemini Key 2";
-    case "groq":
-      return "Groq Failover";
-    default:
-      return "Model Runtime";
-  }
 }
 
 function StepStatusCircle({
@@ -133,9 +108,6 @@ export function ExecutionTrace({
   plan,
   isRunning,
   labels,
-  providerUsed,
-  modelUsed,
-  fallbackTriggered,
   status = "idle",
   failureReason,
   recoverySuggestion,
@@ -162,29 +134,15 @@ export function ExecutionTrace({
         </span>
       </div>
 
-      {modelUsed ? (
-        <div className="mt-3 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <Cpu
-              className="h-3.5 w-3.5 text-slate-600 shrink-0"
-              aria-hidden="true"
-            />
-            <span className="font-medium text-slate-800 whitespace-nowrap">
-              {formatProviderLabel(providerUsed)}
-            </span>
-            <span className="text-slate-400" aria-hidden="true">
-              •
-            </span>
-            <span className="font-mono text-[11px] text-slate-600 truncate">
-              {modelUsed}
-            </span>
-          </div>
-          {fallbackTriggered ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700 shrink-0">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-              <span>{labels.failoverBadge}</span>
-            </span>
-          ) : null}
+      {status === "awaiting_confirmation" ? (
+        <div className="mt-3 mb-4 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+          <ShieldCheck
+            className="h-3.5 w-3.5 text-emerald-600 shrink-0"
+            aria-hidden="true"
+          />
+          <span className="font-medium leading-snug">
+            {labels.engineReadyNote}
+          </span>
         </div>
       ) : (
         <div className="mt-4" />
@@ -193,6 +151,18 @@ export function ExecutionTrace({
       <ol className="space-y-0">
         {plan.map((step, index) => {
           const isLast = index === plan.length - 1;
+          const localizedDefault =
+            status === "idle"
+              ? labels.defaultSteps.find(
+                  (item) => item.stepNumber === step.stepNumber
+                )
+              : undefined;
+          const displayTitle = localizedDefault?.title ?? step.title;
+          const displayReason = localizedDefault?.reason ?? step.reason;
+          const displayToolName =
+            labels.toolNames[step.toolName] ?? step.toolName;
+          const displayStatusLabel = labels.stepStatus[step.status];
+
           return (
             <li
               key={step.id}
@@ -215,22 +185,22 @@ export function ExecutionTrace({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-medium text-slate-900 leading-snug">
-                    {step.title}
+                    {displayTitle}
                   </p>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className="inline-flex items-center rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                      {step.toolName}
+                      {displayToolName}
                     </span>
-                    {step.durationMs !== undefined ? (
-                      <span className="text-[11px] font-medium text-slate-500 tabular-nums">
-                        {formatDurationMs(step.durationMs)}
+                    {status !== "idle" ? (
+                      <span className="text-[11px] font-medium text-slate-500">
+                        {displayStatusLabel}
                       </span>
                     ) : null}
                   </div>
                 </div>
 
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  {step.reason}
+                  {displayReason}
                 </p>
 
                 {step.detail ? (

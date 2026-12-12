@@ -7,8 +7,11 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   Loader2,
   Lock,
+  Mail,
   Send,
 } from "lucide-react";
 import type { UiLabels } from "@/lib/i18n/labels";
@@ -60,6 +63,9 @@ export function ConfirmationPanel({
     () => new Set(pendingAction.drafts.map((draft) => draft.id))
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [expandedPreviewIndices, setExpandedPreviewIndices] = useState<
+    Set<number>
+  >(() => new Set([0]));
   const [localValidationError, setLocalValidationError] = useState<
     string | null
   >(null);
@@ -135,6 +141,18 @@ export function ConfirmationPanel({
     void onConfirm(selectedDrafts);
   };
 
+  const togglePreviewExpanded = (index: number) => {
+    setExpandedPreviewIndices((previous) => {
+      const next = new Set(previous);
+      if (next.has(index)) {
+        next.delete(index);
+      } else {
+        next.add(index);
+      }
+      return next;
+    });
+  };
+
   if (dispatchResult !== null) {
     return (
       <section
@@ -154,58 +172,156 @@ export function ConfirmationPanel({
                 {dispatchResult.sentCount} {labels.receiptTitle}
               </h3>
               <p className="text-xs text-slate-600 mt-0.5">
-                {formatDispatchTimestamp(dispatchResult.dispatchedAt)} • Ethereal
-                Sandbox
+                {formatDispatchTimestamp(dispatchResult.dispatchedAt)} •{" "}
+                {labels.receiptSubtitle}
               </p>
             </div>
           </div>
         </div>
 
         <div className="space-y-3">
-          {dispatchResult.previews.map((preview, index) => (
-            <div
-              key={`${preview.company}-${preview.recipientEmail}-${index}`}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-900">
-                  {preview.company}
-                </p>
-                <p className="text-xs font-mono text-slate-600 truncate mt-0.5">
-                  {preview.recipientEmail}
-                </p>
-              </div>
+          {dispatchResult.previews.map((preview, index) => {
+            const isExpanded = expandedPreviewIndices.has(index);
+            const hasEmailBody =
+              Boolean(preview.subject) || Boolean(preview.body);
+            const mailtoHref = `mailto:${encodeURIComponent(
+              preview.recipientEmail
+            )}?subject=${encodeURIComponent(
+              preview.subject ?? ""
+            )}&body=${encodeURIComponent(preview.body ?? "")}`;
 
-              <div className="shrink-0">
-                {preview.previewUrl ? (
-                  <a
-                    href={preview.previewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                  >
-                    <span>{labels.openPreviewButton}</span>
-                    <ExternalLink
-                      className="h-3.5 w-3.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </a>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700">
-                    <span
-                      aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full bg-emerald-500"
-                    />
-                    <span>
-                      {preview.sandboxFallback
-                        ? "Recorded in Local Sandbox Receipt (SMTP Preview Offline)"
-                        : "Dispatched to Sandbox"}
-                    </span>
-                  </span>
-                )}
+            return (
+              <div
+                key={`${preview.company}-${preview.recipientEmail}-${index}`}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-slate-900">
+                        {preview.company}
+                      </p>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                        />
+                        <span>{labels.deliveredSandboxLabel}</span>
+                      </span>
+                    </div>
+                    <p className="text-xs font-mono text-slate-600 truncate mt-1">
+                      {preview.recipientEmail}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {hasEmailBody ? (
+                      <button
+                        type="button"
+                        onClick={() => togglePreviewExpanded(index)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                      >
+                        {isExpanded ? (
+                          <>
+                            <EyeOff
+                              className="h-3.5 w-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>{labels.hideEmailButton}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye
+                              className="h-3.5 w-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>{labels.viewEmailButton}</span>
+                          </>
+                        )}
+                      </button>
+                    ) : null}
+
+                    {hasEmailBody ? (
+                      <a
+                        href={mailtoHref}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                      >
+                        <Mail
+                          className="h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{labels.openMailAppButton}</span>
+                      </a>
+                    ) : null}
+
+                    {preview.previewUrl ? (
+                      <a
+                        href={preview.previewUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                      >
+                        <span>{labels.openExternalPreviewButton}</span>
+                        <ExternalLink
+                          className="h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+
+                {isExpanded && hasEmailBody ? (
+                  <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-2.5 text-xs">
+                    <div className="grid grid-cols-1 gap-1.5 pb-2.5 border-b border-slate-100">
+                      <div className="flex flex-wrap gap-1.5">
+                        <span className="font-medium text-slate-500">
+                          {labels.fromLabel}:
+                        </span>
+                        <span className="text-slate-800">
+                          RoleScout AI Sandbox &lt;sandbox@rolescout.example.com&gt;
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <span className="font-medium text-slate-500">
+                          {labels.toLabel}:
+                        </span>
+                        <span className="font-mono text-slate-800">
+                          {preview.recipientEmail}
+                        </span>
+                      </div>
+                      {preview.subject ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          <span className="font-medium text-slate-500">
+                            {labels.subjectLabel}:
+                          </span>
+                          <span className="font-semibold text-slate-900">
+                            {preview.subject}
+                          </span>
+                        </div>
+                      ) : null}
+                      {preview.messageId ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          <span className="font-medium text-slate-500">
+                            {labels.messageIdLabel}:
+                          </span>
+                          <span className="font-mono text-slate-600">
+                            {preview.messageId}
+                          </span>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {preview.body ? (
+                      <p className="text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
+                        {preview.body}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
     );

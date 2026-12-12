@@ -5,6 +5,7 @@ export interface UiLabels {
     subtitle: string;
     sandboxBadge: string;
     sandboxCompact: string;
+    guideButton: string;
     profileButton: string;
     healthReady: string;
     healthDegraded: string;
@@ -12,8 +13,14 @@ export interface UiLabels {
   requestForm: {
     title: string;
     helper: string;
+    inputLabel: string;
     placeholder: string;
     presetsLabel: string;
+    presets: {
+      pythonBengaluru: string;
+      reactChennaiTa: string;
+      aerospaceMars: string;
+    };
     toneLabel: string;
     tones: {
       concise: string;
@@ -27,10 +34,24 @@ export interface UiLabels {
   };
   executionTrace: {
     title: string;
-    failoverBadge: string;
+    engineReadyNote: string;
     retryButton: string;
     editPromptButton: string;
     safeFailureTitle: string;
+    stepStatus: {
+      pending: string;
+      running: string;
+      success: string;
+      retried: string;
+      failed: string;
+      skipped: string;
+    };
+    toolNames: Record<string, string>;
+    defaultSteps: ReadonlyArray<{
+      stepNumber: number;
+      title: string;
+      reason: string;
+    }>;
   };
   resultsTable: {
     criticTitle: string;
@@ -48,6 +69,7 @@ export interface UiLabels {
     sourceLinkLabel: string;
     githubVerifiedLabel: string;
     githubUnverifiedLabel: string;
+    reviewOutreachButton: string;
     copyBriefButton: string;
     copiedBriefButton: string;
     exportCsvButton: string;
@@ -63,9 +85,22 @@ export interface UiLabels {
     sendingButton: string;
     emptyDraftError: string;
     receiptTitle: string;
-    openPreviewButton: string;
+    receiptSubtitle: string;
+    deliveredSandboxLabel: string;
+    viewEmailButton: string;
+    hideEmailButton: string;
+    openExternalPreviewButton: string;
+    openMailAppButton: string;
+    fromLabel: string;
+    toLabel: string;
+    subjectLabel: string;
+    messageIdLabel: string;
   };
   workspace: {
+    tabRoles: string;
+    tabOutreach: string;
+    approvalNeededBadge: string;
+    sentBadge: string;
     loadingMessage: string;
     safeFailureBadge: string;
     safeFailureHeading: string;
@@ -100,237 +135,460 @@ export interface UiLabels {
     saveButton: string;
     savedBadge: string;
   };
+  guideDrawer: {
+    title: string;
+    subtitle: string;
+    howItWorksTitle: string;
+    howItWorksSteps: ReadonlyArray<{
+      title: string;
+      description: string;
+    }>;
+    scoreTitle: string;
+    scoreDescription: string;
+    sandboxTitle: string;
+    sandboxDescription: string;
+    examplesTitle: string;
+    tryExampleButton: string;
+    examples: ReadonlyArray<{
+      id: string;
+      badge: string;
+      title: string;
+      prompt: string;
+      language: LanguageCode;
+    }>;
+  };
 }
 
 const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
   en: {
     header: {
-      subtitle: "Autonomous Career Agent",
-      sandboxBadge: "Sandbox Mode • No Real Emails Sent",
-      sandboxCompact: "Sandbox",
+      subtitle: "Autonomous Career Assistant",
+      sandboxBadge: "Safe Preview Mode • No Real Emails Sent",
+      sandboxCompact: "Safe Mode",
+      guideButton: "Guide",
       profileButton: "Profile & Memory",
-      healthReady: "Live AI + Search Ready",
-      healthDegraded: "Provider Setup Needed",
+      healthReady: "AI & Search Ready",
+      healthDegraded: "Setup Check Needed",
     },
     requestForm: {
-      title: "Start a Task",
+      title: "Start a Search",
       helper:
-        "Describe target roles, location, tech verification, and outreach goals.",
+        "Describe your target internship, preferred city, and outreach goal.",
+      inputLabel: "Your Request",
       placeholder:
-        "e.g., Find 4 full-stack TypeScript internships in Bengaluru, verify their GitHub stack, score my fit, and draft outreach emails.",
-      presetsLabel: "Quick presets",
+        "e.g., Find 4 full-stack TypeScript internships in Bengaluru, verify their tech stack, score my fit, and draft outreach emails.",
+      presetsLabel: "Quick examples",
+      presets: {
+        pythonBengaluru: "Python Internships • Bengaluru",
+        reactChennaiTa: "React Roles • Chennai (Tamil)",
+        aerospaceMars: "Mars Safety Test",
+      },
       toneLabel: "Outreach Tone",
       tones: {
         concise: "Concise",
         warm: "Warm",
         direct: "Direct",
       },
-      submitButton: "Run RoleScout Agent",
-      runningButton: "Running RoleScout Agent...",
+      submitButton: "Find Roles & Draft Emails",
+      runningButton: "Searching & Verifying...",
       minPromptError: "Please describe the roles you want to find.",
       maxPromptError: "Please keep your request under 1000 characters.",
     },
     executionTrace: {
-      title: "Execution Plan & Live Trace",
-      failoverBadge: "Auto-Failover Used",
+      title: "Progress & Plan",
+      engineReadyNote: "Verified live search & profile scoring active",
       retryButton: "Broaden Search & Retry",
-      editPromptButton: "Edit Prompt & Try Again",
-      safeFailureTitle: "Safe Failure Recovery",
+      editPromptButton: "Edit Request & Try Again",
+      safeFailureTitle: "Stopped Safely",
+      stepStatus: {
+        pending: "Pending",
+        running: "In Progress",
+        success: "Done",
+        retried: "Adjusted",
+        failed: "Stopped",
+        skipped: "Skipped",
+      },
+      toolNames: {
+        Planner: "Goal Analysis",
+        "Tavily Search": "Live Search",
+        "GitHub API": "Tech Check",
+        "Fit Scorer": "Fit Match",
+        "Self-Check Critic": "Quality Review",
+      },
+      defaultSteps: [
+        {
+          stepNumber: 1,
+          title: "Understand Request & Profile",
+          reason:
+            "Identify target role, preferred city, language, and your saved skills.",
+        },
+        {
+          stepNumber: 2,
+          title: "Search Live Openings",
+          reason:
+            "Find active internship and engineering job postings matching your goal.",
+        },
+        {
+          stepNumber: 3,
+          title: "Check Company Tech Profiles",
+          reason:
+            "Verify employer engineering stacks from public repositories.",
+        },
+        {
+          stepNumber: 4,
+          title: "Calculate Fit Scores",
+          reason:
+            "Compare your skills, company tech stack, and location preferences.",
+        },
+        {
+          stepNumber: 5,
+          title: "Quality Review & Draft Emails",
+          reason:
+            "Verify every link and prepare outreach drafts for your approval.",
+        },
+      ],
     },
     resultsTable: {
-      criticTitle: "Self-Check Critic Audit",
+      criticTitle: "Verified Quality Summary",
       fitScoreLabel: "Fit Score",
-      confidenceHigh: "High Confidence",
-      confidenceMedium: "Medium Confidence",
-      confidenceLow: "Low Confidence",
+      confidenceHigh: "High Match",
+      confidenceMedium: "Moderate Match",
+      confidenceLow: "Low Match",
       matchedSkillsLabel: "Matched Skills",
       missingSkillsLabel: "Skills to Build",
       noMatchedSkills: "No direct skill overlap detected",
       noMissingSkills: "No major skill gaps flagged",
       scoreBreakdownSkills: "Skills",
-      scoreBreakdownGithub: "GitHub",
+      scoreBreakdownGithub: "Tech Stack",
       scoreBreakdownLocation: "Location",
-      sourceLinkLabel: "Verified Source",
-      githubVerifiedLabel: "GitHub Stack",
-      githubUnverifiedLabel: "GitHub org unverified",
+      sourceLinkLabel: "View Job Posting",
+      githubVerifiedLabel: "Verified Tech Stack",
+      githubUnverifiedLabel: "Tech profile not listed",
+      reviewOutreachButton: "Review & Send Drafts",
       copyBriefButton: "Copy Brief",
       copiedBriefButton: "Copied",
       exportCsvButton: "Export CSV",
-      exportIcsButton: "Follow-Up (.ics)",
+      exportIcsButton: "Calendar Reminder",
     },
     confirmationPanel: {
-      lockTitle: "Human Confirmation Required — Irreversible Action Gated",
+      lockTitle: "Review & Approve Outreach Drafts",
       lockSubtitle:
-        "No emails leave the system until you explicitly approve below. Review or edit any draft — all dispatches route strictly to non-delivering Ethereal Sandbox test addresses.",
+        "No emails are sent until you click Approve below. Edit any subject or message — all sends route to safe preview inboxes with instant viewing.",
       copyButton: "Copy",
       copiedButton: "Copied",
-      cancelButton: "Cancel & Discard",
+      cancelButton: "Discard Drafts",
       approveButton: "Approve & Send to Sandbox",
-      sendingButton: "Dispatching to Sandbox...",
+      sendingButton: "Sending to Sandbox Inbox...",
       emptyDraftError:
-        "Please ensure every selected draft has a non-empty subject and email body before approving.",
-      receiptTitle: "Sandbox Outreach Emails Dispatched",
-      openPreviewButton: "Open Live Email Preview",
+        "Please make sure every selected draft has a subject and message before sending.",
+      receiptTitle: "Outreach Emails Delivered to Sandbox Inbox",
+      receiptSubtitle: "Safe preview delivery complete — no real external inboxes contacted",
+      deliveredSandboxLabel: "Delivered to Sandbox Inbox",
+      viewEmailButton: "View Sent Email",
+      hideEmailButton: "Hide Email",
+      openExternalPreviewButton: "Open External Preview",
+      openMailAppButton: "Open in Mail App",
+      fromLabel: "From",
+      toLabel: "To",
+      subjectLabel: "Subject",
+      messageIdLabel: "Receipt ID",
     },
     workspace: {
+      tabRoles: "Matched Roles",
+      tabOutreach: "Outreach & Send",
+      approvalNeededBadge: "Approval Needed",
+      sentBadge: "Sent",
       loadingMessage:
-        "Scouting live roles, checking GitHub stacks, and auditing fit...",
-      safeFailureBadge: "Safe Failure Recovery • Zero Hallucinations",
-      safeFailureHeading: "Agent stopped safely without fabricating roles",
-      suggestionLabel: "Suggestion:",
-      errorHeading: "Unable to complete agent run",
-      retryButton: "Retry Request",
+        "Searching active openings, verifying company tech stacks, and scoring your fit...",
+      safeFailureBadge: "Safe Stop • Zero Fake Results",
+      safeFailureHeading: "Stopped safely without inventing roles",
+      suggestionLabel: "Next step:",
+      errorHeading: "Could not complete this search",
+      retryButton: "Try Again",
       discardedNotice:
-        "Outreach confirmation discarded — no sandbox emails were sent. Your verified role matches above remain available.",
-      emptyBadge: "Execution Workspace",
-      emptyHeading: "Ready to scout verified roles",
+        "Outreach drafts discarded — no emails were sent. Your matched roles remain available in the Matched Roles tab.",
+      emptyBadge: "Career Workspace",
+      emptyHeading: "Ready to scout verified internships",
       emptySubtitle:
-        "Enter your target role, location, and preferences on the left — or pick a quick preset — to trace live discovery, GitHub tech verification, deterministic fit scoring, and gated outreach drafts.",
+        "Enter the role and city you are looking for on the left — or open the Guide — to discover live openings, check company tech stacks, score your fit, and preview outreach emails.",
       emptyFooter:
-        "Zero unverified listings • Every outreach action requires approval",
+        "Verified listings only • Every email requires your approval",
       capabilities: [
         {
           id: "discovery-github",
-          title: "Live Discovery & GitHub Stack Verification",
+          title: "Live Search & Company Tech Check",
           description:
-            "Queries active internship and job listings in real time and inspects public company GitHub repositories to verify real engineering languages.",
+            "Finds active internship postings in real time and checks each company's public repositories to confirm real engineering languages.",
         },
         {
           id: "fit-critic",
-          title: "Deterministic Fit Scoring & Self-Check Audit",
+          title: "Transparent 0–100 Fit Score",
           description:
-            "Computes transparent 0–100 skill match scores with matched and missing skills, then runs a self-check critic to flag weak or unverified leads.",
+            "Scores skill overlap (60), company tech alignment (25), and location match (15) with clear skill gaps and verified links.",
         },
         {
           id: "sandbox-outreach",
-          title: "Human-Approved Sandbox Outreach & Exports",
+          title: "Approval-Gated Outreach & Exports",
           description:
-            "Drafts tailored outreach in English, Tamil, or Hindi and gates every dispatch behind explicit human review in safe Sandbox Mode.",
+            "Writes tailored drafts in English, Tamil, or Hindi, locks sending behind your review, and exports CSV trackers and calendar reminders.",
         },
       ],
     },
     profileDrawer: {
       title: "Profile & Session Memory",
       subtitle:
-        "Saved locally in your browser to personalize scoring and outreach drafts.",
+        "Saved in your browser to personalize role scoring and email drafts.",
       nameLabel: "Full Name",
       roleLabel: "Current Role / Degree",
       skillsLabel: "Skills",
       locationsLabel: "Preferred Locations",
-      bioExtractorTitle: "Quick Bio / Resume Skill Extractor",
+      bioExtractorTitle: "Quick Resume / Bio Skill Extractor",
       bioExtractorPlaceholder:
-        "Paste your resume summary, bio, or project stack (e.g. Built FastAPI + React + PostgreSQL apps with Docker and Embedded C on ESP32)...",
+        "Paste your resume summary or project skills (e.g. Built FastAPI + React + PostgreSQL apps with Docker and Embedded C on ESP32)...",
       extractButton: "Extract Skills",
-      pastRunsTitle: "Past Runs History",
-      emptyRuns: "No past agent runs recorded yet in this session.",
-      rerunButton: "Re-run",
+      pastRunsTitle: "Past Searches",
+      emptyRuns: "No previous searches recorded in this browser yet.",
+      rerunButton: "Run Again",
       clearHistoryButton: "Clear History",
-      saveButton: "Save Preferences",
+      saveButton: "Save Profile",
       savedBadge: "Saved",
+    },
+    guideDrawer: {
+      title: "How to Use RoleScout AI",
+      subtitle:
+        "A quick walkthrough of the workflow, fit scoring, and safe email preview.",
+      howItWorksTitle: "3-Step Workflow",
+      howItWorksSteps: [
+        {
+          title: "1. Describe your internship goal",
+          description:
+            "Type your target role, preferred city, and tone in English, Tamil, or Hindi — or click a quick example.",
+        },
+        {
+          title: "2. Review verified matches & fit scores",
+          description:
+            "Inspect live job links, confirmed company tech stacks, matched skills, and export a CSV tracker or calendar follow-up.",
+        },
+        {
+          title: "3. Edit, approve & preview outreach",
+          description:
+            "Open the Outreach & Send tab, customize any draft, and approve delivery to inspect the sent email in Sandbox Mode.",
+        },
+      ],
+      scoreTitle: "How Fit Score (0–100) Is Calculated",
+      scoreDescription:
+        "Scores are calculated deterministically without guessing: 60 points for skill overlap with the posting, 25 points for verified company tech stack match, and 15 points for location or remote fit.",
+      sandboxTitle: "Safe Preview Mode Guarantee",
+      sandboxDescription:
+        "RoleScout AI never sends emails automatically and never contacts real external company inboxes during testing. Every approved email goes to a safe preview inbox you can inspect immediately.",
+      examplesTitle: "Try a Scenario (1 Click)",
+      tryExampleButton: "Load Example",
+      examples: [
+        {
+          id: "ex-standard",
+          badge: "End-to-End",
+          title: "Python Backend Internships in Bengaluru",
+          prompt:
+            "Find 4 Python backend internships in Bengaluru, verify their GitHub tech stack, score my fit, and draft outreach emails.",
+          language: "en",
+        },
+        {
+          id: "ex-tamil",
+          badge: "Multilingual (தமிழ்)",
+          title: "Frontend React Internships in Chennai",
+          prompt:
+            "சென்னையில் உள்ள Frontend React internship 4 தேடி, GitHub stack சரிபார்த்து, outreach email draft உருவாக்கு.",
+          language: "ta",
+        },
+        {
+          id: "ex-hindi",
+          badge: "Multilingual (हिंदी)",
+          title: "Java / Spring Boot Internships in Pune",
+          prompt:
+            "पुणे में Java या Spring Boot इंटर्नशिप ढूंढो और ईमेल ड्राफ्ट बनाओ",
+          language: "hi",
+        },
+        {
+          id: "ex-safefail",
+          badge: "Safe Failure Test",
+          title: "Impossible Location (Mars Colony 9)",
+          prompt:
+            "Find 3 aerospace propulsion internships on Mars Colony 9 and prepare outreach emails.",
+          language: "en",
+        },
+      ],
     },
   },
   ta: {
     header: {
-      subtitle: "தானியங்கி வேலை & பயிற்சி முகவர்",
-      sandboxBadge: "Sandbox முறை • உண்மை மின்னஞ்சல்கள் அனுப்பப்படாது",
-      sandboxCompact: "Sandbox",
+      subtitle: "தானியங்கி வேலை & பயிற்சி உதவியாளர்",
+      sandboxBadge: "பாதுகாப்பு முன்னோட்ட முறை • உண்மை மின்னஞ்சல்கள் செல்லாது",
+      sandboxCompact: "பாதுகாப்பு முறை",
+      guideButton: "வழிகாட்டி",
       profileButton: "சுயவிவரம் & நினைவகம்",
-      healthReady: "AI + தேடல் தயார்",
-      healthDegraded: "API அமைப்பு தேவை",
+      healthReady: "AI & தேடல் தயார்",
+      healthDegraded: "அமைப்பு சரிபார்ப்பு தேவை",
     },
     requestForm: {
-      title: "பணியைத் தொடங்கு",
+      title: "தேடலைத் தொடங்கு",
       helper:
-        "நீங்கள் தேடும் பதவி, இடம், GitHub சரிபார்ப்பு மற்றும் மின்னஞ்சல் விவரங்களை உள்ளிடவும்.",
+        "நீங்கள் தேடும் பதவி, நகரம் மற்றும் மின்னஞ்சல் விவரங்களை உள்ளிடவும்.",
+      inputLabel: "உங்கள் கோரிக்கை",
       placeholder:
-        "எ.கா: சென்னையில் 4 Python backend internship தேடி, GitHub stack சரிபார்த்து, outreach email draft உருவாக்கு.",
-      presetsLabel: "விரைவு மாதிரிகள்",
+        "எ.கா: சென்னையில் 4 Python backend internship தேடி, நிறுவன தொழில்நுட்பத்தை சரிபார்த்து, outreach email draft உருவாக்கு.",
+      presetsLabel: "விரைவு உதாரணங்கள்",
+      presets: {
+        pythonBengaluru: "Python பயிற்சி • பெங்களூரு",
+        reactChennaiTa: "React வாய்ப்புகள் • சென்னை (தமிழ்)",
+        aerospaceMars: "பாதுகாப்பு சோதனை (செவ்வாய்)",
+      },
       toneLabel: "மின்னஞ்சல் தொனி",
       tones: {
         concise: "சுருக்கம்",
         warm: "நட்பான",
         direct: "நேரடி",
       },
-      submitButton: "RoleScout முகவரை இயக்கு",
-      runningButton: "RoleScout முகவர் இயங்குகிறது...",
+      submitButton: "வாய்ப்புகளைத் தேடு & வரைவு செய்",
+      runningButton: "தேடி சரிபார்க்கிறது...",
       minPromptError: "நீங்கள் தேடும் வேலை அல்லது பயிற்சி விவரத்தை உள்ளிடவும்.",
       maxPromptError: "தயவுசெய்து 1000 எழுத்துகளுக்குள் சுருக்கமாக உள்ளிடவும்.",
     },
     executionTrace: {
-      title: "செயல் திட்டம் & நேரலை நிலை",
-      failoverBadge: "தானியங்கி மாற்று மாதிரி",
+      title: "செயல் திட்டம் & நிலை",
+      engineReadyNote: "நேரலை தேடல் & பொருத்த மதிப்பீடு தயார்",
       retryButton: "தேடலை விரிவாக்கி மீண்டும் முயற்சி",
       editPromptButton: "கோரிக்கையைத் திருத்தி முயற்சிக்கவும்",
-      safeFailureTitle: "பாதுகாப்பான மீட்பு",
+      safeFailureTitle: "பாதுகாப்பாக நிறுத்தப்பட்டது",
+      stepStatus: {
+        pending: "காத்திருக்கிறது",
+        running: "செயல்பாட்டில்",
+        success: "முடிந்தது",
+        retried: "சரிசெய்யப்பட்டது",
+        failed: "நிறுத்தப்பட்டது",
+        skipped: "தவிர்க்கப்பட்டது",
+      },
+      toolNames: {
+        Planner: "இலக்கு பகுப்பாய்வு",
+        "Tavily Search": "நேரலை தேடல்",
+        "GitHub API": "தொழில்நுட்ப சரிபார்ப்பு",
+        "Fit Scorer": "பொருத்த மதிப்பீடு",
+        "Self-Check Critic": "தர ஆய்வு",
+      },
+      defaultSteps: [
+        {
+          stepNumber: 1,
+          title: "கோரிக்கை & சுயவிவர பகுப்பாய்வு",
+          reason:
+            "இலக்கு பதவி, விருப்ப நகரம், மொழி மற்றும் உங்கள் திறன்களைப் புரிந்துகொள்கிறது.",
+        },
+        {
+          stepNumber: 2,
+          title: "நேரலை வாய்ப்புகளைத் தேடு",
+          reason:
+            "உங்கள் இலக்குக்குப் பொருந்தும் செயலில் உள்ள பயிற்சி வாய்ப்புகளைத் தேடுகிறது.",
+        },
+        {
+          stepNumber: 3,
+          title: "நிறுவன தொழில்நுட்ப சரிபார்ப்பு",
+          reason:
+            "நிறுவனங்களின் பொது மென்பொருள் களஞ்சியங்களிலிருந்து தொழில்நுட்பத் தளத்தை உறுதிப்படுத்துகிறது.",
+        },
+        {
+          stepNumber: 4,
+          title: "பொருத்த மதிப்பெண் கணக்கீடு",
+          reason:
+            "உங்கள் திறன்கள், நிறுவன தொழில்நுட்பம் மற்றும் இடப் பொருத்தத்தை ஒப்பிடுகிறது.",
+        },
+        {
+          stepNumber: 5,
+          title: "தர ஆய்வு & மின்னஞ்சல் வரைவு",
+          reason:
+            "இணைப்புகளைச் சரிபார்த்து உங்கள் ஒப்புதலுக்காக மின்னஞ்சல் வரைவுகளைத் தயார் செய்கிறது.",
+        },
+      ],
     },
     resultsTable: {
-      criticTitle: "சுய-சரிபார்ப்பு தணிக்கை",
+      criticTitle: "சரிபார்க்கப்பட்ட தர அறிக்கை",
       fitScoreLabel: "பொருத்த மதிப்பெண்",
-      confidenceHigh: "உயர் நம்பகத்தன்மை",
-      confidenceMedium: "நடுத்தர நம்பகத்தன்மை",
-      confidenceLow: "குறைந்த நம்பகத்தன்மை",
+      confidenceHigh: "உயர் பொருத்தம்",
+      confidenceMedium: "மிதமான பொருத்தம்",
+      confidenceLow: "குறைந்த பொருத்தம்",
       matchedSkillsLabel: "பொருந்திய திறன்கள்",
       missingSkillsLabel: "வளர்க்க வேண்டிய திறன்கள்",
       noMatchedSkills: "நேரடி திறன் பொருத்தம் இல்லை",
       noMissingSkills: "முக்கிய திறன் குறைகள் இல்லை",
       scoreBreakdownSkills: "திறன்கள்",
-      scoreBreakdownGithub: "GitHub",
+      scoreBreakdownGithub: "தொழில்நுட்பம்",
       scoreBreakdownLocation: "இடம்",
-      sourceLinkLabel: "சரிபார்க்கப்பட்ட மூலம்",
-      githubVerifiedLabel: "GitHub தளம்",
-      githubUnverifiedLabel: "GitHub அமைப்பு உறுதிப்படுத்தப்படவில்லை",
+      sourceLinkLabel: "வாய்ப்பைப் பார்",
+      githubVerifiedLabel: "உறுதிப்படுத்தப்பட்ட தொழில்நுட்பம்",
+      githubUnverifiedLabel: "தொழில்நுட்ப சுயவிவரம் இல்லை",
+      reviewOutreachButton: "வரைவுகளைப் பார்த்து அனுப்பு",
       copyBriefButton: "சுருக்கம் நகலெடு",
       copiedBriefButton: "நகலெடுக்கப்பட்டது",
       exportCsvButton: "CSV பதிவிறக்கு",
       exportIcsButton: "நினைவூட்டல் (.ics)",
     },
     confirmationPanel: {
-      lockTitle: "மனித ஒப்புதல் தேவை — பாதுகாப்பு பூட்டு",
+      lockTitle: "மின்னஞ்சல் வரைவுகளைப் பார்த்து ஒப்புதல் அளிக்கவும்",
       lockSubtitle:
-        "நீங்கள் கீழே ஒப்புதல் அளிக்கும் வரை எந்த மின்னஞ்சலும் அனுப்பப்படாது. வரைவுகளைத் திருத்தலாம் — அனைத்தும் Ethereal Sandbox சோதனை முகவரிக்கு மட்டுமே செல்லும்.",
+        "நீங்கள் கீழே ஒப்புதல் அளிக்கும் வரை எந்த மின்னஞ்சலும் அனுப்பப்படாது. தலைப்பு அல்லது உரையைத் திருத்தலாம் — அனைத்தும் பாதுகாப்பான முன்னோட்ட பெட்டிக்குச் செல்லும்.",
       copyButton: "நகலெடு",
       copiedButton: "நகலெடுக்கப்பட்டது",
-      cancelButton: "ரத்து செய்",
-      approveButton: "ஒப்புதல் அளித்து Sandbox-க்கு அனுப்பு",
-      sendingButton: "Sandbox-க்கு அனுப்புகிறது...",
+      cancelButton: "வரைவுகளை நீக்கு",
+      approveButton: "ஒப்புதல் அளித்து சோதனைப் பெட்டிக்கு அனுப்பு",
+      sendingButton: "சோதனைப் பெட்டிக்கு அனுப்புகிறது...",
       emptyDraftError:
-        "தேர்ந்தெடுக்கப்பட்ட ஒவ்வொரு வரைவிலும் தலைப்பும் (Subject) உள்ளடக்கமும் காலியாக இல்லாமல் இருக்க வேண்டும்.",
-      receiptTitle: "Sandbox மின்னஞ்சல்கள் அனுப்பப்பட்டன",
-      openPreviewButton: "மின்னஞ்சல் முன்னோட்டத்தைத் திற",
+        "அனுப்பும் முன் தேர்ந்தெடுக்கப்பட்ட ஒவ்வொரு வரைவிலும் தலைப்பும் உரையும் இருப்பதை உறுதிசெய்க.",
+      receiptTitle: "மின்னஞ்சல்கள் சோதனைப் பெட்டிக்கு அனுப்பப்பட்டன",
+      receiptSubtitle: "பாதுகாப்பான முன்னோட்ட விநியோகம் முடிந்தது — வெளிப்புற முகவரிகளுக்கு அனுப்பப்படவில்லை",
+      deliveredSandboxLabel: "சோதனைப் பெட்டியில் சேர்க்கப்பட்டது",
+      viewEmailButton: "அனுப்பிய மின்னஞ்சலைப் பார்",
+      hideEmailButton: "மின்னஞ்சலை மறை",
+      openExternalPreviewButton: "வெளி முன்னோட்டத்தைத் திற",
+      openMailAppButton: "Mail செயலியில் திற",
+      fromLabel: "அனுப்புநர்",
+      toLabel: "பெறுநர்",
+      subjectLabel: "தலைப்பு",
+      messageIdLabel: "ரசீது எண்",
     },
     workspace: {
+      tabRoles: "பொருந்திய வாய்ப்புகள்",
+      tabOutreach: "மின்னஞ்சல் & அனுப்பு",
+      approvalNeededBadge: "ஒப்புதல் தேவை",
+      sentBadge: "அனுப்பப்பட்டது",
       loadingMessage:
-        "நேரலை வாய்ப்புகளைத் தேடி, GitHub stack மற்றும் பொருத்தத்தைச் சரிபார்க்கிறது...",
+        "நேரலை வாய்ப்புகளைத் தேடி, நிறுவன தொழில்நுட்பத்தையும் பொருத்தத்தையும் சரிபார்க்கிறது...",
       safeFailureBadge: "பாதுகாப்பான நிறுத்தம் • கற்பனை முடிவுகள் இல்லை",
-      safeFailureHeading: "முகவர் கற்பனை வாய்ப்புகளை உருவாக்காமல் பாதுகாப்பாக நின்றது",
-      suggestionLabel: "பரிந்துரை:",
-      errorHeading: "முகவர் இயக்கத்தை முடிக்க முடியவில்லை",
+      safeFailureHeading: "கற்பனை வாய்ப்புகளை உருவாக்காமல் பாதுகாப்பாக நின்றது",
+      suggestionLabel: "அடுத்த படி:",
+      errorHeading: "தேடலை முடிக்க முடியவில்லை",
       retryButton: "மீண்டும் முயற்சி",
       discardedNotice:
-        "மின்னஞ்சல் ஒப்புதல் ரத்து செய்யப்பட்டது — Sandbox மின்னஞ்சல்கள் அனுப்பப்படவில்லை.",
-      emptyBadge: "செயல்பாட்டு பணியிடம்",
+        "மின்னஞ்சல் வரைவுகள் நீக்கப்பட்டன — எந்த மின்னஞ்சலும் அனுப்பப்படவில்லை. பொருந்திய வாய்ப்புகள் மேலே உள்ளன.",
+      emptyBadge: "தொழில் பணியிடம்",
       emptyHeading: "சரிபார்க்கப்பட்ட வாய்ப்புகளைத் தேடத் தயார்",
       emptySubtitle:
-        "இடதுபுறத்தில் உங்கள் இலக்கு பதவி, இடம் மற்றும் விவரங்களை உள்ளிடவும் அல்லது விரைவு மாதிரியைத் தேர்ந்தெடுக்கவும்.",
-      emptyFooter: "சரிபார்க்கப்பட்ட தகவல்கள் மட்டுமே • மனித ஒப்புதல் கட்டாயம்",
+        "இடதுபுறத்தில் உங்கள் இலக்கு பதவி மற்றும் நகரத்தை உள்ளிடவும் — அல்லது வழிகாட்டியைத் திறக்கவும்.",
+      emptyFooter: "சரிபார்க்கப்பட்ட வாய்ப்புகள் மட்டுமே • மனித ஒப்புதல் கட்டாயம்",
       capabilities: [
         {
           id: "discovery-github",
-          title: "நேரலை தேடல் & GitHub தொழில்நுட்ப சரிபார்ப்பு",
+          title: "நேரலை தேடல் & நிறுவன தொழில்நுட்ப சரிபார்ப்பு",
           description:
-            "உண்மையான வேலை வாய்ப்புகளைத் தேடி, நிறுவனங்களின் பொது GitHub repositories மூலம் தொழில்நுட்பத் தளத்தைச் சரிபார்க்கிறது.",
+            "உண்மையான பயிற்சி வாய்ப்புகளைத் தேடி, நிறுவனங்களின் பொது களஞ்சியங்கள் மூலம் தொழில்நுட்பத் தளத்தை உறுதிப்படுத்துகிறது.",
         },
         {
           id: "fit-critic",
-          title: "துல்லிய பொருத்த மதிப்பெண் & சுய-தணிக்கை",
+          title: "தெளிவான 0–100 பொருத்த மதிப்பெண்",
           description:
-            "0–100 திறன் பொருத்த மதிப்பெண்ணைக் கணக்கிட்டு, தவறான அல்லது ஆதாரமற்ற முடிவுகளைத் தடுக்கிறது.",
+            "திறன் பொருத்தம் (60), தொழில்நுட்பத் தளம் (25), இடப் பொருத்தம் (15) ஆகியவற்றைத் துல்லியமாகக் கணக்கிடுகிறது.",
         },
         {
           id: "sandbox-outreach",
-          title: "மனித ஒப்புதலுடன் Sandbox மின்னஞ்சல் & ஏற்றுமதி",
+          title: "ஒப்புதலுடன் மின்னஞ்சல் & ஏற்றுமதி",
           description:
-            "தமிழ், ஆங்கிலம் அல்லது இந்தியில் மின்னஞ்சல் வரைவுகளை உருவாக்கி, பாதுகாப்பான Sandbox முறையில் அனுப்புகிறது.",
+            "தமிழ், ஆங்கிலம் அல்லது இந்தியில் வரைவுகளை உருவாக்கி, பாதுகாப்பான முன்னோட்ட பெட்டிக்கு அனுப்புகிறது.",
         },
       ],
     },
@@ -342,121 +600,254 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       roleLabel: "தற்போதைய நிலை / பட்டம்",
       skillsLabel: "திறன்கள்",
       locationsLabel: "விருப்ப இடங்கள்",
-      bioExtractorTitle: "சுயவிவரம் / Resume திறன் பிரித்தெடுப்பான்",
+      bioExtractorTitle: "Resume / சுயவிவர திறன் பிரித்தெடுப்பான்",
       bioExtractorPlaceholder:
         "உங்கள் resume சுருக்கம் அல்லது திட்ட விவரங்களை ஒட்டவும் (எ.கா. FastAPI, React, PostgreSQL, Docker, Embedded C)...",
       extractButton: "திறன்களைப் பிரித்தெடு",
-      pastRunsTitle: "முந்தைய தேடல் வரலாறு",
-      emptyRuns: "இந்த அமர்வில் முந்தைய தேடல்கள் எதுவும் இல்லை.",
+      pastRunsTitle: "முந்தைய தேடல்கள்",
+      emptyRuns: "இந்த உலாவியில் முந்தைய தேடல்கள் எதுவும் இல்லை.",
       rerunButton: "மீண்டும் இயக்கு",
       clearHistoryButton: "வரலாற்றை அழி",
-      saveButton: "விருப்பங்களைச் சேமி",
+      saveButton: "சுயவிவரத்தைச் சேமி",
       savedBadge: "சேமிக்கப்பட்டது",
+    },
+    guideDrawer: {
+      title: "RoleScout AI வழிகாட்டி",
+      subtitle:
+        "செயல்முறை, பொருத்த மதிப்பெண் மற்றும் பாதுகாப்பான மின்னஞ்சல் முன்னோட்ட விளக்கம்.",
+      howItWorksTitle: "3-படி செயல்முறை",
+      howItWorksSteps: [
+        {
+          title: "1. உங்கள் பயிற்சி இலக்கை உள்ளிடவும்",
+          description:
+            "தமிழ், ஆங்கிலம் அல்லது இந்தியில் உங்கள் விருப்ப பதவி மற்றும் நகரத்தை உள்ளிடவும் அல்லது உதாரணத்தைத் தேர்ந்தெடுக்கவும்.",
+        },
+        {
+          title: "2. சரிபார்க்கப்பட்ட வாய்ப்புகளைப் பார்க்கவும்",
+          description:
+            "வேலை இணைப்புகள், நிறுவன தொழில்நுட்பம், பொருந்திய திறன்களைப் பார்த்து CSV / நாட்காட்டி நினைவூட்டலைப் பதிவிறக்கவும்.",
+        },
+        {
+          title: "3. திருத்தி, ஒப்புதல் அளித்து முன்னோட்டமிடுங்கள்",
+          description:
+            "மின்னஞ்சல் & அனுப்பு தாவலில் வரைவுகளைத் திருத்தி, பாதுகாப்பான சோதனைப் பெட்டியில் அனுப்பப்பட்ட மின்னஞ்சலைப் பார்க்கவும்.",
+        },
+      ],
+      scoreTitle: "பொருத்த மதிப்பெண் (0–100) கணக்கீடு",
+      scoreDescription:
+        "மதிப்பெண்கள் துல்லியமாகக் கணக்கிடப்படுகின்றன: திறன் பொருத்தம் 60 புள்ளிகள், நிறுவன தொழில்நுட்ப ஒற்றுமை 25 புள்ளிகள், மற்றும் இடம் 15 புள்ளிகள்.",
+      sandboxTitle: "பாதுகாப்பு முன்னோட்ட உத்தரவாதம்",
+      sandboxDescription:
+        "உங்கள் ஒப்புதல் இல்லாமல் எந்த மின்னஞ்சலும் அனுப்பப்படாது. சோதனை முறையில் உண்மையான நிறுவன முகவரிகளுக்கு மின்னஞ்சல் செல்லாது; உடனடியாக முன்னோட்டத்தில் பார்க்கலாம்.",
+      examplesTitle: "உடனே சோதிக்கவும் (1 கிளிக்)",
+      tryExampleButton: "உதாரணத்தை ஏற்று",
+      examples: [
+        {
+          id: "ex-standard",
+          badge: "முழு செயல்முறை",
+          title: "பெங்களூரு Python Backend பயிற்சி",
+          prompt:
+            "Find 4 Python backend internships in Bengaluru, verify their GitHub tech stack, score my fit, and draft outreach emails.",
+          language: "en",
+        },
+        {
+          id: "ex-tamil",
+          badge: "தமிழ் மொழி",
+          title: "சென்னை Frontend React பயிற்சி",
+          prompt:
+            "சென்னையில் உள்ள Frontend React internship 4 தேடி, GitHub stack சரிபார்த்து, outreach email draft உருவாக்கு.",
+          language: "ta",
+        },
+        {
+          id: "ex-hindi",
+          badge: "हिंदी भाषा",
+          title: "புனே Java / Spring Boot பயிற்சி",
+          prompt:
+            "पुणे में Java या Spring Boot इंटर्नशिप ढूंढो और ईमेल ड्राफ्ट बनाओ",
+          language: "hi",
+        },
+        {
+          id: "ex-safefail",
+          badge: "பாதுகாப்பு சோதனை",
+          title: "கற்பனை இடம் (Mars Colony 9)",
+          prompt:
+            "Find 3 aerospace propulsion internships on Mars Colony 9 and prepare outreach emails.",
+          language: "en",
+        },
+      ],
     },
   },
   hi: {
     header: {
-      subtitle: "स्वायत्त करियर एजेंट",
-      sandboxBadge: "सैंडबॉक्स मोड • कोई वास्तविक ईमेल नहीं भेजा जाता",
-      sandboxCompact: "सैंडबॉक्स",
+      subtitle: "स्वायत्त करियर सहायक",
+      sandboxBadge: "सुरक्षित प्रीव्यू मोड • कोई वास्तविक ईमेल नहीं भेजा जाता",
+      sandboxCompact: "सुरक्षित मोड",
+      guideButton: "गाइड",
       profileButton: "प्रोफ़ाइल और मेमोरी",
-      healthReady: "लाइव AI + खोज तैयार",
-      healthDegraded: "API सेटअप आवश्यक",
+      healthReady: "AI और खोज तैयार",
+      healthDegraded: "सेटअप जांच आवश्यक",
     },
     requestForm: {
-      title: "कार्य शुरू करें",
+      title: "खोज शुरू करें",
       helper:
-        "लक्षित भूमिका, स्थान, GitHub सत्यापन और आउटरीच ईमेल का विवरण लिखें।",
+        "अपनी लक्षित इंटर्नशिप, पसंदीदा शहर और ईमेल लक्ष्य लिखें।",
+      inputLabel: "आपका अनुरोध",
       placeholder:
-        "उदाहरण: बेंगलुरु में 4 Python backend इंटर्नशिप खोजें, GitHub स्टैक जांचें, फिट स्कोर निकालें और ईमेल ड्राफ्ट बनाएं।",
-      presetsLabel: "त्वरित प्रीसेट",
+        "उदाहरण: बेंगलुरु में 4 Python backend इंटर्नशिप खोजें, कंपनी का तकनीकी स्टैक जांचें, फिट स्कोर निकालें और ईमेल ड्राफ्ट बनाएं।",
+      presetsLabel: "त्वरित उदाहरण",
+      presets: {
+        pythonBengaluru: "Python इंटर्नशिप • बेंगलुरु",
+        reactChennaiTa: "React भूमिकाएं • चेन्नई (தமிழ்)",
+        aerospaceMars: "सुरक्षित विफलता परीक्षण",
+      },
       toneLabel: "ईमेल टोन",
       tones: {
         concise: "संक्षिप्त",
         warm: "सहज",
         direct: "सीधा",
       },
-      submitButton: "RoleScout एजेंट चलाएं",
-      runningButton: "RoleScout एजेंट चल रहा है...",
+      submitButton: "अवसर खोजें और ड्राफ्ट बनाएं",
+      runningButton: "खोज और सत्यापन जारी...",
       minPromptError: "कृपया वह भूमिका या इंटर्नशिप लिखें जिसे आप खोजना चाहते हैं।",
       maxPromptError: "कृपया अपना अनुरोध 1000 अक्षरों से कम रखें।",
     },
     executionTrace: {
-      title: "निष्पादन योजना और लाइव ट्रेस",
-      failoverBadge: "ऑटो-फ़ेलओवर उपयोग हुआ",
+      title: "प्रगति और योजना",
+      engineReadyNote: "लाइव खोज और फ़िट स्कोरिंग सक्रिय",
       retryButton: "खोज व्यापक करें और पुनः प्रयास करें",
-      editPromptButton: "प्रॉम्प्ट संपादित करें",
-      safeFailureTitle: "सुरक्षित विफलता रिकवरी",
+      editPromptButton: "अनुरोध संपादित करें",
+      safeFailureTitle: "सुरक्षित रूप से रोका गया",
+      stepStatus: {
+        pending: "प्रतीक्षारत",
+        running: "प्रगति पर",
+        success: "पूर्ण",
+        retried: "समायोजित",
+        failed: "रोका गया",
+        skipped: "छोड़ा गया",
+      },
+      toolNames: {
+        Planner: "लक्ष्य विश्लेषण",
+        "Tavily Search": "लाइव खोज",
+        "GitHub API": "तकनीकी जांच",
+        "Fit Scorer": "फ़िट मिलान",
+        "Self-Check Critic": "गुणवत्ता जांच",
+      },
+      defaultSteps: [
+        {
+          stepNumber: 1,
+          title: "अनुरोध और प्रोफ़ाइल समझें",
+          reason:
+            "लक्षित भूमिका, शहर, भाषा और आपके सहेजे गए कौशल की पहचान करता है।",
+        },
+        {
+          stepNumber: 2,
+          title: "लाइव अवसर खोजें",
+          reason:
+            "आपके लक्ष्य से मेल खाने वाली सक्रिय इंटर्नशिप और इंजीनियरिंग नौकरियां खोजता है।",
+        },
+        {
+          stepNumber: 3,
+          title: "कंपनी तकनीकी प्रोफ़ाइल जांचें",
+          reason:
+            "सार्वजनिक कोड रिपॉजिटरी से कंपनी के वास्तविक टेक स्टैक की पुष्टि करता है।",
+        },
+        {
+          stepNumber: 4,
+          title: "फ़िट स्कोर की गणना करें",
+          reason:
+            "आपके कौशल, कंपनी के स्टैक और स्थान की प्राथमिकता की तुलना करता है।",
+        },
+        {
+          stepNumber: 5,
+          title: "गुणवत्ता जांच और ईमेल ड्राफ्ट",
+          reason:
+            "हर लिंक को सत्यापित करता है और आपकी स्वीकृति के लिए ईमेल ड्राफ्ट तैयार करता है।",
+        },
+      ],
     },
     resultsTable: {
-      criticTitle: "सेल्फ़-चेक क्रिटिक ऑडिट",
+      criticTitle: "सत्यापित गुणवत्ता सारांश",
       fitScoreLabel: "फ़िट स्कोर",
-      confidenceHigh: "उच्च विश्वास",
-      confidenceMedium: "मध्यम विश्वास",
-      confidenceLow: "कम विश्वास",
+      confidenceHigh: "उच्च मिलान",
+      confidenceMedium: "मध्यम मिलान",
+      confidenceLow: "कम मिलान",
       matchedSkillsLabel: "मिलते-जुलते कौशल",
       missingSkillsLabel: "सुधार हेतु कौशल",
       noMatchedSkills: "सीधा कौशल मिलान नहीं मिला",
       noMissingSkills: "कोई बड़ा कौशल अंतर नहीं मिला",
       scoreBreakdownSkills: "कौशल",
-      scoreBreakdownGithub: "GitHub",
+      scoreBreakdownGithub: "टेक स्टैक",
       scoreBreakdownLocation: "स्थान",
-      sourceLinkLabel: "सत्यापित स्रोत",
-      githubVerifiedLabel: "GitHub स्टैक",
-      githubUnverifiedLabel: "GitHub संगठन असत्यापित",
+      sourceLinkLabel: "जॉब पोस्टिंग देखें",
+      githubVerifiedLabel: "सत्यापित टेक स्टैक",
+      githubUnverifiedLabel: "टेक प्रोफ़ाइल उपलब्ध नहीं",
+      reviewOutreachButton: "ड्राफ्ट देखें और भेजें",
       copyBriefButton: "सारांश कॉपी",
       copiedBriefButton: "कॉपी हो गया",
       exportCsvButton: "CSV निर्यात",
-      exportIcsButton: "रिमाइंडर (.ics)",
+      exportIcsButton: "कैलेंडर रिमाइंडर",
     },
     confirmationPanel: {
-      lockTitle: "मानव पुष्टि आवश्यक — सुरक्षित गेट",
+      lockTitle: "आउटरीच ड्राफ्ट की समीक्षा और स्वीकृति दें",
       lockSubtitle:
-        "जब तक आप नीचे स्वीकृति नहीं देते, कोई भी ईमेल नहीं भेजा जाएगा। किसी भी ड्राफ्ट को संपादित करें — सभी ईमेल केवल Ethereal सैंडबॉक्स परीक्षण पतों पर जाते हैं।",
+        "जब तक आप नीचे स्वीकृति नहीं देते, कोई ईमेल नहीं भेजा जाता। किसी भी विषय या संदेश को संपादित करें — सभी ईमेल तुरंत देखने योग्य सुरक्षित प्रीव्यू इनबॉक्स में जाते हैं।",
       copyButton: "कॉपी करें",
       copiedButton: "कॉपी हो गया",
-      cancelButton: "रद्द करें",
+      cancelButton: "ड्राफ्ट हटाएं",
       approveButton: "स्वीकृत करें और सैंडबॉक्स में भेजें",
-      sendingButton: "सैंडबॉक्स में भेजा जा रहा है...",
+      sendingButton: "सैंडबॉक्स इनबॉक्स में भेजा जा रहा है...",
       emptyDraftError:
-        "स्वीकृति देने से पहले कृपया सुनिश्चित करें कि हर चयनित ड्राफ्ट में विषय और ईमेल सामग्री खाली न हो।",
-      receiptTitle: "सैंडबॉक्स आउटरीच ईमेल भेजे गए",
-      openPreviewButton: "लाइव ईमेल प्रीव्यू खोलें",
+        "कृपया सुनिश्चित करें कि हर चयनित ड्राफ्ट में विषय और संदेश दोनों भरे हों।",
+      receiptTitle: "ईमेल सैंडबॉक्स इनबॉक्स में भेजे गए",
+      receiptSubtitle: "सुरक्षित प्रीव्यू डिलीवरी पूर्ण — किसी वास्तविक बाहरी इनबॉक्स पर नहीं भेजा गया",
+      deliveredSandboxLabel: "सैंडबॉक्स इनबॉक्स में डिलीवर",
+      viewEmailButton: "भेजा गया ईमेल देखें",
+      hideEmailButton: "ईमेल छिपाएं",
+      openExternalPreviewButton: "बाहरी प्रीव्यू खोलें",
+      openMailAppButton: "मेल ऐप में खोलें",
+      fromLabel: "प्रेषक",
+      toLabel: "प्राप्तकर्ता",
+      subjectLabel: "विषय",
+      messageIdLabel: "रसीद आईडी",
     },
     workspace: {
+      tabRoles: "मिलते अवसर",
+      tabOutreach: "ईमेल और भेजें",
+      approvalNeededBadge: "स्वीकृति आवश्यक",
+      sentBadge: "भेजा गया",
       loadingMessage:
-        "लाइव भूमिकाएं खोज रहा है, GitHub स्टैक जांच रहा है और फ़िट स्कोर निकाल रहा है...",
+        "लाइव अवसर खोज रहा है, कंपनी के टेक स्टैक की जांच कर रहा है और फ़िट स्कोर निकाल रहा है...",
       safeFailureBadge: "सुरक्षित रोक • कोई काल्पनिक परिणाम नहीं",
-      safeFailureHeading: "एजेंट बिना काल्पनिक भूमिकाएं बनाए सुरक्षित रूप से रुक गया",
-      suggestionLabel: "सुझाव:",
-      errorHeading: "एजेंट रन पूरा नहीं हो सका",
+      safeFailureHeading: "बिना काल्पनिक अवसर बनाए सुरक्षित रूप से रुक गया",
+      suggestionLabel: "अगला कदम:",
+      errorHeading: "यह खोज पूरी नहीं हो सकी",
       retryButton: "पुनः प्रयास करें",
       discardedNotice:
-        "आउटरीच पुष्टि रद्द कर दी गई — कोई सैंडबॉक्स ईमेल नहीं भेजा गया। ऊपर सत्यापित भूमिकाएं उपलब्ध हैं।",
-      emptyBadge: "निष्पादन कार्यक्षेत्र",
-      emptyHeading: "सत्यापित भूमिकाएं खोजने के लिए तैयार",
+        "आउटरीच ड्राफ्ट हटा दिए गए — कोई ईमेल नहीं भेजा गया। आपके सत्यापित अवसर ऊपर उपलब्ध हैं।",
+      emptyBadge: "करियर कार्यक्षेत्र",
+      emptyHeading: "सत्यापित इंटर्नशिप खोजने के लिए तैयार",
       emptySubtitle:
-        "बाईं ओर अपनी लक्षित भूमिका, स्थान और प्राथमिकताएं लिखें या त्वरित प्रीसेट चुनें।",
+        "बाईं ओर अपनी लक्षित भूमिका और शहर लिखें — या गाइड खोलें — लाइव अवसर देखने, टेक स्टैक जांचने और ईमेल प्रीव्यू करने के लिए।",
       emptyFooter:
-        "केवल सत्यापित लिस्टिंग • हर ईमेल के लिए मानव स्वीकृति आवश्यक",
+        "केवल सत्यापित लिस्टिंग • हर ईमेल के लिए आपकी स्वीकृति आवश्यक",
       capabilities: [
         {
           id: "discovery-github",
-          title: "लाइव खोज और GitHub स्टैक सत्यापन",
+          title: "लाइव खोज और कंपनी टेक जांच",
           description:
-            "सक्रिय इंटर्नशिप और जॉब लिस्टिंग खोजता है और कंपनियों के सार्वजनिक GitHub रिपॉजिटरी की भाषाओं को सत्यापित करता है।",
+            "सक्रिय इंटर्नशिप पोस्टिंग खोजता है और कंपनी के सार्वजनिक कोड से वास्तविक टेक स्टैक की पुष्टि करता है।",
         },
         {
           id: "fit-critic",
-          title: "निर्धारक फ़िट स्कोरिंग और सेल्फ़-चेक ऑडिट",
+          title: "पारदर्शी 0–100 फ़िट स्कोर",
           description:
-            "0–100 कौशल मिलान स्कोर निकालता है और असत्यापित या कमजोर परिणामों को फ़्लैग करता है।",
+            "कौशल मिलान (60), कंपनी टेक स्टैक (25) और स्थान (15) के आधार पर सटीक स्कोर दिखाता है।",
         },
         {
           id: "sandbox-outreach",
-          title: "मानव-अनुमोदित सैंडबॉक्स आउटरीच और निर्यात",
+          title: "स्वीकृति-आधारित ईमेल और निर्यात",
           description:
-            "अंग्रेजी, तमिल या हिंदी में ड्राफ्ट तैयार करता है और सैंडबॉक्स मोड में सुरक्षित अनुमोदन के बाद भेजता है।",
+            "अंग्रेजी, तमिल या हिंदी में ड्राफ्ट तैयार करता है और CSV व कैलेंडर रिमाइंडर निर्यात करता है।",
         },
       ],
     },
@@ -468,16 +859,81 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       roleLabel: "वर्तमान भूमिका / डिग्री",
       skillsLabel: "कौशल",
       locationsLabel: "पसंदीदा स्थान",
-      bioExtractorTitle: "बायो / रिज़्यूमे कौशल एक्सट्रैक्टर",
+      bioExtractorTitle: "रिज़्यूमे / बायो कौशल एक्सट्रैक्टर",
       bioExtractorPlaceholder:
-        "अपना रिज़्यूमे सारांश या प्रोजेक्ट स्टैक पेस्ट करें (जैसे FastAPI, React, PostgreSQL, Docker, IoT)...",
+        "अपना रिज़्यूमे सारांश या प्रोजेक्ट कौशल पेस्ट करें (जैसे FastAPI, React, PostgreSQL, Docker, IoT)...",
       extractButton: "कौशल निकालें",
-      pastRunsTitle: "पिछली खोज इतिहास",
-      emptyRuns: "इस सत्र में अभी तक कोई पिछला रन सहेजा नहीं गया है।",
+      pastRunsTitle: "पिछली खोजें",
+      emptyRuns: "इस ब्राउज़र में अभी तक कोई पिछली खोज सहेजी नहीं गई है।",
       rerunButton: "फिर चलाएं",
       clearHistoryButton: "इतिहास साफ़ करें",
-      saveButton: "प्राथमिकताएं सहेजें",
+      saveButton: "प्रोफ़ाइल सहेजें",
       savedBadge: "सहेजा गया",
+    },
+    guideDrawer: {
+      title: "RoleScout AI उपयोग गाइड",
+      subtitle:
+        "वर्कफ़्लो, फ़िट स्कोरिंग और सुरक्षित ईमेल प्रीव्यू की त्वरित जानकारी।",
+      howItWorksTitle: "3-चरण कार्यप्रणाली",
+      howItWorksSteps: [
+        {
+          title: "1. अपना इंटर्नशिप लक्ष्य लिखें",
+          description:
+            "अंग्रेजी, तमिल या हिंदी में भूमिका, शहर और टोन लिखें या त्वरित उदाहरण चुनें।",
+        },
+        {
+          title: "2. सत्यापित अवसर और स्कोर जांचें",
+          description:
+            "जॉब लिंक, कंपनी टेक स्टैक, कौशल मिलान देखें और CSV या कैलेंडर रिमाइंडर डाउनलोड करें।",
+        },
+        {
+          title: "3. संपादित करें, स्वीकृत करें और प्रीव्यू देखें",
+          description:
+            "ईमेल और भेजें टैब खोलकर ड्राफ्ट संपादित करें और सैंडबॉक्स इनबॉक्स में भेजा गया ईमेल देखें।",
+        },
+      ],
+      scoreTitle: "फ़िट स्कोर (0–100) कैसे बनता है",
+      scoreDescription:
+        "हर स्कोर स्पष्ट गणित पर आधारित है: कौशल मिलान के लिए 60 अंक, कंपनी के सत्यापित टेक स्टैक के लिए 25 अंक, और स्थान या रिमोट मिलान के लिए 15 अंक।",
+      sandboxTitle: "सुरक्षित प्रीव्यू गारंटी",
+      sandboxDescription:
+        "आपकी स्वीकृति के बिना कोई ईमेल नहीं भेजा जाता। परीक्षण मोड में वास्तविक कंपनी ईमेल पतों पर कुछ नहीं जाता; आप तुरंत इनबॉक्स प्रीव्यू देख सकते हैं।",
+      examplesTitle: "तुरंत आज़माएं (1 क्लिक)",
+      tryExampleButton: "उदाहरण लोड करें",
+      examples: [
+        {
+          id: "ex-standard",
+          badge: "संपूर्ण प्रवाह",
+          title: "बेंगलुरु में Python Backend इंटर्नशिप",
+          prompt:
+            "Find 4 Python backend internships in Bengaluru, verify their GitHub tech stack, score my fit, and draft outreach emails.",
+          language: "en",
+        },
+        {
+          id: "ex-tamil",
+          badge: "तमिल (தமிழ்)",
+          title: "चेन्नई में Frontend React इंटर्नशिप",
+          prompt:
+            "சென்னையில் உள்ள Frontend React internship 4 தேடி, GitHub stack சரிபார்த்து, outreach email draft உருவாக்கு.",
+          language: "ta",
+        },
+        {
+          id: "ex-hindi",
+          badge: "हिंदी (Hindi)",
+          title: "पुणे में Java / Spring Boot इंटर्नशिप",
+          prompt:
+            "पुणे में Java या Spring Boot इंटर्नशिप ढूंढो और ईमेल ड्राफ्ट बनाओ",
+          language: "hi",
+        },
+        {
+          id: "ex-safefail",
+          badge: "सुरक्षित विफलता",
+          title: "काल्पनिक स्थान (Mars Colony 9)",
+          prompt:
+            "Find 3 aerospace propulsion internships on Mars Colony 9 and prepare outreach emails.",
+          language: "en",
+        },
+      ],
     },
   },
 };

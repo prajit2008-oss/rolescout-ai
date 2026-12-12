@@ -20,7 +20,7 @@ interface RequestFormProps {
 
 interface PresetChip {
   id: string;
-  label: string;
+  labelKey: keyof UiLabels["requestForm"]["presets"];
   prompt: string;
   language?: LanguageCode;
 }
@@ -28,20 +28,20 @@ interface PresetChip {
 const PRESET_CHIPS: ReadonlyArray<PresetChip> = [
   {
     id: "python-bengaluru",
-    label: "Python Internships • Bengaluru",
+    labelKey: "pythonBengaluru",
     prompt:
       "Find 4 Python backend internships in Bengaluru, verify their GitHub tech stack, score my fit, and draft outreach emails.",
   },
   {
     id: "react-chennai-ta",
-    label: "React Roles • Chennai (Tamil)",
+    labelKey: "reactChennaiTa",
     prompt:
       "சென்னையில் உள்ள Frontend React internship 4 தேடி, GitHub stack சரிபார்த்து, outreach email draft உருவாக்கு.",
     language: "ta",
   },
   {
     id: "aerospace-mars",
-    label: "Aerospace Intern • Mars",
+    labelKey: "aerospaceMars",
     prompt:
       "Find 3 aerospace propulsion internships on Mars Colony 9 and prepare outreach emails.",
   },
@@ -110,7 +110,7 @@ export function RequestForm({
             htmlFor="agent-prompt"
             className="block text-xs font-medium text-slate-700 mb-1.5"
           >
-            {labels.title}
+            {labels.inputLabel}
           </label>
           <textarea
             ref={textareaRef}
@@ -166,7 +166,7 @@ export function RequestForm({
                 }}
                 className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
               >
-                {chip.label}
+                {labels.presets[chip.labelKey]}
               </button>
             ))}
           </div>

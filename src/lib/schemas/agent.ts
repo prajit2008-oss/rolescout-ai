@@ -125,6 +125,9 @@ export const DispatchPreviewSchema = z.object({
   recipientEmail: z.string().email(),
   previewUrl: z.string().url().nullable(),
   sandboxFallback: z.boolean(),
+  subject: z.string().optional(),
+  body: z.string().optional(),
+  messageId: z.string().optional(),
 });
 export type DispatchPreview = z.infer<typeof DispatchPreviewSchema>;
 

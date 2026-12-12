@@ -78,31 +78,108 @@ export async function parseRequestIntent(request: AgentRunRequest): Promise<{
 
 export function buildInitialPlan(intent: ParsedIntent): PlanStep[] {
   return DEFAULT_BLUEPRINT_PLAN.map((step) => {
+    if (intent.detectedLanguage === "ta") {
+      switch (step.stepNumber) {
+        case 1:
+          return {
+            ...step,
+            title: "கோரிக்கை & சுயவிவர பகுப்பாய்வு",
+            reason: `பதவி (${intent.targetRole}), இடம் (${intent.location}) மற்றும் உங்கள் திறன்களைப் புரிந்துகொள்கிறது.`,
+          };
+        case 2:
+          return {
+            ...step,
+            title: "நேரலை வாய்ப்புகளைத் தேடு",
+            reason: `${intent.location} பகுதியில் உள்ள ${intent.targetRole} வாய்ப்புகளைத் தேடுகிறது.`,
+          };
+        case 3:
+          return {
+            ...step,
+            title: "நிறுவன தொழில்நுட்ப சரிபார்ப்பு",
+            reason: `${intent.targetRole} நிறுவனங்களின் பொது தொழில்நுட்பத் தளத்தைச் சரிபார்க்கிறது.`,
+          };
+        case 4:
+          return {
+            ...step,
+            title: "பொருத்த மதிப்பெண் கணக்கீடு",
+            reason: `உங்கள் திறன்கள் மற்றும் ${intent.location} இடப் பொருத்தத்தைக் கணக்கிடுகிறது.`,
+          };
+        case 5:
+          return {
+            ...step,
+            title: "தர தணிக்கை & மின்னஞ்சல் வரைவு",
+            reason:
+              "சரிபார்க்கப்பட்ட வாய்ப்புகளுக்கு மின்னஞ்சல் வரைவுகளை ஒப்புதலுக்காகத் தயார் செய்கிறது.",
+          };
+        default:
+          return { ...step };
+      }
+    }
+
+    if (intent.detectedLanguage === "hi") {
+      switch (step.stepNumber) {
+        case 1:
+          return {
+            ...step,
+            title: "अनुरोध और प्रोफ़ाइल विश्लेषण",
+            reason: `भूमिका (${intent.targetRole}), स्थान (${intent.location}) और आपके कौशल का विश्लेषण।`,
+          };
+        case 2:
+          return {
+            ...step,
+            title: "लाइव अवसर खोजें",
+            reason: `${intent.location} में ${intent.targetRole} अवसरों की खोज की जा रही है।`,
+          };
+        case 3:
+          return {
+            ...step,
+            title: "कंपनी तकनीकी सत्यापन",
+            reason: `${intent.targetRole} कंपनियों के सार्वजनिक तकनीकी स्टैक की जांच।`,
+          };
+        case 4:
+          return {
+            ...step,
+            title: "फ़िट स्कोर गणना",
+            reason: `आपके कौशल और ${intent.location} स्थान के आधार पर स्कोर की गणना।`,
+          };
+        case 5:
+          return {
+            ...step,
+            title: "गुणवत्ता जांच और ड्राफ्ट तैयारी",
+            reason:
+              "सत्यापित अवसरों के लिए आपकी स्वीकृति हेतु ईमेल ड्राफ्ट तैयार कर रहा है।",
+          };
+        default:
+          return { ...step };
+      }
+    }
+
     switch (step.stepNumber) {
       case 1:
         return {
           ...step,
-          reason: `Parse target role (${intent.targetRole}), location (${intent.location}), language (${intent.detectedLanguage}), and candidate profile.`,
+          reason: `Understand target role (${intent.targetRole}), location (${intent.location}), and your saved skills.`,
         };
       case 2:
         return {
           ...step,
-          reason: `Discover live ${intent.targetRole} openings in ${intent.location} via Tavily Search.`,
+          reason: `Search active ${intent.targetRole} openings in ${intent.location}.`,
         };
       case 3:
         return {
           ...step,
-          reason: `Inspect public GitHub organizations and top languages for discovered ${intent.targetRole} employers.`,
+          reason: `Check public engineering profiles for discovered ${intent.targetRole} employers.`,
         };
       case 4:
         return {
           ...step,
-          reason: `Calculate deterministic 0–100 skill, GitHub stack, and ${intent.location} location fit scores.`,
+          reason: `Compute skill overlap, tech stack alignment, and ${intent.location} match scores.`,
         };
       case 5:
         return {
           ...step,
-          reason: `Audit grounded matches and stage approval-gated outreach drafts (${intent.detectedLanguage}).`,
+          reason:
+            "Verify every listing link and stage outreach drafts for your approval.",
         };
       default:
         return { ...step };

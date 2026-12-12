@@ -47,6 +47,7 @@ const memoryListeners = new Set<MemoryListener>();
 let cachedRawStorage: string | null = null;
 let cachedMemorySnapshot: SessionMemory = DEFAULT_SESSION_MEMORY;
 let hasInitializedClientCache = false;
+let lastWriteFailed = false;
 
 function emitMemoryChange(): void {
   for (const listener of memoryListeners) {
@@ -82,12 +83,13 @@ export function saveSessionMemory(memory: SessionMemory): void {
   cachedMemorySnapshot = memory;
   cachedRawStorage = serialized;
   hasInitializedClientCache = true;
+  lastWriteFailed = false;
 
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(MEMORY_STORAGE_KEY, serialized);
     } catch {
-      // Ignore private-browsing quota or storage access errors
+      lastWriteFailed = true;
     }
   }
 
@@ -101,6 +103,7 @@ export function subscribeSessionMemory(listener: MemoryListener): () => void {
     const handleStorage = (event: StorageEvent) => {
       if (event.key === MEMORY_STORAGE_KEY) {
         hasInitializedClientCache = false;
+        lastWriteFailed = false;
         emitMemoryChange();
       }
     };
@@ -119,6 +122,10 @@ export function subscribeSessionMemory(listener: MemoryListener): () => void {
 export function getSessionMemorySnapshot(): SessionMemory {
   if (typeof window === "undefined") {
     return DEFAULT_SESSION_MEMORY;
+  }
+
+  if (lastWriteFailed && hasInitializedClientCache) {
+    return cachedMemorySnapshot;
   }
 
   try {

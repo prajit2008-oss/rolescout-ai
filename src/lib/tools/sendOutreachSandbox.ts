@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import nodemailer, { type Transporter } from "nodemailer";
 import { ConfirmationSecurityError } from "@/lib/errors";
 import type {
@@ -6,7 +7,7 @@ import type {
   OutreachDraft,
 } from "@/lib/schemas/agent";
 
-const SANDBOX_SMTP_TIMEOUT_MS = 10000;
+const SANDBOX_SMTP_TIMEOUT_MS = 4500;
 
 function isSandboxSafeEmail(email: string): boolean {
   const lower = email.trim().toLowerCase();
@@ -47,6 +48,9 @@ function buildFallbackReceipt(drafts: OutreachDraft[]): ConfirmActionResponse {
       recipientEmail: draft.recipientEmail,
       previewUrl: null,
       sandboxFallback: true,
+      subject: draft.subject,
+      body: draft.body,
+      messageId: `<${crypto.randomUUID()}@sandbox.rolescout.ai>`,
     })),
     dispatchedAt: new Date().toISOString(),
   };
@@ -85,6 +89,9 @@ export async function sendOutreachSandbox(
       host: testAccount.smtp.host,
       port: testAccount.smtp.port,
       secure: testAccount.smtp.secure,
+      connectionTimeout: 3500,
+      greetingTimeout: 3500,
+      socketTimeout: 4500,
       auth: {
         user: testAccount.user,
         pass: testAccount.pass,
@@ -108,6 +115,12 @@ export async function sendOutreachSandbox(
             recipientEmail: draft.recipientEmail,
             previewUrl: typeof rawPreviewUrl === "string" ? rawPreviewUrl : null,
             sandboxFallback: false,
+            subject: draft.subject,
+            body: draft.body,
+            messageId:
+              typeof info.messageId === "string" && info.messageId.length > 0
+                ? info.messageId
+                : `<${crypto.randomUUID()}@sandbox.rolescout.ai>`,
           };
         })
       ),

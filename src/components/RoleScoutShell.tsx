@@ -43,6 +43,7 @@ import {
   type WorkspaceViewState,
 } from "@/components/ResultsWorkspace";
 import { ProfileMemoryDrawer } from "@/components/ProfileMemoryDrawer";
+import { GuideDrawer } from "@/components/GuideDrawer";
 
 const SafeErrorResponseSchema = z.object({
   message: z.string(),
@@ -77,7 +78,11 @@ export function RoleScoutShell() {
   const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [prompt, setPrompt] = useState<string>("");
+  const [isGuideOpen, setIsGuideOpen] = useState<boolean>(false);
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<
+    "roles" | "outreach"
+  >("roles");
   const [healthStatus, setHealthStatus] = useState<"ok" | "degraded" | null>(
     null
   );
@@ -177,6 +182,7 @@ export function RoleScoutShell() {
 
       setIsRunning(true);
       setOptimisticStep(1);
+      setActiveWorkspaceTab("roles");
       setRunError(null);
       setConfirmError(null);
       setDispatchResult(null);
@@ -225,6 +231,14 @@ export function RoleScoutShell() {
         const data = parsedResult.data;
         setAgentResponse(data);
 
+        const detectedDraftLanguage = data.pendingAction?.drafts[0]?.language;
+        if (
+          detectedDraftLanguage &&
+          detectedDraftLanguage !== effectiveLanguage
+        ) {
+          handleLanguageChange(detectedDraftLanguage);
+        }
+
         const runId =
           data.pendingAction?.actionId ??
           (typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -255,7 +269,7 @@ export function RoleScoutShell() {
         setIsRunning(false);
       }
     },
-    [prompt]
+    [prompt, handleLanguageChange]
   );
 
   const handleApplyPreset = (
@@ -360,6 +374,16 @@ export function RoleScoutShell() {
     });
   };
 
+  const handleSelectGuideExample = (
+    examplePrompt: string,
+    exampleLanguage: LanguageCode
+  ) => {
+    setPrompt(examplePrompt);
+    handleLanguageChange(exampleLanguage);
+    setIsGuideOpen(false);
+    promptTextareaRef.current?.focus();
+  };
+
   const displayedPlan = useMemo<PlanStep[]>(() => {
     if (isRunning) {
       return buildOptimisticRunningPlan(optimisticStep);
@@ -409,6 +433,7 @@ export function RoleScoutShell() {
         skillCount={memory.profile.skills.length}
         healthStatus={healthStatus}
         labels={labels.header}
+        onOpenGuide={() => setIsGuideOpen(true)}
         onOpenProfile={() => setIsProfileOpen(true)}
       />
 
@@ -430,11 +455,6 @@ export function RoleScoutShell() {
               plan={displayedPlan}
               isRunning={isRunning}
               labels={labels.executionTrace}
-              providerUsed={isRunning ? undefined : agentResponse?.providerUsed}
-              modelUsed={isRunning ? undefined : agentResponse?.modelUsed}
-              fallbackTriggered={
-                isRunning ? undefined : agentResponse?.fallbackTriggered
-              }
               status={traceStatus}
               failureReason={agentResponse?.failureReason}
               recoverySuggestion={agentResponse?.recoverySuggestion}
@@ -455,6 +475,8 @@ export function RoleScoutShell() {
               confirmError={confirmError}
               userName={memory.profile.name}
               labels={labels}
+              activeTab={activeWorkspaceTab}
+              onTabChange={setActiveWorkspaceTab}
               canBroadenRetry={canBroadenRetry}
               onConfirmOutreach={handleConfirmOutreach}
               onCancelOutreach={() => setIsCancelled(true)}
@@ -465,6 +487,14 @@ export function RoleScoutShell() {
           </div>
         </div>
       </main>
+
+      {isGuideOpen ? (
+        <GuideDrawer
+          labels={labels.guideDrawer}
+          onSelectExample={handleSelectGuideExample}
+          onClose={() => setIsGuideOpen(false)}
+        />
+      ) : null}
 
       {isProfileOpen ? (
         <ProfileMemoryDrawer

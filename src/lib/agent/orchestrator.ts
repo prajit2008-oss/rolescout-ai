@@ -278,7 +278,12 @@ export async function runRoleScoutAgent(
 
   plan = updatePlanStep(plan, 1, {
     status: "success",
-    detail: `Target: ${intent.targetRole} in ${intent.location} • ${effectiveSkills.length} skills loaded`,
+    detail:
+      effectiveLanguage === "ta"
+        ? `${intent.targetRole} (${intent.location}) • ${effectiveSkills.length} திறன்கள்`
+        : effectiveLanguage === "hi"
+          ? `${intent.targetRole} (${intent.location}) • ${effectiveSkills.length} कौशल`
+          : `${intent.targetRole} in ${intent.location} • ${effectiveSkills.length} skills loaded`,
     durationMs: step1DurationMs,
   });
 
@@ -470,9 +475,14 @@ Strict Grounding Rules:
 
   plan = updatePlanStep(plan, 2, {
     status: step2Retried ? "retried" : "success",
-    detail: step2Retried
-      ? `Initial search returned no matches; succeeded after broadening search constraints (${groundedCandidates.length} grounded roles).`
-      : `Found ${groundedCandidates.length} grounded openings from ${tavilyHits.length} live sources.`,
+    detail:
+      effectiveLanguage === "ta"
+        ? `${groundedCandidates.length} சரிபார்க்கப்பட்ட வாய்ப்புகள் கண்டறியப்பட்டன`
+        : effectiveLanguage === "hi"
+          ? `${groundedCandidates.length} सत्यापित अवसर मिले`
+          : step2Retried
+            ? `Broadened search and found ${groundedCandidates.length} verified openings.`
+            : `Found ${groundedCandidates.length} verified openings from live listings.`,
     durationMs: step2DurationMs,
   });
 
@@ -488,7 +498,12 @@ Strict Grounding Rules:
 
   plan = updatePlanStep(plan, 3, {
     status: "success",
-    detail: `Verified ${verifiedGithubCount} of ${groundedCandidates.length} company organizations on GitHub`,
+    detail:
+      effectiveLanguage === "ta"
+        ? `${groundedCandidates.length} நிறுவனங்களில் ${verifiedGithubCount} தொழில்நுட்பத் தளம் உறுதி`
+        : effectiveLanguage === "hi"
+          ? `${groundedCandidates.length} में से ${verifiedGithubCount} कंपनियों की तकनीकी प्रोफ़ाइल सत्यापित`
+          : `Verified ${verifiedGithubCount} of ${groundedCandidates.length} employer tech profiles`,
     durationMs: step3DurationMs,
   });
 
@@ -542,7 +557,12 @@ Strict Grounding Rules:
 
   plan = updatePlanStep(plan, 4, {
     status: "success",
-    detail: `Scored ${scoredResults.length} roles • Top fit: ${topScore}/100`,
+    detail:
+      effectiveLanguage === "ta"
+        ? `${scoredResults.length} வாய்ப்புகள் மதிப்பிடப்பட்டன • அதிகபட்சம்: ${topScore}/100`
+        : effectiveLanguage === "hi"
+          ? `${scoredResults.length} अवसरों का स्कोर • सर्वोच्च: ${topScore}/100`
+          : `Scored ${scoredResults.length} openings • Top match: ${topScore}/100`,
     durationMs: step4DurationMs,
   });
 
