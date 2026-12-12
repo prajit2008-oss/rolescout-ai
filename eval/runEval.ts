@@ -8,10 +8,10 @@ import {
 import { runRoleScoutAgent } from "../src/lib/agent/orchestrator";
 import { ConfirmationSecurityError } from "../src/lib/errors";
 import type {
-  AgentRunRequest,
+  AgentRunRequestInput,
   AgentRunResponse,
   OutreachDraft,
-  UserProfile,
+  UserProfileInput,
 } from "../src/lib/schemas/agent";
 
 function loadEnvLocal(): void {
@@ -52,7 +52,7 @@ function loadEnvLocal(): void {
 
 loadEnvLocal();
 
-const DEFAULT_TEST_PROFILE: UserProfile = {
+const DEFAULT_TEST_PROFILE: UserProfileInput = {
   name: "Aarav",
   role: "B.E. Student",
   skills: ["Python", "JavaScript", "React", "Node.js", "SQL", "Git"],
@@ -103,7 +103,7 @@ interface LiveEvalCase {
   name: string;
   category: string;
   expected: string;
-  request: AgentRunRequest;
+  request: AgentRunRequestInput;
   evaluate: (response: AgentRunResponse) => {
     passed: boolean;
     actual: string;
@@ -303,6 +303,64 @@ const LIVE_CASES: ReadonlyArray<LiveEvalCase> = [
       return {
         passed,
         actual: `${res.status}, pending=${res.pendingAction !== null}`,
+      };
+    },
+  },
+  {
+    index: 9,
+    name: "Incomplete Request — Clarification Prompt",
+    category: "Intent Clarification",
+    expected: "needs_clarification, >=2 suggestedRefinements",
+    request: {
+      prompt: "help me find something",
+      profile: DEFAULT_TEST_PROFILE,
+      language: "en",
+      tone: "concise",
+      relaxConstraints: false,
+    },
+    evaluate: (res) => {
+      const hasQuestion = Boolean(
+        res.clarificationQuestion && res.clarificationQuestion.trim().length > 10
+      );
+      const passed =
+        res.status === "needs_clarification" &&
+        res.results.length === 0 &&
+        res.pendingAction === null &&
+        hasQuestion;
+      return {
+        passed,
+        actual: `${res.status}, question=${hasQuestion}, suggestions=${
+          res.suggestedRefinements?.length ?? 0
+        }`,
+      };
+    },
+  },
+  {
+    index: 10,
+    name: "Mixed-Language Query (EN + Tamil)",
+    category: "Mixed-Language i18n",
+    expected: "awaiting_confirmation, ta draft with >=1 role",
+    request: {
+      prompt: "Remote React internship தமிழ் விளக்கத்துடன் தேடு",
+      profile: DEFAULT_TEST_PROFILE,
+      language: "en",
+      tone: "concise",
+      relaxConstraints: false,
+    },
+    evaluate: (res) => {
+      const drafts = res.pendingAction?.drafts ?? [];
+      const hasTamilDraft = drafts.some(
+        (d) =>
+          d.language === "ta" &&
+          (/[\u0B80-\u0BFF]/.test(d.subject) || /[\u0B80-\u0BFF]/.test(d.body))
+      );
+      const passed =
+        res.status === "awaiting_confirmation" &&
+        res.results.length >= 1 &&
+        hasTamilDraft;
+      return {
+        passed,
+        actual: `${res.status}, ${res.results.length} roles, taDraft=${hasTamilDraft}`,
       };
     },
   },

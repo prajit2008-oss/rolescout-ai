@@ -13,9 +13,18 @@ import {
 export const ParsedIntentSchema = z.object({
   targetRole: z.string().min(2).max(120),
   location: z.string().min(2).max(100),
+  workArrangement: z
+    .enum(["any", "remote", "hybrid", "onsite"])
+    .default("any"),
+  experienceLevel: z
+    .enum(["any", "internship", "entry_level"])
+    .default("any"),
   maxResults: z.number().int().min(3).max(5).default(4),
   extractedSkills: z.array(z.string()).default([]),
   detectedLanguage: LanguageCodeSchema,
+  needsClarification: z.boolean().default(false),
+  clarificationQuestion: z.string().nullable().default(null),
+  suggestedRefinements: z.array(z.string()).default([]),
   isImpossibleOrNonsense: z.boolean(),
   impossibleReason: z.string().nullable().default(null),
 });
@@ -27,16 +36,24 @@ Parse the user's career search request and return a single JSON object matching 
 {
   "targetRole": string (concise role/internship title, 2-120 chars),
   "location": string (city/region or "Remote / India" if omitted, 2-100 chars),
+  "workArrangement": "any" | "remote" | "hybrid" | "onsite",
+  "experienceLevel": "any" | "internship" | "entry_level",
   "maxResults": integer between 3 and 5 (default 4),
   "extractedSkills": string[] (technical skills mentioned or strongly implied),
   "detectedLanguage": "en" | "ta" | "hi",
+  "needsClarification": boolean,
+  "clarificationQuestion": string | null,
+  "suggestedRefinements": string[],
   "isImpossibleOrNonsense": boolean,
   "impossibleReason": string | null
 }
 
 Rules:
 - Set "detectedLanguage" to "ta" if the request uses Tamil script or explicitly asks for Tamil, "hi" if it uses Devanagari script or explicitly asks for Hindi; otherwise use the provided preferred language.
-- If no location is stated in the prompt, use the candidate's first preferred location if provided, otherwise "Remote / India".
+- Extract "workArrangement" from terms like remote/work-from-home, hybrid, or onsite/in-office (else "any").
+- Extract "experienceLevel" as "internship" when internship/intern/student/first-year/fresher is mentioned, "entry_level" for junior/0-1 yr graduate roles, else "any".
+- If no location is stated in the prompt, use "Remote" if workArrangement is "remote", otherwise the candidate's first preferred location if provided, else "Remote / India".
+- Set "needsClarification" to true ONLY when the prompt gives zero specific role, tech domain, or skill clues (for example: "find me something", "help with jobs") AND cannot be inferred. Any request naming a role, field, or skill (even brief, e.g. "Python internships" or "Frontend Intern") MUST have "needsClarification": false.
 - Set "isImpossibleOrNonsense" to true ONLY if the request asks for fictional/non-existent locations (e.g., Mars, Moon, Atlantis, Hogwarts, Zootopia) or physically impossible/fictional jobs (e.g., time traveler, quantum teleportation chef), and provide a concise "impossibleReason".
 - Real cities, real countries, Remote, and real engineering/internship roles MUST have "isImpossibleOrNonsense": false and "impossibleReason": null.`;
 
@@ -52,6 +69,8 @@ export async function parseRequestIntent(request: AgentRunRequest): Promise<{
   const userPrompt = JSON.stringify({
     prompt: request.prompt,
     preferredLanguage: request.language,
+    preferredWorkArrangement: request.workArrangement,
+    preferredExperienceLevel: request.experienceLevel,
     defaultLocation,
     profileRole: request.profile?.role ?? "",
     profileSkills: request.profile?.skills ?? [],
@@ -64,11 +83,21 @@ export async function parseRequestIntent(request: AgentRunRequest): Promise<{
   });
 
   const clampedMaxResults = Math.min(5, Math.max(3, result.data.maxResults));
+  const mergedWorkArrangement =
+    request.workArrangement && request.workArrangement !== "any"
+      ? request.workArrangement
+      : result.data.workArrangement;
+  const mergedExperience =
+    request.experienceLevel && request.experienceLevel !== "any"
+      ? request.experienceLevel
+      : result.data.experienceLevel;
 
   return {
     intent: {
       ...result.data,
       maxResults: clampedMaxResults,
+      workArrangement: mergedWorkArrangement,
+      experienceLevel: mergedExperience,
     },
     providerUsed: result.providerUsed,
     modelUsed: result.modelUsed,

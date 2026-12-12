@@ -1,3 +1,4 @@
+import type { RoleWorkArrangement, WorkArrangement } from "@/lib/schemas/agent";
 import {
   CANONICAL_SKILLS,
   extractSkillsFromText,
@@ -37,12 +38,37 @@ function normalizeLocationTokens(location: string): string[] {
     .map((token) => CITY_SYNONYMS.get(token) ?? token);
 }
 
-function computeLocationScore(
-  roleLocation: string,
-  preferredLocation: string
-): number {
-  const roleNorm = roleLocation.trim().toLowerCase();
-  const prefNorm = preferredLocation.trim().toLowerCase();
+function computeLocationAndWorkScore(params: {
+  roleLocation: string;
+  preferredLocation: string;
+  roleArrangement?: RoleWorkArrangement;
+  preferredArrangement?: WorkArrangement;
+}): number {
+  const roleNorm = params.roleLocation.trim().toLowerCase();
+  const prefNorm = params.preferredLocation.trim().toLowerCase();
+  const prefArr = params.preferredArrangement ?? "any";
+  const roleArr =
+    params.roleArrangement && params.roleArrangement !== "unspecified"
+      ? params.roleArrangement
+      : roleNorm.includes("remote")
+        ? "remote"
+        : roleNorm.includes("hybrid")
+          ? "hybrid"
+          : "unspecified";
+
+  if (prefArr === "remote") {
+    if (roleArr === "remote" || roleNorm.includes("remote")) {
+      return 15;
+    }
+    if (roleArr === "hybrid" || roleNorm.includes("hybrid")) {
+      return 9;
+    }
+    return 4;
+  }
+
+  if (prefArr === "hybrid" && (roleArr === "hybrid" || roleNorm.includes("hybrid"))) {
+    return 15;
+  }
 
   if (
     roleNorm.includes("remote") &&
@@ -51,8 +77,8 @@ function computeLocationScore(
     return 15;
   }
 
-  const roleTokens = normalizeLocationTokens(roleLocation);
-  const prefTokens = normalizeLocationTokens(preferredLocation);
+  const roleTokens = normalizeLocationTokens(params.roleLocation);
+  const prefTokens = normalizeLocationTokens(params.preferredLocation);
 
   if (roleTokens.length === 0 || prefTokens.length === 0) {
     return roleNorm.includes("remote") ? 15 : 8;
@@ -84,6 +110,8 @@ export interface ScoreRoleFitInput {
   roleText: string;
   roleLocation: string;
   preferredLocation: string;
+  roleArrangement?: RoleWorkArrangement;
+  preferredArrangement?: WorkArrangement;
   githubTopLanguages: string[];
   githubVerified: boolean;
 }
@@ -99,6 +127,12 @@ export interface ScoreRoleFitResult {
   };
 }
 
+/**
+ * Deterministic 100-point compatibility scorer without double-counting:
+ * - Required Skill Overlap (60 pts): Strictly against skills mentioned in `roleText`.
+ * - Verified Tech Stack Compatibility (25 pts): Strictly against confirmed GitHub languages.
+ * - Location & Work Arrangement Fit (15 pts): City/region + Remote/Hybrid preference alignment.
+ */
 export function scoreRoleFit(input: ScoreRoleFitInput): ScoreRoleFitResult {
   const userSkillMap = new Map<string, string>();
   for (const rawSkill of input.userSkills) {
@@ -108,22 +142,11 @@ export function scoreRoleFit(input: ScoreRoleFitInput): ScoreRoleFitResult {
     }
   }
 
-  const normalizedGithubLangs: string[] = [];
-  const githubSeen = new Set<string>();
-  for (const lang of input.githubTopLanguages) {
-    const normalized = normalizeSkillName(lang);
-    if (normalized && !githubSeen.has(normalized.toLowerCase())) {
-      githubSeen.add(normalized.toLowerCase());
-      normalizedGithubLangs.push(normalized);
-    }
-  }
-
-  const combinedRoleSkillsText = `${input.roleText}\n${normalizedGithubLangs.join(", ")}`;
-  const extractedRoleSkills = extractSkillsFromText(combinedRoleSkillsText);
-
+  // Extract skills strictly from the job listing text so GitHub languages are not double-counted
+  const extractedRoleSkills = extractSkillsFromText(input.roleText);
   const roleSkills: string[] = [];
   const roleSeen = new Set<string>();
-  for (const skill of [...extractedRoleSkills, ...normalizedGithubLangs]) {
+  for (const skill of extractedRoleSkills) {
     const key = skill.toLowerCase();
     if (!roleSeen.has(key)) {
       roleSeen.add(key);
@@ -151,6 +174,16 @@ export function scoreRoleFit(input: ScoreRoleFitInput): ScoreRoleFitResult {
     skillScore = Math.round((matchedSkills.length / roleSkills.length) * 60);
   }
 
+  const normalizedGithubLangs: string[] = [];
+  const githubSeen = new Set<string>();
+  for (const lang of input.githubTopLanguages) {
+    const normalized = normalizeSkillName(lang);
+    if (normalized && !githubSeen.has(normalized.toLowerCase())) {
+      githubSeen.add(normalized.toLowerCase());
+      normalizedGithubLangs.push(normalized);
+    }
+  }
+
   let githubScore: number;
   if (input.githubVerified) {
     const githubMatches = normalizedGithubLangs.filter((lang) =>
@@ -167,10 +200,12 @@ export function scoreRoleFit(input: ScoreRoleFitInput): ScoreRoleFitResult {
     githubScore = 5;
   }
 
-  const locationScore = computeLocationScore(
-    input.roleLocation,
-    input.preferredLocation
-  );
+  const locationScore = computeLocationAndWorkScore({
+    roleLocation: input.roleLocation,
+    preferredLocation: input.preferredLocation,
+    roleArrangement: input.roleArrangement,
+    preferredArrangement: input.preferredArrangement,
+  });
 
   const fitScore = Math.min(
     100,

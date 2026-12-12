@@ -36,6 +36,7 @@ import { ResultsTable } from "@/components/ResultsTable";
 export type WorkspaceViewState =
   | "idle"
   | "loading"
+  | "needs_clarification"
   | "failed_safely"
   | "error"
   | "ready";
@@ -53,6 +54,10 @@ interface ResultsWorkspaceProps {
   activeTab: "roles" | "outreach";
   onTabChange: (tab: "roles" | "outreach") => void;
   canBroadenRetry: boolean;
+  trackedUrls?: Set<string>;
+  onTrackRole?: (role: RoleResult) => Promise<void>;
+  onAskAssistant?: (role: RoleResult) => void;
+  onSelectRefinement?: (prompt: string) => void;
   onConfirmOutreach: (editedDrafts: OutreachDraft[]) => Promise<void>;
   onCancelOutreach: () => void;
   onRetry: () => void;
@@ -95,6 +100,10 @@ export function ResultsWorkspace({
   activeTab,
   onTabChange,
   canBroadenRetry,
+  trackedUrls,
+  onTrackRole,
+  onAskAssistant,
+  onSelectRefinement,
   onConfirmOutreach,
   onCancelOutreach,
   onRetry,
@@ -149,6 +158,53 @@ export function ResultsWorkspace({
           </div>
         ))}
       </div>
+    );
+  }
+
+  if (viewState === "needs_clarification" && agentResponse) {
+    return (
+      <section
+        aria-labelledby="clarification-heading"
+        className="bg-white border border-slate-200 border-l-4 border-l-blue-600 rounded-xl shadow-sm p-6 sm:p-8 space-y-4"
+      >
+        <div className="flex items-start gap-3">
+          <div className="h-10 w-10 rounded-lg bg-[#0B1530] text-white flex items-center justify-center shrink-0">
+            <Sparkles className="h-5 w-5 shrink-0" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <h2
+              id="clarification-heading"
+              className="text-lg font-semibold text-[#172033]"
+            >
+              Clarification Needed Before Searching
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              {agentResponse.clarificationQuestion ?? agentResponse.criticSummary}
+            </p>
+          </div>
+        </div>
+
+        {agentResponse.suggestedRefinements &&
+        agentResponse.suggestedRefinements.length > 0 ? (
+          <div className="space-y-2 pt-2">
+            <p className="text-xs font-medium text-slate-500">
+              Choose a suggested search to run immediately:
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {agentResponse.suggestedRefinements.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => onSelectRefinement?.(suggestion)}
+                  className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 transition-colors"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </section>
     );
   }
 
@@ -434,6 +490,9 @@ export function ResultsWorkspace({
             criticSummary={agentResponse.criticSummary}
             labels={labels.resultsTable}
             headerActions={exportActions}
+            trackedUrls={trackedUrls}
+            onTrackRole={onTrackRole}
+            onAskAssistant={onAskAssistant}
           />
         ) : agentResponse.pendingAction ? (
           isCancelled && dispatchResult === null ? (

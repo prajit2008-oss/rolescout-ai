@@ -8,19 +8,29 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { Briefcase, Compass, LayoutDashboard, Sparkles } from "lucide-react";
 import { z } from "zod";
+import type { StoredSearchRun, StorageDriverMode } from "@/lib/db/repository";
 import { getUiLabels } from "@/lib/i18n/labels";
 import {
   AgentRunResponseSchema,
+  AuditTrailEntrySchema,
   ConfirmActionResponseSchema,
   DEFAULT_BLUEPRINT_PLAN,
+  TrackedApplicationSchema,
+  UserProfileSchema,
   type AgentRunResponse,
+  type AuditTrailEntry,
   type ConfirmActionResponse,
   type LanguageCode,
   type OutreachDraft,
   type OutreachTone,
   type PlanStep,
+  type RoleResult,
+  type TrackedApplication,
+  type UpdateApplicationInput,
   type UserProfile,
+  type WorkArrangement,
 } from "@/lib/schemas/agent";
 import {
   appendPastRun,
@@ -32,18 +42,23 @@ import {
   subscribeSessionMemory,
   type PastRunSummary,
 } from "@/lib/storage/memory";
-import { Header } from "@/components/Header";
-import { RequestForm } from "@/components/RequestForm";
+import { ApplicationTrackerPanel } from "@/components/ApplicationTrackerPanel";
+import { CareerAssistantPanel } from "@/components/CareerAssistantPanel";
+import { DashboardPanel } from "@/components/DashboardPanel";
 import {
   ExecutionTrace,
   type TraceExecutionStatus,
 } from "@/components/ExecutionTrace";
+import { GuideDrawer } from "@/components/GuideDrawer";
+import { Header } from "@/components/Header";
+import { ProfileMemoryDrawer } from "@/components/ProfileMemoryDrawer";
+import { RequestForm } from "@/components/RequestForm";
 import {
   ResultsWorkspace,
   type WorkspaceViewState,
 } from "@/components/ResultsWorkspace";
-import { ProfileMemoryDrawer } from "@/components/ProfileMemoryDrawer";
-import { GuideDrawer } from "@/components/GuideDrawer";
+
+type MainWorkspaceTab = "discover" | "dashboard" | "tracker" | "assistant";
 
 const SafeErrorResponseSchema = z.object({
   message: z.string(),
@@ -51,6 +66,32 @@ const SafeErrorResponseSchema = z.object({
 
 const HealthResponseSchema = z.object({
   status: z.enum(["ok", "degraded"]),
+  storageMode: z.enum(["postgres", "local-file"]).optional(),
+});
+
+const WorkspaceApiResponseSchema = z.object({
+  storageMode: z.enum(["postgres", "local-file"]),
+  profile: UserProfileSchema,
+  applications: z.array(TrackedApplicationSchema),
+  searchRuns: z.array(
+    z.object({
+      id: z.string(),
+      timestamp: z.string(),
+      prompt: z.string(),
+      language: z.enum(["en", "ta", "hi"]),
+      tone: z.enum(["concise", "warm", "direct"]),
+      status: z.string(),
+      resultCount: z.number().int().nonnegative(),
+      topCompany: z.string().nullable(),
+      topFitScore: z.number().nullable(),
+    })
+  ),
+  auditLogs: z.array(AuditTrailEntrySchema),
+  discoveredCount: z.number().int().nonnegative(),
+});
+
+const SingleApplicationResponseSchema = z.object({
+  application: TrackedApplicationSchema,
 });
 
 function buildOptimisticRunningPlan(activeStepNumber: number): PlanStep[] {
@@ -77,7 +118,12 @@ export function RoleScoutShell() {
 
   const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
+  const [mainTab, setMainTab] = useState<MainWorkspaceTab>("discover");
   const [prompt, setPrompt] = useState<string>("");
+  const [workArrangement, setWorkArrangement] = useState<WorkArrangement>("any");
+  const [experienceLevel, setExperienceLevel] = useState<
+    "any" | "internship" | "entry_level"
+  >("any");
   const [isGuideOpen, setIsGuideOpen] = useState<boolean>(false);
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
   const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<
@@ -86,6 +132,15 @@ export function RoleScoutShell() {
   const [healthStatus, setHealthStatus] = useState<"ok" | "degraded" | null>(
     null
   );
+
+  // Server-backed workspace state
+  const [storageMode, setStorageMode] =
+    useState<StorageDriverMode>("local-file");
+  const [applications, setApplications] = useState<TrackedApplication[]>([]);
+  const [searchRuns, setSearchRuns] = useState<StoredSearchRun[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditTrailEntry[]>([]);
+  const [discoveredCount, setDiscoveredCount] = useState<number>(0);
+  const [assistantRoleId, setAssistantRoleId] = useState<string | null>(null);
 
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [optimisticStep, setOptimisticStep] = useState<number>(1);
@@ -100,28 +155,70 @@ export function RoleScoutShell() {
   const [runError, setRunError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
+  const refreshServerWorkspace = useCallback(async () => {
+    try {
+      const res = await fetch("/api/workspace");
+      if (!res.ok) {
+        return;
+      }
+      const json = (await res.json()) as unknown;
+      const parsed = WorkspaceApiResponseSchema.safeParse(json);
+      if (!parsed.success) {
+        return;
+      }
+
+      setStorageMode(parsed.data.storageMode);
+      setApplications(parsed.data.applications);
+      setSearchRuns(parsed.data.searchRuns);
+      setAuditLogs(parsed.data.auditLogs);
+      setDiscoveredCount(parsed.data.discoveredCount);
+    } catch {
+      // Ignore transient offline workspace refresh
+    }
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
 
-    async function checkHealth(): Promise<void> {
+    async function loadInitial(): Promise<void> {
       try {
-        const res = await fetch("/api/health", {
-          signal: controller.signal,
-        });
-        if (!res.ok) {
-          return;
+        const [healthRes, wsRes] = await Promise.all([
+          fetch("/api/health", { signal: controller.signal }),
+          fetch("/api/workspace", { signal: controller.signal }),
+        ]);
+
+        if (healthRes.ok) {
+          const healthJson = (await healthRes.json()) as unknown;
+          const parsedHealth = HealthResponseSchema.safeParse(healthJson);
+          if (parsedHealth.success) {
+            setHealthStatus(parsedHealth.data.status);
+          }
         }
-        const json = (await res.json()) as unknown;
-        const parsed = HealthResponseSchema.safeParse(json);
-        if (parsed.success) {
-          setHealthStatus(parsed.data.status);
+
+        if (wsRes.ok) {
+          const wsJson = (await wsRes.json()) as unknown;
+          const parsedWs = WorkspaceApiResponseSchema.safeParse(wsJson);
+          if (parsedWs.success) {
+            setStorageMode(parsedWs.data.storageMode);
+            setApplications(parsedWs.data.applications);
+            setSearchRuns(parsedWs.data.searchRuns);
+            setAuditLogs(parsedWs.data.auditLogs);
+            setDiscoveredCount(parsedWs.data.discoveredCount);
+
+            if (parsedWs.data.profile.name.trim().length > 0) {
+              saveSessionMemory({
+                ...getSessionMemorySnapshot(),
+                profile: parsedWs.data.profile,
+              });
+            }
+          }
         }
       } catch {
-        // Ignore aborted or offline health checks
+        // Ignore aborted initial requests
       }
     }
 
-    void checkHealth();
+    void loadInitial();
     return () => {
       controller.abort();
     };
@@ -143,14 +240,23 @@ export function RoleScoutShell() {
 
   const labels = useMemo(() => getUiLabels(language), [language]);
 
+  const persistProfileToServer = useCallback((updatedProfile: UserProfile) => {
+    void fetch("/api/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updatedProfile),
+    }).catch(() => undefined);
+  }, []);
+
   const handleLanguageChange = useCallback((nextLanguage: LanguageCode) => {
     const latest = getSessionMemorySnapshot();
+    const updatedProfile: UserProfile = {
+      ...latest.profile,
+      language: nextLanguage,
+    };
     saveSessionMemory({
       ...latest,
-      profile: {
-        ...latest.profile,
-        language: nextLanguage,
-      },
+      profile: updatedProfile,
     });
   }, []);
 
@@ -180,6 +286,7 @@ export function RoleScoutShell() {
         overrides?.language ?? latestMemory.profile.language;
       const effectiveTone = overrides?.tone ?? latestMemory.profile.tone;
 
+      setMainTab("discover");
       setIsRunning(true);
       setOptimisticStep(1);
       setActiveWorkspaceTab("roles");
@@ -199,6 +306,8 @@ export function RoleScoutShell() {
             prompt: effectivePrompt,
             language: effectiveLanguage,
             tone: effectiveTone,
+            workArrangement,
+            experienceLevel,
             relaxConstraints,
             profile: {
               ...latestMemory.profile,
@@ -253,13 +362,17 @@ export function RoleScoutShell() {
           prompt: effectivePrompt.trim(),
           language: effectiveLanguage,
           tone: effectiveTone,
-          status: data.status,
+          status:
+            data.status === "needs_clarification"
+              ? "failed_safely"
+              : data.status,
           resultCount: data.results.length,
           topCompany: topResult?.company ?? null,
           topFitScore: topResult?.fitScore ?? null,
         };
 
         appendPastRun(getSessionMemorySnapshot(), summary);
+        void refreshServerWorkspace();
       } catch {
         setAgentResponse(null);
         setRunError(
@@ -269,7 +382,13 @@ export function RoleScoutShell() {
         setIsRunning(false);
       }
     },
-    [prompt, handleLanguageChange]
+    [
+      prompt,
+      workArrangement,
+      experienceLevel,
+      handleLanguageChange,
+      refreshServerWorkspace,
+    ]
   );
 
   const handlePromptChange = useCallback(
@@ -321,6 +440,7 @@ export function RoleScoutShell() {
             ? parsedErr.data.message
             : `Confirmation failed with status ${response.status}.`
         );
+        void refreshServerWorkspace();
         return;
       }
 
@@ -336,6 +456,7 @@ export function RoleScoutShell() {
       if (activeRunId) {
         markPastRunDispatched(getSessionMemorySnapshot(), activeRunId);
       }
+      void refreshServerWorkspace();
     } catch {
       setConfirmError(
         "Network error while dispatching sandbox outreach. Please retry."
@@ -345,12 +466,79 @@ export function RoleScoutShell() {
     }
   };
 
+  const handleTrackRole = async (role: RoleResult) => {
+    const res = await fetch("/api/applications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        roleId: role.id,
+        company: role.company,
+        roleTitle: role.roleTitle,
+        location: role.location,
+        workArrangement: role.workArrangement ?? "unspecified",
+        sourceUrl: role.sourceUrl,
+        sourceBadge: role.sourceBadge,
+        postedLabel: role.postedLabel,
+        fitScore: role.fitScore,
+        githubOrg: role.githubOrg,
+        githubVerified: role.githubVerified,
+        matchedSkills: role.matchedSkills,
+        missingSkills: role.missingSkills,
+        status: "saved",
+      }),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as unknown;
+      const parsed = SingleApplicationResponseSchema.safeParse(json);
+      if (parsed.success) {
+        setApplications((prev) => {
+          const filtered = prev.filter(
+            (item) => item.id !== parsed.data.application.id
+          );
+          return [parsed.data.application, ...filtered];
+        });
+      }
+    }
+  };
+
+  const handleUpdateApplication = async (
+    id: string,
+    patch: UpdateApplicationInput
+  ) => {
+    const res = await fetch(`/api/applications/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as unknown;
+      const parsed = SingleApplicationResponseSchema.safeParse(json);
+      if (parsed.success) {
+        setApplications((prev) =>
+          prev.map((item) =>
+            item.id === id ? parsed.data.application : item
+          )
+        );
+      }
+    }
+  };
+
+  const handleDeleteApplication = async (id: string) => {
+    const res = await fetch(`/api/applications/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setApplications((prev) => prev.filter((item) => item.id !== id));
+    }
+  };
+
   const handleSaveProfile = (updatedProfile: UserProfile) => {
     const latest = getSessionMemorySnapshot();
     saveSessionMemory({
       ...latest,
       profile: updatedProfile,
     });
+    persistProfileToServer(updatedProfile);
   };
 
   const handleRerunFromHistory = (run: PastRunSummary) => {
@@ -388,11 +576,17 @@ export function RoleScoutShell() {
     examplePrompt: string,
     exampleLanguage: LanguageCode
   ) => {
+    setMainTab("discover");
     setPrompt(examplePrompt);
     handleLanguageChange(exampleLanguage);
     setIsGuideOpen(false);
     promptTextareaRef.current?.focus();
   };
+
+  const trackedUrls = useMemo(
+    () => new Set(applications.map((app) => app.sourceUrl)),
+    [applications]
+  );
 
   const displayedPlan = useMemo<PlanStep[]>(() => {
     if (isRunning) {
@@ -421,7 +615,8 @@ export function RoleScoutShell() {
     ? "running"
     : agentResponse?.status === "awaiting_confirmation"
       ? "awaiting_confirmation"
-      : agentResponse?.status === "failed_safely"
+      : agentResponse?.status === "failed_safely" ||
+          agentResponse?.status === "needs_clarification"
         ? "failed_safely"
         : "idle";
 
@@ -429,14 +624,33 @@ export function RoleScoutShell() {
     ? "loading"
     : runError
       ? "error"
-      : agentResponse?.status === "failed_safely"
-        ? "failed_safely"
-        : agentResponse?.status === "awaiting_confirmation"
-          ? "ready"
-          : "idle";
+      : agentResponse?.status === "needs_clarification"
+        ? "needs_clarification"
+        : agentResponse?.status === "failed_safely"
+          ? "failed_safely"
+          : agentResponse?.status === "awaiting_confirmation"
+            ? "ready"
+            : "idle";
+
+  const navItems: ReadonlyArray<{
+    id: MainWorkspaceTab;
+    label: string;
+    icon: typeof Compass;
+    badge?: number;
+  }> = [
+    { id: "discover", label: "Discover & Outreach", icon: Compass },
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    {
+      id: "tracker",
+      label: "Application Tracker",
+      icon: Briefcase,
+      badge: applications.length,
+    },
+    { id: "assistant", label: "Career Assistant", icon: Sparkles },
+  ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F7F9FC] text-[#172033]">
       <Header
         language={language}
         onLanguageChange={handleLanguageChange}
@@ -447,66 +661,151 @@ export function RoleScoutShell() {
         onOpenProfile={() => setIsProfileOpen(true)}
       />
 
-      <main className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5 space-y-6">
-            <RequestForm
-              prompt={prompt}
-              onPromptChange={handlePromptChange}
-              tone={tone}
-              onToneChange={handleToneChange}
-              labels={labels.requestForm}
-              textareaRef={promptTextareaRef}
-              onApplyPreset={handleApplyPreset}
-              onSubmitRequest={() => void executeAgentRun(false)}
-              isSubmitting={isRunning}
-            />
-            <ExecutionTrace
-              plan={displayedPlan}
-              isRunning={isRunning}
-              labels={labels.executionTrace}
-              status={traceStatus}
-              failureReason={agentResponse?.failureReason}
-              recoverySuggestion={agentResponse?.recoverySuggestion}
-              canBroadenRetry={canBroadenRetry}
-              onRetryBroadened={() => void executeAgentRun(true)}
-              onEditPrompt={handleEditPrompt}
-            />
-          </div>
-
-          <div className="lg:col-span-7">
-            <ResultsWorkspace
-              viewState={workspaceViewState}
-              agentResponse={agentResponse}
-              errorMessage={runError}
-              dispatchResult={dispatchResult}
-              isCancelled={isCancelled}
-              isConfirming={isConfirming}
-              confirmError={confirmError}
-              userName={memory.profile.name}
-              labels={labels}
-              activeTab={activeWorkspaceTab}
-              onTabChange={setActiveWorkspaceTab}
-              canBroadenRetry={canBroadenRetry}
-              onConfirmOutreach={handleConfirmOutreach}
-              onCancelOutreach={() => setIsCancelled(true)}
-              onRetry={() => void executeAgentRun(false)}
-              onRetryBroadened={() => void executeAgentRun(true)}
-              onEditPrompt={handleEditPrompt}
-            />
-          </div>
+      {/* Primary Workspace Sub-Navigation */}
+      <nav
+        aria-label="Primary workspace navigation"
+        className="border-b border-slate-200 bg-white"
+      >
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center gap-1.5 overflow-x-auto">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = mainTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setMainTab(item.id)}
+                className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                  active
+                    ? "bg-[#0B1530] text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-[#172033]"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{item.label}</span>
+                {item.badge !== undefined && item.badge > 0 ? (
+                  <span
+                    className={`inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                      active
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-200 text-slate-700"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
         </div>
+      </nav>
+
+      <main className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+        {mainTab === "dashboard" ? (
+          <DashboardPanel
+            profile={memory.profile}
+            applications={applications}
+            searchRuns={searchRuns}
+            auditLogs={auditLogs}
+            discoveredCount={discoveredCount}
+            storageMode={storageMode}
+            onStartSearch={() => setMainTab("discover")}
+            onOpenTracker={() => setMainTab("tracker")}
+            onOpenAssistant={() => setMainTab("assistant")}
+            onOpenProfile={() => setIsProfileOpen(true)}
+            onQuickPrompt={(q) => {
+              setPrompt(q);
+              void executeAgentRun(false, { prompt: q });
+            }}
+          />
+        ) : mainTab === "tracker" ? (
+          <ApplicationTrackerPanel
+            applications={applications}
+            onUpdateApplication={handleUpdateApplication}
+            onDeleteApplication={handleDeleteApplication}
+            onGoToSearch={() => setMainTab("discover")}
+          />
+        ) : mainTab === "assistant" ? (
+          <CareerAssistantPanel
+            language={language}
+            availableRoles={agentResponse?.results ?? []}
+            initialSelectedRoleId={assistantRoleId}
+          />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-5 space-y-6">
+              <RequestForm
+                prompt={prompt}
+                onPromptChange={handlePromptChange}
+                tone={tone}
+                onToneChange={handleToneChange}
+                workArrangement={workArrangement}
+                onWorkArrangementChange={setWorkArrangement}
+                experienceLevel={experienceLevel}
+                onExperienceLevelChange={setExperienceLevel}
+                labels={labels.requestForm}
+                textareaRef={promptTextareaRef}
+                onApplyPreset={handleApplyPreset}
+                onSubmitRequest={() => void executeAgentRun(false)}
+                isSubmitting={isRunning}
+              />
+              <ExecutionTrace
+                plan={displayedPlan}
+                isRunning={isRunning}
+                labels={labels.executionTrace}
+                status={traceStatus}
+                failureReason={agentResponse?.failureReason}
+                recoverySuggestion={agentResponse?.recoverySuggestion}
+                canBroadenRetry={canBroadenRetry}
+                onRetryBroadened={() => void executeAgentRun(true)}
+                onEditPrompt={handleEditPrompt}
+              />
+            </div>
+
+            <div className="lg:col-span-7">
+              <ResultsWorkspace
+                viewState={workspaceViewState}
+                agentResponse={agentResponse}
+                errorMessage={runError}
+                dispatchResult={dispatchResult}
+                isCancelled={isCancelled}
+                isConfirming={isConfirming}
+                confirmError={confirmError}
+                userName={memory.profile.name}
+                labels={labels}
+                activeTab={activeWorkspaceTab}
+                onTabChange={setActiveWorkspaceTab}
+                canBroadenRetry={canBroadenRetry}
+                trackedUrls={trackedUrls}
+                onTrackRole={handleTrackRole}
+                onAskAssistant={(role) => {
+                  setAssistantRoleId(role.id);
+                  setMainTab("assistant");
+                }}
+                onSelectRefinement={(refinedPrompt) => {
+                  setPrompt(refinedPrompt);
+                  void executeAgentRun(false, { prompt: refinedPrompt });
+                }}
+                onConfirmOutreach={handleConfirmOutreach}
+                onCancelOutreach={() => setIsCancelled(true)}
+                onRetry={() => void executeAgentRun(false)}
+                onRetryBroadened={() => void executeAgentRun(true)}
+                onEditPrompt={handleEditPrompt}
+              />
+            </div>
+          </div>
+        )}
       </main>
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#172033]">
               <span
                 aria-hidden="true"
                 className={`h-1.5 w-1.5 rounded-full ${
                   healthStatus === "ok"
-                    ? "bg-emerald-500"
+                    ? "bg-teal-500"
                     : healthStatus === "degraded"
                       ? "bg-amber-500"
                       : "bg-slate-400"
@@ -529,14 +828,14 @@ export function RoleScoutShell() {
             <button
               type="button"
               onClick={() => setIsGuideOpen(true)}
-              className="font-medium text-slate-700 hover:text-indigo-600 transition-colors"
+              className="font-medium text-slate-700 hover:text-blue-600 transition-colors"
             >
               {labels.footer.guideLink}
             </button>
             <button
               type="button"
               onClick={() => setIsProfileOpen(true)}
-              className="font-medium text-slate-700 hover:text-indigo-600 transition-colors"
+              className="font-medium text-slate-700 hover:text-blue-600 transition-colors"
             >
               {labels.footer.profileLink}
             </button>

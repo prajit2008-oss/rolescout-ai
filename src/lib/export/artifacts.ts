@@ -1,4 +1,4 @@
-import type { RoleResult } from "@/lib/schemas/agent";
+import type { RoleResult, TrackedApplication } from "@/lib/schemas/agent";
 
 const CSV_FORMULA_PREFIXES = ["=", "+", "-", "@"] as const;
 
@@ -52,6 +52,47 @@ export function buildTrackerCsv(results: RoleResult[]): string {
       role.sourceUrl,
       role.criticNote,
       "Ready to Apply",
+    ]),
+  ];
+
+  const csvBody = rows
+    .map((row) => row.map((cell) => escapeCsvCell(cell)).join(","))
+    .join("\r\n");
+
+  return `\uFEFF${csvBody}\r\n`;
+}
+
+export function buildApplicationsTrackerCsv(
+  applications: TrackedApplication[]
+): string {
+  const headers = [
+    "Company",
+    "Role Title",
+    "Location",
+    "Work Arrangement",
+    "Fit Score",
+    "Status",
+    "Follow-Up Date",
+    "Source",
+    "Source URL",
+    "Notes",
+    "Updated At",
+  ];
+
+  const rows: string[][] = [
+    headers,
+    ...applications.map((app) => [
+      app.company,
+      app.roleTitle,
+      app.location,
+      app.workArrangement,
+      String(app.fitScore),
+      app.status,
+      app.followUpDate ?? "",
+      app.sourceBadge ?? "Verified Link",
+      app.sourceUrl,
+      app.notes,
+      app.updatedAt.slice(0, 10),
     ]),
   ];
 

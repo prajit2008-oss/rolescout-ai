@@ -13,9 +13,11 @@ import {
 } from "lucide-react";
 import type { UiLabels } from "@/lib/i18n/labels";
 import type {
+  ExperiencePreference,
   LanguageCode,
   OutreachTone,
   UserProfile,
+  WorkArrangement,
 } from "@/lib/schemas/agent";
 import { extractSkillsFromText, normalizeSkillName } from "@/lib/skills/extractor";
 import type { PastRunSummary } from "@/lib/storage/memory";
@@ -335,6 +337,106 @@ export function ProfileMemoryDrawer({
                 placeholder="e.g., B.E. Student"
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-2 focus:outline-transparent focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
               />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label
+                  htmlFor="profile-education"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Education / Degree
+                </label>
+                <input
+                  id="profile-education"
+                  type="text"
+                  maxLength={120}
+                  value={draftProfile.education}
+                  onChange={(event) =>
+                    setDraftProfile((previous) => ({
+                      ...previous,
+                      education: event.target.value,
+                    }))
+                  }
+                  placeholder="e.g., B.E. CSE"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-2 focus:outline-transparent focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="profile-course"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Course / Grad Year
+                </label>
+                <input
+                  id="profile-course"
+                  type="text"
+                  maxLength={120}
+                  value={draftProfile.course}
+                  onChange={(event) =>
+                    setDraftProfile((previous) => ({
+                      ...previous,
+                      course: event.target.value,
+                    }))
+                  }
+                  placeholder="e.g., Batch of 2027"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-2 focus:outline-transparent focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label
+                  htmlFor="profile-exp-level"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Experience Level
+                </label>
+                <select
+                  id="profile-exp-level"
+                  value={draftProfile.experienceLevel}
+                  onChange={(event) =>
+                    setDraftProfile((previous) => ({
+                      ...previous,
+                      experienceLevel: event.target.value as ExperiencePreference,
+                    }))
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                >
+                  <option value="student">Student / Intern</option>
+                  <option value="fresher">Fresh Graduate</option>
+                  <option value="junior">Junior (0-2 yrs)</option>
+                  <option value="any">Any Level</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="profile-remote-pref"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Remote Preference
+                </label>
+                <select
+                  id="profile-remote-pref"
+                  value={draftProfile.remotePreference}
+                  onChange={(event) =>
+                    setDraftProfile((previous) => ({
+                      ...previous,
+                      remotePreference: event.target.value as WorkArrangement,
+                    }))
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                >
+                  <option value="any">Flexible / Any</option>
+                  <option value="remote">Remote Only</option>
+                  <option value="hybrid">Hybrid</option>
+                  <option value="onsite">Onsite</option>
+                </select>
+              </div>
             </div>
           </div>
 

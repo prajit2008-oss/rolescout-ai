@@ -8,8 +8,10 @@ const ORG_REPOS_TIMEOUT_MS = 5000;
 export interface GithubVerificationResult {
   githubVerified: boolean;
   githubOrg: string | null;
+  githubOrgName?: string;
   githubTopLanguages: string[];
   repoCount: number;
+  verificationEvidence: string;
 }
 
 const UNVERIFIED_RESULT: GithubVerificationResult = {
@@ -17,6 +19,7 @@ const UNVERIFIED_RESULT: GithubVerificationResult = {
   githubOrg: null,
   githubTopLanguages: [],
   repoCount: 0,
+  verificationEvidence: "No confirmed public GitHub organization match.",
 };
 
 const GithubOrgSearchSchema = z.object({
@@ -28,6 +31,15 @@ const GithubOrgSearchSchema = z.object({
       })
     )
     .default([]),
+});
+
+const GithubOrgDetailSchema = z.object({
+  login: z.string().min(1),
+  name: z.string().nullable().optional(),
+  blog: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+  html_url: z.string().url().optional(),
+  public_repos: z.number().int().nonnegative().optional(),
 });
 
 const GithubRepoListSchema = z.array(
@@ -140,6 +152,10 @@ function rankTopLanguages(
     .map(([language]) => language);
 }
 
+function normalizeAlnum(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 export async function verifyCompanyGithub(
   companyName: string
 ): Promise<GithubVerificationResult> {
@@ -148,7 +164,8 @@ export async function verifyCompanyGithub(
     return UNVERIFIED_RESULT;
   }
 
-  const normalizedTarget = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const normalizedTarget = normalizeAlnum(cleanName);
+  const fullNormalized = normalizeAlnum(companyName);
   if (normalizedTarget.length < 2 || AGGREGATOR_NAMES.has(normalizedTarget)) {
     return UNVERIFIED_RESULT;
   }
@@ -158,7 +175,7 @@ export async function verifyCompanyGithub(
   try {
     const searchUrl = `${GITHUB_API_BASE}/search/users?q=${encodeURIComponent(
       cleanName
-    )}+type:org&per_page=3`;
+    )}+type:org&per_page=5`;
     const searchRaw = await fetchJsonWithTimeout(
       searchUrl,
       headers,
@@ -174,31 +191,68 @@ export async function verifyCompanyGithub(
       return UNVERIFIED_RESULT;
     }
 
-    const bestMatch =
-      parsedSearch.data.items.find(
-        (item) =>
-          item.login.toLowerCase().replace(/[^a-z0-9]/g, "") ===
-          normalizedTarget
-      ) ??
-      parsedSearch.data.items.find((item) => {
-        const loginNorm = item.login.toLowerCase().replace(/[^a-z0-9]/g, "");
-        return (
-          normalizedTarget.length >= 3 &&
-          (loginNorm.startsWith(normalizedTarget) ||
-            normalizedTarget.startsWith(loginNorm))
-        );
-      });
+    // Strict exact organization handle match first (either base company name or full company slug)
+    let confirmedLogin: string | null = null;
+    let confirmedUrl: string | null = null;
+    let confirmedOrgName: string | undefined;
+    let confirmedPublicRepos = 0;
 
-    if (!bestMatch) {
-      return UNVERIFIED_RESULT;
+    const exactCandidate = parsedSearch.data.items.find((item) => {
+      const loginNorm = normalizeAlnum(item.login);
+      return loginNorm === normalizedTarget || loginNorm === fullNormalized;
+    });
+
+    if (exactCandidate) {
+      confirmedLogin = exactCandidate.login;
+      confirmedUrl =
+        exactCandidate.html_url ??
+        `https://github.com/${encodeURIComponent(exactCandidate.login)}`;
+    } else {
+      // Check top 2 search candidates via /orgs/{login} metadata and confirm display name / domain match.
+      // Never mark an approximate prefix-only match as verified without metadata corroboration.
+      const fallbackCandidates = parsedSearch.data.items.slice(0, 2);
+      for (const item of fallbackCandidates) {
+        const detailRaw = await fetchJsonWithTimeout(
+          `${GITHUB_API_BASE}/orgs/${encodeURIComponent(item.login)}`,
+          headers,
+          ORG_REPOS_TIMEOUT_MS
+        );
+        const parsedDetail = GithubOrgDetailSchema.safeParse(detailRaw);
+        if (!parsedDetail.success) {
+          continue;
+        }
+        const orgDisplayNorm = normalizeAlnum(parsedDetail.data.name ?? "");
+        const orgBlogNorm = normalizeAlnum(parsedDetail.data.blog ?? "");
+        const matchesDisplayName =
+          orgDisplayNorm.length >= 3 &&
+          (orgDisplayNorm === normalizedTarget ||
+            orgDisplayNorm === fullNormalized);
+        const matchesBlogDomain =
+          normalizedTarget.length >= 4 &&
+          orgBlogNorm.includes(normalizedTarget);
+
+        if (matchesDisplayName || matchesBlogDomain) {
+          confirmedLogin = parsedDetail.data.login;
+          confirmedUrl =
+            parsedDetail.data.html_url ??
+            `https://github.com/${encodeURIComponent(parsedDetail.data.login)}`;
+          confirmedOrgName = parsedDetail.data.name ?? undefined;
+          confirmedPublicRepos = parsedDetail.data.public_repos ?? 0;
+          break;
+        }
+      }
     }
 
-    const orgUrl =
-      bestMatch.html_url ?? `https://github.com/${bestMatch.login}`;
+    if (!confirmedLogin || !confirmedUrl) {
+      return {
+        ...UNVERIFIED_RESULT,
+        verificationEvidence: `No exact GitHub organization confirmed for "${cleanName}".`,
+      };
+    }
 
     const reposUrl = `${GITHUB_API_BASE}/orgs/${encodeURIComponent(
-      bestMatch.login
-    )}/repos?sort=updated&per_page=5`;
+      confirmedLogin
+    )}/repos?sort=updated&per_page=6`;
     const reposRaw = await fetchJsonWithTimeout(
       reposUrl,
       headers,
@@ -208,9 +262,11 @@ export async function verifyCompanyGithub(
     if (!reposRaw) {
       return {
         githubVerified: true,
-        githubOrg: orgUrl,
+        githubOrg: confirmedUrl,
+        githubOrgName: confirmedOrgName,
         githubTopLanguages: [],
-        repoCount: 0,
+        repoCount: confirmedPublicRepos,
+        verificationEvidence: `Confirmed GitHub organization @${confirmedLogin}.`,
       };
     }
 
@@ -218,17 +274,30 @@ export async function verifyCompanyGithub(
     if (!parsedRepos.success) {
       return {
         githubVerified: true,
-        githubOrg: orgUrl,
+        githubOrg: confirmedUrl,
+        githubOrgName: confirmedOrgName,
         githubTopLanguages: [],
-        repoCount: 0,
+        repoCount: confirmedPublicRepos,
+        verificationEvidence: `Confirmed GitHub organization @${confirmedLogin}.`,
       };
     }
 
+    const topLanguages = rankTopLanguages(parsedRepos.data);
+    const finalRepoCount = Math.max(
+      confirmedPublicRepos,
+      parsedRepos.data.length
+    );
+
     return {
       githubVerified: true,
-      githubOrg: orgUrl,
-      githubTopLanguages: rankTopLanguages(parsedRepos.data),
-      repoCount: parsedRepos.data.length,
+      githubOrg: confirmedUrl,
+      githubOrgName: confirmedOrgName,
+      githubTopLanguages: topLanguages,
+      repoCount: finalRepoCount,
+      verificationEvidence:
+        topLanguages.length > 0
+          ? `Confirmed GitHub org @${confirmedLogin} (${topLanguages.slice(0, 3).join(", ")}).`
+          : `Confirmed GitHub org @${confirmedLogin} (${finalRepoCount} public repos).`,
     };
   } catch {
     return UNVERIFIED_RESULT;

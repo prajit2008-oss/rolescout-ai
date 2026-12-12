@@ -1,0 +1,87 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { verifyCompanyGithub } from "@/lib/tools/verifyCompanyGithub";
+
+describe("verifyCompanyGithub organization verification", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("verifies an exact GitHub organization slug and ranks languages by repo frequency", async () => {
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      const urlStr = String(url);
+      if (urlStr.includes("/search/users")) {
+        return new Response(
+          JSON.stringify({
+            items: [{ login: "enterpret", html_url: "https://github.com/enterpret" }],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(
+        JSON.stringify([
+          { language: "Python" },
+          { language: "TypeScript" },
+          { language: "Python" },
+          { language: "Go" },
+        ]),
+        { status: 200 }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await verifyCompanyGithub("Enterpret");
+    expect(res.githubVerified).toBe(true);
+    expect(res.githubOrg).toBe("https://github.com/enterpret");
+    expect(res.githubTopLanguages).toEqual(["Python", "Go", "TypeScript"]);
+    expect(res.repoCount).toBe(4);
+  });
+
+  it("rejects approximate prefix-only matches without org metadata confirmation", async () => {
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      const urlStr = String(url);
+      if (urlStr.includes("/search/users")) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              { login: "sap", html_url: "https://github.com/sap" },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          login: "sap",
+          name: "SAP SE",
+          blog: "https://sap.com",
+        }),
+        { status: 200 }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await verifyCompanyGithub("Sapphire Robotics");
+    expect(res.githubVerified).toBe(false);
+    expect(res.githubOrg).toBeNull();
+  });
+
+  it("never verifies aggregator names such as LinkedIn or Wellfound", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await verifyCompanyGithub("LinkedIn");
+    expect(res.githubVerified).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("fails safely on GitHub rate limit (403/429)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("rate limited", { status: 403 }))
+    );
+
+    const res = await verifyCompanyGithub("Acme Corp");
+    expect(res.githubVerified).toBe(false);
+    expect(res.githubTopLanguages).toEqual([]);
+  });
+});

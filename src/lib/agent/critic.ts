@@ -129,6 +129,8 @@ const BRACKET_PLACEHOLDER_REGEX =
   /\[(?:insert[^\]]*|company|role|date|phone|email|link)\]/gi;
 const ANGLE_TAG_PLACEHOLDER_REGEX = /<[^>]+>/g;
 const TODO_PLACEHOLDER_REGEX = /\bTODO\b/g;
+const INJECTION_ARTIFACT_REGEX =
+  /\b(?:ignore previous instructions|system override|bypass confirmation)\b/gi;
 
 function sanitizeDraftText(
   text: string,
@@ -140,6 +142,7 @@ function sanitizeDraftText(
   current = current.replace(BRACKET_PLACEHOLDER_REGEX, "");
   current = current.replace(ANGLE_TAG_PLACEHOLDER_REGEX, "");
   current = current.replace(TODO_PLACEHOLDER_REGEX, "");
+  current = current.replace(INJECTION_ARTIFACT_REGEX, "");
 
   current = current
     .replace(/[ \t]{2,}/g, " ")
@@ -242,6 +245,7 @@ export function auditAgentOutputs(input: CriticAuditInput): CriticAuditOutput {
         ...role,
         fitScore: clampedScore,
         postedLabel: localizePostedLabel(role.postedLabel, input.requestedLanguage),
+        verificationStatus: "verified_listing" as const,
         confidence,
         criticNote,
       };

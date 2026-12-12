@@ -4,13 +4,21 @@ import type React from "react";
 import { useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import type { UiLabels } from "@/lib/i18n/labels";
-import type { LanguageCode, OutreachTone } from "@/lib/schemas/agent";
+import type {
+  LanguageCode,
+  OutreachTone,
+  WorkArrangement,
+} from "@/lib/schemas/agent";
 
 interface RequestFormProps {
   prompt: string;
   onPromptChange: (prompt: string) => void;
   tone: OutreachTone;
   onToneChange: (tone: OutreachTone) => void;
+  workArrangement: WorkArrangement;
+  onWorkArrangementChange: (value: WorkArrangement) => void;
+  experienceLevel: "any" | "internship" | "entry_level";
+  onExperienceLevelChange: (value: "any" | "internship" | "entry_level") => void;
   labels: UiLabels["requestForm"];
   textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
   onApplyPreset: (presetPrompt: string, presetLanguage?: LanguageCode) => void;
@@ -52,6 +60,10 @@ export function RequestForm({
   onPromptChange,
   tone,
   onToneChange,
+  workArrangement,
+  onWorkArrangementChange,
+  experienceLevel,
+  onExperienceLevelChange,
   labels,
   textareaRef,
   onApplyPreset,
@@ -169,6 +181,54 @@ export function RequestForm({
                 {labels.presets[chip.labelKey]}
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Work Arrangement & Experience Filters */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label
+              htmlFor="work-arrangement-select"
+              className="block text-xs font-medium text-slate-700 mb-1.5"
+            >
+              Work Mode
+            </label>
+            <select
+              id="work-arrangement-select"
+              value={workArrangement}
+              onChange={(event) =>
+                onWorkArrangementChange(event.target.value as WorkArrangement)
+              }
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            >
+              <option value="any">Any Arrangement</option>
+              <option value="remote">Remote Only</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="onsite">Onsite / In-Office</option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="experience-level-select"
+              className="block text-xs font-medium text-slate-700 mb-1.5"
+            >
+              Experience Level
+            </label>
+            <select
+              id="experience-level-select"
+              value={experienceLevel}
+              onChange={(event) =>
+                onExperienceLevelChange(
+                  event.target.value as "any" | "internship" | "entry_level"
+                )
+              }
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            >
+              <option value="any">Any Level</option>
+              <option value="internship">Internship / Student</option>
+              <option value="entry_level">Entry-Level / Fresher</option>
+            </select>
           </div>
         </div>
 

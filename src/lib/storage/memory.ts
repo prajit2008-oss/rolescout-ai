@@ -31,8 +31,14 @@ export type SessionMemory = z.infer<typeof SessionMemorySchema>;
 export const DEFAULT_USER_PROFILE: UserProfile = {
   name: "",
   role: "B.E. Student",
+  education: "",
+  course: "",
+  experienceLevel: "student",
   skills: ["Python", "JavaScript", "React", "SQL", "Git"],
   preferredLocations: ["Bengaluru", "Chennai", "Remote"],
+  preferredRoles: [],
+  remotePreference: "any",
+  interests: [],
   language: "en",
   tone: "concise",
 };

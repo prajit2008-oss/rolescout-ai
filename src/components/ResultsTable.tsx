@@ -4,10 +4,12 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import {
   Bookmark,
+  Check,
   Clock,
   Code2,
   ExternalLink,
   MapPin,
+  MessageSquareText,
   ShieldCheck,
 } from "lucide-react";
 import type { UiLabels } from "@/lib/i18n/labels";
@@ -20,6 +22,9 @@ interface ResultsTableProps {
   criticSummary: string;
   labels: UiLabels["resultsTable"];
   headerActions?: React.ReactNode;
+  trackedUrls?: Set<string>;
+  onTrackRole?: (role: RoleResult) => Promise<void>;
+  onAskAssistant?: (role: RoleResult) => void;
 }
 
 function getScoreBarClass(fitScore: number): string {
@@ -64,24 +69,33 @@ export function ResultsTable({
   criticSummary,
   labels,
   headerActions,
+  trackedUrls,
+  onTrackRole,
+  onAskAssistant,
 }: ResultsTableProps) {
   const [sortMode, setSortMode] = useState<SortMode>("priority");
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
   const [savedOnly, setSavedOnly] = useState<boolean>(false);
+  const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
 
-  const toggleSavedRole = (roleId: string) => {
+  const toggleSavedRole = (role: RoleResult) => {
     setSavedIds((previous) => {
       const next = new Set(previous);
-      if (next.has(roleId)) {
-        next.delete(roleId);
+      if (next.has(role.id)) {
+        next.delete(role.id);
         if (next.size === 0) {
           setSavedOnly(false);
         }
       } else {
-        next.add(roleId);
+        next.add(role.id);
       }
       return next;
     });
+
+    if (onTrackRole && !trackedUrls?.has(role.sourceUrl)) {
+      setSavingRoleId(role.id);
+      void onTrackRole(role).finally(() => setSavingRoleId(null));
+    }
   };
 
   const recentCount = useMemo(
@@ -227,7 +241,9 @@ export function ResultsTable({
           const scoreBarClass = getScoreBarClass(role.fitScore);
           const confidencePill = getConfidencePill(role.confidence, labels);
           const rankNumber = role.priorityRank ?? index + 1;
-          const isSaved = savedIds.has(role.id);
+          const isTracked =
+            Boolean(trackedUrls?.has(role.sourceUrl)) || savedIds.has(role.id);
+          const isSavingThisRole = savingRoleId === role.id;
 
           return (
             <article
@@ -277,26 +293,52 @@ export function ResultsTable({
                       <Clock className="h-3 w-3 text-slate-500 shrink-0" aria-hidden="true" />
                       <span>{role.postedLabel ?? labels.recentLabel}</span>
                     </span>
+                    {role.workArrangement && role.workArrangement !== "unspecified" ? (
+                      <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700 capitalize">
+                        {role.workArrangement}
+                      </span>
+                    ) : null}
+                    {role.experienceRequired ? (
+                      <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                        {role.experienceRequired}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
 
                 <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      aria-pressed={isSaved}
-                      onClick={() => toggleSavedRole(role.id)}
+                      disabled={isSavingThisRole}
+                      aria-pressed={isTracked}
+                      onClick={() => toggleSavedRole(role)}
                       className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
-                        isSaved
-                          ? "border-indigo-300 bg-indigo-50 text-indigo-700"
+                        isTracked
+                          ? "border-teal-300 bg-teal-50 text-teal-800"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                       }`}
                     >
-                      <Bookmark className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      {isTracked ? (
+                        <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Bookmark className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      )}
                       <span>
-                        {isSaved ? labels.savedRoleButton : labels.saveRoleButton}
+                        {isTracked ? labels.savedRoleButton : labels.saveRoleButton}
                       </span>
                     </button>
+
+                    {onAskAssistant ? (
+                      <button
+                        type="button"
+                        onClick={() => onAskAssistant(role)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:text-blue-700 transition-colors"
+                      >
+                        <MessageSquareText className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>Coach</span>
+                      </button>
+                    ) : null}
                   </div>
 
                   <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 min-w-[124px]">

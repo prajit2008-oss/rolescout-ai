@@ -4,6 +4,7 @@ import {
   GROQ_MODEL_CHAIN,
   isConfiguredSecret,
 } from "@/lib/config/models";
+import { getStorageDriverMode } from "@/lib/db/repository";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export async function GET(): Promise<NextResponse> {
   const groq = isConfiguredSecret(process.env.GROQ_API_KEY);
   const tavily = isConfiguredSecret(process.env.TAVILY_API_KEY);
   const githubToken = isConfiguredSecret(process.env.GITHUB_TOKEN);
+  const postgres = isConfiguredSecret(process.env.DATABASE_URL);
 
   const rawSecret = process.env.CONFIRMATION_SECRET;
   const confirmationSecret =
@@ -25,6 +27,7 @@ export async function GET(): Promise<NextResponse> {
   return NextResponse.json(
     {
       status,
+      storageMode: getStorageDriverMode(),
       providers: {
         geminiKey1,
         geminiKey2,
@@ -32,6 +35,7 @@ export async function GET(): Promise<NextResponse> {
         tavily,
         githubToken,
         confirmationSecret,
+        postgres,
       },
       models: {
         geminiChain: GEMINI_MODEL_CHAIN,

@@ -78,12 +78,32 @@ export class RateLimitError extends AppError {
 }
 
 export class ConfirmationSecurityError extends AppError {
-  constructor(message: string, toolName?: string) {
+  constructor(message: string, toolName?: string, statusCode = 403) {
     super(message, {
       code: "CONFIRMATION_SECURITY_ERROR",
-      statusCode: 403,
+      statusCode,
       recoverable: false,
       toolName,
+    });
+  }
+}
+
+export class PayloadTooLargeError extends AppError {
+  constructor(message = "Request payload exceeds maximum allowed size.") {
+    super(message, {
+      code: "PAYLOAD_TOO_LARGE",
+      statusCode: 413,
+      recoverable: false,
+    });
+  }
+}
+
+export class NotFoundError extends AppError {
+  constructor(message: string) {
+    super(message, {
+      code: "NOT_FOUND",
+      statusCode: 404,
+      recoverable: true,
     });
   }
 }
