@@ -91,6 +91,7 @@ export interface UiLabels {
     copyBriefButton: string;
     copiedBriefButton: string;
     exportCsvButton: string;
+    exportPdfButton: string;
     exportIcsButton: string;
     sortLabel: string;
     sortPriority: string;
@@ -341,6 +342,7 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       copyBriefButton: "Copy Brief",
       copiedBriefButton: "Copied",
       exportCsvButton: "Export CSV",
+      exportPdfButton: "Save PDF",
       exportIcsButton: "Calendar Reminder",
       sortLabel: "Sort:",
       sortPriority: "Priority Order",
@@ -656,6 +658,7 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       copyBriefButton: "சுருக்கம் நகலெடு",
       copiedBriefButton: "நகலெடுக்கப்பட்டது",
       exportCsvButton: "CSV பதிவிறக்கு",
+      exportPdfButton: "PDF சேமி",
       exportIcsButton: "நினைவூட்டல் (.ics)",
       sortLabel: "வரிசை:",
       sortPriority: "முன்னுரிமை வரிசை",
@@ -970,6 +973,7 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       copyBriefButton: "सारांश कॉपी",
       copiedBriefButton: "कॉपी हो गया",
       exportCsvButton: "CSV निर्यात",
+      exportPdfButton: "PDF सहेजें",
       exportIcsButton: "कैलेंडर रिमाइंडर",
       sortLabel: "क्रम:",
       sortPriority: "प्राथमिकता क्रम",

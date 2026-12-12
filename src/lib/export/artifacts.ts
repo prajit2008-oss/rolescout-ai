@@ -188,3 +188,143 @@ export function downloadTextFile(
     URL.revokeObjectURL(objectUrl);
   }, 1000);
 }
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function safeHref(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return "#";
+  } catch {
+    return "#";
+  }
+}
+
+function openPrintableReport(title: string, bodyHtml: string): void {
+  const popup = window.open("", "_blank", "noopener,noreferrer,width=960,height=720");
+  if (!popup) {
+    window.print();
+    return;
+  }
+
+  const docHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(title)}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #172033; margin: 32px; line-height: 1.45; }
+    h1 { font-size: 20px; margin: 0 0 4px; color: #0B1530; }
+    .meta { font-size: 12px; color: #64748B; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; }
+    th, td { border: 1px solid #CBD5E1; padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #F1F5F9; font-weight: 600; color: #0B1530; }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 999px; background: #E2E8F0; font-size: 11px; font-weight: 600; }
+    a { color: #2563EB; text-decoration: none; word-break: break-all; }
+    @media print { body { margin: 16px; } }
+  </style>
+</head>
+<body>
+  ${bodyHtml}
+  <script>window.addEventListener("load", function(){ setTimeout(function(){ window.focus(); window.print(); }, 150); });</script>
+</body>
+</html>`;
+
+  popup.document.open();
+  popup.document.write(docHtml);
+  popup.document.close();
+}
+
+export function exportRolesPdfReport(
+  results: RoleResult[],
+  userName: string
+): void {
+  const generatedAt = new Date().toLocaleString();
+  const applicant = userName.trim() ? `Candidate: ${escapeHtml(userName.trim())} • ` : "";
+  const rowsHtml = results
+    .map(
+      (role, index) => `<tr>
+        <td>#${role.priorityRank ?? index + 1}</td>
+        <td><strong>${escapeHtml(role.company)}</strong><br/>${escapeHtml(role.roleTitle)}</td>
+        <td>${escapeHtml(role.location)}</td>
+        <td><span class="badge">${role.fitScore}/100</span></td>
+        <td>${escapeHtml(role.postedLabel ?? "Recent (30d)")}<br/><small>${escapeHtml(role.sourceBadge ?? "Verified")}</small></td>
+        <td>${escapeHtml(role.matchedSkills.join(", ") || "—")}</td>
+        <td><a href="${escapeHtml(safeHref(role.sourceUrl))}">${escapeHtml(role.sourceUrl)}</a></td>
+      </tr>`
+    )
+    .join("");
+
+  const html = `
+    <h1>RoleScout AI — Verified Shortlist Report</h1>
+    <div class="meta">${applicant}Generated ${escapeHtml(generatedAt)} • ${results.length} Verified Openings</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Priority</th>
+          <th>Company &amp; Role</th>
+          <th>Location</th>
+          <th>Fit Score</th>
+          <th>Posted / Source</th>
+          <th>Matched Skills</th>
+          <th>Verified URL</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+
+  openPrintableReport("RoleScout AI — Verified Shortlist Report", html);
+}
+
+export function exportApplicationsPdfReport(
+  applications: TrackedApplication[],
+  userName: string
+): void {
+  const generatedAt = new Date().toLocaleString();
+  const applicant = userName.trim() ? `Candidate: ${escapeHtml(userName.trim())} • ` : "";
+  const rowsHtml = applications
+    .map(
+      (app) => `<tr>
+        <td><strong>${escapeHtml(app.company)}</strong><br/>${escapeHtml(app.roleTitle)}</td>
+        <td>${escapeHtml(app.location)}</td>
+        <td><span class="badge">${escapeHtml(app.status.toUpperCase())}</span></td>
+        <td>${app.fitScore}/100</td>
+        <td>${escapeHtml(app.followUpDate ?? "—")}</td>
+        <td>${escapeHtml(app.notes || "—")}</td>
+        <td><a href="${escapeHtml(safeHref(app.sourceUrl))}">${escapeHtml(app.sourceUrl)}</a></td>
+      </tr>`
+    )
+    .join("");
+
+  const html = `
+    <h1>RoleScout AI — Application Tracker Summary</h1>
+    <div class="meta">${applicant}Generated ${escapeHtml(generatedAt)} • ${applications.length} Tracked Applications</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Company &amp; Role</th>
+          <th>Location</th>
+          <th>Status</th>
+          <th>Fit Score</th>
+          <th>Follow-Up</th>
+          <th>Notes</th>
+          <th>Posting Link</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+
+  openPrintableReport("RoleScout AI — Application Tracker Summary", html);
+}

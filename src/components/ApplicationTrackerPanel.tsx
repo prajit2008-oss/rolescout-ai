@@ -6,6 +6,7 @@ import {
   Check,
   Download,
   ExternalLink,
+  FileText,
   History,
   Save,
   Search,
@@ -15,6 +16,7 @@ import {
   buildApplicationsTrackerCsv,
   buildFollowUpIcs,
   downloadTextFile,
+  exportApplicationsPdfReport,
 } from "@/lib/export/artifacts";
 import type {
   ApplicationStatus,
@@ -24,6 +26,7 @@ import type {
 
 interface ApplicationTrackerPanelProps {
   applications: TrackedApplication[];
+  userName?: string;
   onUpdateApplication: (
     id: string,
     patch: UpdateApplicationInput
@@ -76,6 +79,7 @@ const STATUS_META: ReadonlyArray<{
 
 export function ApplicationTrackerPanel({
   applications,
+  userName = "",
   onUpdateApplication,
   onDeleteApplication,
   onGoToSearch,
@@ -193,7 +197,18 @@ export function ApplicationTrackerPanel({
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors"
             >
               <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Export Applications CSV</span>
+              <span>Export CSV</span>
+            </button>
+            <button
+              type="button"
+              disabled={filteredApplications.length === 0}
+              onClick={() =>
+                exportApplicationsPdfReport(filteredApplications, userName)
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors"
+            >
+              <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Save PDF</span>
             </button>
             <button
               type="button"

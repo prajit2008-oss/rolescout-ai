@@ -164,21 +164,27 @@ export function ResultsTable({
         </div>
 
         {/* Metrics Summary Strip */}
-        <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
+        <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 sm:px-3 py-2.5 text-xs">
           <div>
-            <p className="text-[11px] text-slate-500">{labels.metricOpenings}</p>
+            <p className="text-[11px] text-slate-500 leading-tight">
+              {labels.metricOpenings}
+            </p>
             <p className="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">
               {results.length}
             </p>
           </div>
-          <div className="border-x border-slate-200 px-3">
-            <p className="text-[11px] text-slate-500">{labels.metricRecent}</p>
+          <div className="border-x border-slate-200 px-2 sm:px-3">
+            <p className="text-[11px] text-slate-500 leading-tight">
+              {labels.metricRecent}
+            </p>
             <p className="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">
               {recentCount}
             </p>
           </div>
           <div className="pl-1">
-            <p className="text-[11px] text-slate-500">{labels.metricTopPriority}</p>
+            <p className="text-[11px] text-slate-500 leading-tight">
+              {labels.metricTopPriority}
+            </p>
             <p className="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">
               {topFit}/100
             </p>

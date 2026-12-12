@@ -10,6 +10,7 @@ import {
   ClipboardCopy,
   Download,
   Edit3,
+  FileText,
   GitBranch,
   Info,
   MailCheck,
@@ -22,6 +23,7 @@ import {
   buildFollowUpIcs,
   buildTrackerCsv,
   downloadTextFile,
+  exportRolesPdfReport,
 } from "@/lib/export/artifacts";
 import type { UiLabels } from "@/lib/i18n/labels";
 import type {
@@ -48,6 +50,7 @@ interface ResultsWorkspaceProps {
   dispatchResult: ConfirmActionResponse | null;
   isCancelled: boolean;
   isConfirming: boolean;
+  isAutoTracked?: boolean;
   confirmError: string | null;
   userName: string;
   labels: UiLabels;
@@ -98,6 +101,7 @@ export function ResultsWorkspace({
   dispatchResult,
   isCancelled,
   isConfirming,
+  isAutoTracked = false,
   confirmError,
   userName,
   labels,
@@ -350,6 +354,10 @@ export function ResultsWorkspace({
       );
     };
 
+    const handleExportPdf = () => {
+      exportRolesPdfReport(agentResponse.results, userName);
+    };
+
     const handleExportIcs = () => {
       const icsContent = buildFollowUpIcs(agentResponse.results, userName);
       downloadTextFile(
@@ -405,6 +413,15 @@ export function ResultsWorkspace({
         >
           <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{labels.resultsTable.exportCsvButton}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleExportPdf}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        >
+          <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{labels.resultsTable.exportPdfButton}</span>
         </button>
 
         <button
@@ -492,6 +509,11 @@ export function ResultsWorkspace({
 
         {activeTab === "roles" ? (
           <ResultsTable
+            key={
+              agentResponse.pendingAction?.actionId ??
+              agentResponse.results[0]?.id ??
+              "roles"
+            }
             results={agentResponse.results}
             criticSummary={agentResponse.criticSummary}
             labels={labels.resultsTable}
@@ -518,6 +540,7 @@ export function ResultsWorkspace({
               key={agentResponse.pendingAction.actionId}
               pendingAction={agentResponse.pendingAction}
               isSubmitting={isConfirming}
+              isAutoTracked={isAutoTracked}
               errorMessage={confirmError}
               dispatchResult={dispatchResult}
               labels={labels.confirmationPanel}

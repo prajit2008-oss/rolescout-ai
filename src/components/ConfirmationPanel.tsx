@@ -24,6 +24,7 @@ import type {
 interface ConfirmationPanelProps {
   pendingAction: PendingAction;
   isSubmitting: boolean;
+  isAutoTracked?: boolean;
   errorMessage: string | null;
   dispatchResult: ConfirmActionResponse | null;
   labels: UiLabels["confirmationPanel"];
@@ -54,6 +55,7 @@ function countWords(text: string): number {
 export function ConfirmationPanel({
   pendingAction,
   isSubmitting,
+  isAutoTracked = false,
   errorMessage,
   dispatchResult,
   labels,
@@ -219,32 +221,30 @@ export function ConfirmationPanel({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {onMarkAppliedFromReceipt ? (
-              markedApplied ? (
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800">
-                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{labels.markedAppliedBadge}</span>
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  disabled={markingApplied}
-                  onClick={() => {
-                    setMarkingApplied(true);
-                    void onMarkAppliedFromReceipt(dispatchResult.previews)
-                      .then(() => setMarkedApplied(true))
-                      .finally(() => setMarkingApplied(false));
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1530] px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60 transition-colors"
-                >
-                  {markingApplied ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
-                  ) : (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>{labels.markAppliedButton}</span>
-                </button>
-              )
+            {markedApplied || isAutoTracked ? (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800">
+                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{labels.markedAppliedBadge}</span>
+              </span>
+            ) : onMarkAppliedFromReceipt ? (
+              <button
+                type="button"
+                disabled={markingApplied}
+                onClick={() => {
+                  setMarkingApplied(true);
+                  void onMarkAppliedFromReceipt(dispatchResult.previews)
+                    .then(() => setMarkedApplied(true))
+                    .finally(() => setMarkingApplied(false));
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1530] px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60 transition-colors"
+              >
+                {markingApplied ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{labels.markAppliedButton}</span>
+              </button>
             ) : null}
 
             {onOpenTracker ? (

@@ -76,7 +76,7 @@ export function Header({
             <span className="hidden lg:inline whitespace-nowrap">
               {labels.sandboxBadge}
             </span>
-            <span className="lg:hidden whitespace-nowrap">
+            <span className="hidden sm:inline lg:hidden whitespace-nowrap">
               {labels.sandboxCompact}
             </span>
           </div>

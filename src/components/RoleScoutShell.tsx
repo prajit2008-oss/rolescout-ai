@@ -152,6 +152,7 @@ export function RoleScoutShell() {
     useState<ConfirmActionResponse | null>(null);
   const [isCancelled, setIsCancelled] = useState<boolean>(false);
   const [isConfirming, setIsConfirming] = useState<boolean>(false);
+  const [isAutoTracked, setIsAutoTracked] = useState<boolean>(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
@@ -302,6 +303,7 @@ export function RoleScoutShell() {
       setRunError(null);
       setConfirmError(null);
       setDispatchResult(null);
+      setIsAutoTracked(false);
       setIsCancelled(false);
       setActiveRunId(null);
 
@@ -420,6 +422,70 @@ export function RoleScoutShell() {
     handleLanguageChange(presetLanguage ?? "en");
   };
 
+  const handleMarkAppliedFromReceipt = useCallback(
+    async (previews: ConfirmActionResponse["previews"]) => {
+      if (!agentResponse?.results) {
+        return;
+      }
+      const followUp = new Date();
+      followUp.setDate(followUp.getDate() + 4);
+      const followUpIsoDate = followUp.toISOString().slice(0, 10);
+
+      for (let idx = 0; idx < previews.length; idx += 1) {
+        const preview = previews[idx];
+        if (!preview) {
+          continue;
+        }
+        const previewCompanyLower = preview.company.trim().toLowerCase();
+        const matchingRole =
+          agentResponse.results.find(
+            (r) => r.company.trim().toLowerCase() === previewCompanyLower
+          ) ?? agentResponse.results[idx];
+
+        if (!matchingRole) {
+          continue;
+        }
+
+        const res = await fetch("/api/applications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            roleId: matchingRole.id,
+            company: matchingRole.company,
+            roleTitle: matchingRole.roleTitle,
+            location: matchingRole.location,
+            workArrangement: matchingRole.workArrangement ?? "unspecified",
+            sourceUrl: matchingRole.sourceUrl,
+            sourceBadge: matchingRole.sourceBadge,
+            postedLabel: matchingRole.postedLabel,
+            fitScore: matchingRole.fitScore,
+            githubOrg: matchingRole.githubOrg,
+            githubVerified: matchingRole.githubVerified,
+            matchedSkills: matchingRole.matchedSkills,
+            missingSkills: matchingRole.missingSkills,
+            status: "applied",
+            notes: `Outreach approved & sent to Sandbox (${preview.subject ?? "Applied"})`,
+            followUpDate: followUpIsoDate,
+          }),
+        });
+        if (res.ok) {
+          const json = (await res.json()) as unknown;
+          const parsed = SingleApplicationResponseSchema.safeParse(json);
+          if (parsed.success) {
+            setApplications((prev) => {
+              const filtered = prev.filter(
+                (item) => item.id !== parsed.data.application.id
+              );
+              return [parsed.data.application, ...filtered];
+            });
+          }
+        }
+      }
+      setIsAutoTracked(true);
+    },
+    [agentResponse]
+  );
+
   const handleConfirmOutreach = async (editedDrafts: OutreachDraft[]) => {
     if (!agentResponse?.pendingAction) {
       return;
@@ -462,6 +528,7 @@ export function RoleScoutShell() {
       }
 
       setDispatchResult(parsedReceipt.data);
+      await handleMarkAppliedFromReceipt(parsedReceipt.data.previews);
       if (activeRunId) {
         markPastRunDispatched(getSessionMemorySnapshot(), activeRunId);
       }
@@ -538,61 +605,6 @@ export function RoleScoutShell() {
     });
     if (res.ok) {
       setApplications((prev) => prev.filter((item) => item.id !== id));
-    }
-  };
-
-  const handleMarkAppliedFromReceipt = async (
-    previews: ConfirmActionResponse["previews"]
-  ) => {
-    if (!agentResponse?.results) {
-      return;
-    }
-    const followUp = new Date();
-    followUp.setDate(followUp.getDate() + 4);
-    const followUpIsoDate = followUp.toISOString().slice(0, 10);
-
-    for (const preview of previews) {
-      const matchingRole = agentResponse.results.find(
-        (r) => r.company.toLowerCase() === preview.company.toLowerCase()
-      );
-      if (!matchingRole) {
-        continue;
-      }
-
-      const res = await fetch("/api/applications", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          roleId: matchingRole.id,
-          company: matchingRole.company,
-          roleTitle: matchingRole.roleTitle,
-          location: matchingRole.location,
-          workArrangement: matchingRole.workArrangement ?? "unspecified",
-          sourceUrl: matchingRole.sourceUrl,
-          sourceBadge: matchingRole.sourceBadge,
-          postedLabel: matchingRole.postedLabel,
-          fitScore: matchingRole.fitScore,
-          githubOrg: matchingRole.githubOrg,
-          githubVerified: matchingRole.githubVerified,
-          matchedSkills: matchingRole.matchedSkills,
-          missingSkills: matchingRole.missingSkills,
-          status: "applied",
-          notes: `Outreach drafted & previewed in Sandbox (${preview.subject ?? "Applied"})`,
-          followUpDate: followUpIsoDate,
-        }),
-      });
-      if (res.ok) {
-        const json = (await res.json()) as unknown;
-        const parsed = SingleApplicationResponseSchema.safeParse(json);
-        if (parsed.success) {
-          setApplications((prev) => {
-            const filtered = prev.filter(
-              (item) => item.id !== parsed.data.application.id
-            );
-            return [parsed.data.application, ...filtered];
-          });
-        }
-      }
     }
   };
 
@@ -785,6 +797,7 @@ export function RoleScoutShell() {
         ) : mainTab === "tracker" ? (
           <ApplicationTrackerPanel
             applications={applications}
+            userName={memory.profile.name}
             onUpdateApplication={handleUpdateApplication}
             onDeleteApplication={handleDeleteApplication}
             onGoToSearch={() => setMainTab("discover")}
@@ -834,6 +847,7 @@ export function RoleScoutShell() {
                 dispatchResult={dispatchResult}
                 isCancelled={isCancelled}
                 isConfirming={isConfirming}
+                isAutoTracked={isAutoTracked}
                 confirmError={confirmError}
                 userName={memory.profile.name}
                 labels={labels}
