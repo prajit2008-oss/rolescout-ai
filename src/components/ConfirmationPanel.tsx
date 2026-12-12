@@ -274,16 +274,16 @@ export function ConfirmationPanel({
                 key={`${preview.company}-${preview.recipientEmail}-${index}`}
                 className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-col gap-3">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-sm font-semibold text-slate-900">
                         {preview.company}
                       </p>
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700 whitespace-nowrap shrink-0">
                         <span
                           aria-hidden="true"
-                          className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                          className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"
                         />
                         <span>{labels.deliveredSandboxLabel}</span>
                       </span>
@@ -293,7 +293,7 @@ export function ConfirmationPanel({
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     {hasEmailBody ? (
                       <button
                         type="button"
@@ -416,7 +416,7 @@ export function ConfirmationPanel({
                           <span className="font-medium text-slate-500">
                             {labels.messageIdLabel}:
                           </span>
-                          <span className="font-mono text-slate-600">
+                          <span className="font-mono text-slate-600 break-all">
                             {preview.messageId}
                           </span>
                         </div>
