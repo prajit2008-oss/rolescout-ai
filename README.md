@@ -39,9 +39,10 @@ Students and fresh graduates lose hours weekly across fragmented job portals, sp
 ## Technology Stack
 
 - **Frontend:** Next.js 16.5.1 (App Router), React 19, TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), Tailwind CSS v4, Lucide Icons
-- **Backend & Persistence:** Next.js Node.js API Routes, PostgreSQL (`pg` + SQL schema migration [`db/migrations/001_init.sql`](db/migrations/001_init.sql)) with automatic zero-config atomic server store fallback (`.data/rolescout-db.json` locally / `/tmp` on ephemeral runtimes)
+- **Authentication & Security:** Supabase Auth (`@supabase/supabase-js`, `@supabase/ssr`) with Email/Password accounts + **One-Click Guest / Judge Anonymous Sign-In** (`signInAnonymously`), identity-linking upgrade (`updateUser`), and strict `auth.uid()` Row Level Security ([`db/migrations/002_supabase_auth_rls.sql`](db/migrations/002_supabase_auth_rls.sql))
+- **Backend & Persistence:** Next.js Node.js API Routes, Supabase PostgreSQL with RLS (plus optional direct PostgreSQL [`db/migrations/001_init.sql`](db/migrations/001_init.sql) / local atomic session fallback when Supabase env vars are absent)
 - **AI & External Tools:** `@google/genai` (Gemini failover chain), Groq Chat Completions API (`openai/gpt-oss-20b` → `openai/gpt-oss-120b` → `qwen/qwen3.8-27b`), Tavily Search API, GitHub REST API, Nodemailer (Ethereal Test SMTP)
-- **Validation & QA:** Zod v4, Vitest v4 (`tests/`), `tsx` 10-case live evaluation suite (`eval/runEval.ts`)
+- **Validation & QA:** Zod v4, Vitest v4 (`tests/` — 32 automated tests across 7 files), `tsx` 10-case live evaluation suite (`eval/runEval.ts`)
 
 ---
 
@@ -78,12 +79,20 @@ GROQ_API_KEY=your_groq_api_key
 TAVILY_API_KEY=your_tavily_api_key
 GITHUB_TOKEN=optional_github_pat_for_higher_rate_limit
 CONFIRMATION_SECRET=replace_with_a_32_character_random_secret
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=optional_server_only_service_role_key
 DATABASE_URL=optional_postgresql_connection_string
 ```
 
-### 3. Database Setup (Optional PostgreSQL)
-- **Zero-Config Default:** Without `DATABASE_URL`, RoleScout AI automatically persists workspace sessions, profiles, applications, confirmation nonces, and audit logs to an atomic server store (`.data/rolescout-db.json` locally). `/api/health` honestly reports `"storageMode": "local-file"`.
-- **PostgreSQL (Supabase / Neon / Vercel Postgres):** Set `DATABASE_URL` in `.env.local` or Vercel Environment Variables. Tables bootstrap automatically on first connection, or you can apply [`db/migrations/001_init.sql`](db/migrations/001_init.sql) manually (`psql "$DATABASE_URL" -f db/migrations/001_init.sql`). `/api/health` will report `"storageMode": "postgres"`.
+### 3. Supabase Authentication, Anonymous Guest Access & RLS Setup
+1. **Apply Database Migration:** Run [`db/migrations/002_supabase_auth_rls.sql`](db/migrations/002_supabase_auth_rls.sql) in your Supabase SQL Editor. This enables & forces Row Level Security (`auth.uid() = user_id`) on `user_profiles`, `search_runs`, `discovered_opportunities`, `applications`, `confirmation_consumptions`, and `audit_logs`, and revokes unauthenticated `anon` privileges.
+2. **Enable Anonymous Sign-Ins:** In Supabase Dashboard → **Authentication → Providers → Anonymous Sign-Ins**, enable **Allow anonymous sign-ins** so the one-click **"Continue as Guest / Judge"** button works immediately with zero credentials.
+3. **Auth Redirect URLs:** Add `http://localhost:3000/auth/callback` and `https://<your-vercel-domain>/auth/callback` to **Authentication → URL Configuration**.
+4. **Access Paths:**
+   - **Guests & Judges:** Click **"Continue as Guest / Judge"** (`supabase.auth.signInAnonymously()`). Gets an isolated anonymous `auth.uid()` session, preserves data on browser refresh, and can upgrade to a permanent account via **"Create Your Free Account"** (`supabase.auth.updateUser`). See [`GUEST_ACCESS_GUIDE.md`](GUEST_ACCESS_GUIDE.md).
+   - **Normal Users:** Use **Sign In**, **Create Account**, or **Forgot Password** for permanent cross-device persistence.
+   - *(Local/CI Test Fallback: When `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are unset, server routes fall back cleanly to HMAC-signed workspace cookies + local/Postgres store while UI auth displays an explicit Supabase configuration notice.)*
 
 ---
 
@@ -97,7 +106,7 @@ npm run dev                  # Open http://localhost:3000
 npx tsc --noEmit             # Strict TypeScript check
 npm run lint                 # ESLint
 
-# Automated test suite (23 unit, security & API route tests)
+# Automated test suite (32 unit, auth, RLS, security & API route tests)
 npm test
 
 # Live 10-case end-to-end AI + security evaluation
@@ -131,29 +140,31 @@ npm start
 
 | Endpoint | Method | Purpose | Protection / Validation |
 | --- | --- | --- | --- |
-| `/api/health` | `GET` | Boolean provider flags & `storageMode` | Zero key values/lengths exposed |
-| `/api/workspace` | `GET` | Loads session profile, applications, runs & audit log | Signed `rolescout_sid` cookie |
-| `/api/profile` | `PUT` | Persists full user profile & preferences | `32 KB` body bound, rate-limited, Zod schema |
-| `/api/applications` | `GET`, `POST` | Lists or upserts tracked opportunities | Session ownership enforced |
-| `/api/applications/[id]` | `PATCH`, `DELETE` | Updates status/notes/date or removes entry | Checks `sessionId` ownership (`404` on mismatch) |
-| `/api/assistant` | `POST` | Grounded Career Coach Q&A & skill roadmap | Rate-limited, untrusted-context isolation |
-| `/api/agent/run` | `POST` | Executes 5-step discovery, verification & draft staging | Never executes SMTP; signs one-time `PendingAction` |
-| `/api/agent/confirm` | `POST` | Verifies signature, expiry, session, and atomic nonce, then dispatches to Sandbox | Blocks replays (`HTTP 409`), recipient injection (`403`), logs to `audit_logs` |
+| `/api/health` | `GET` | Boolean provider flags, `supabaseConfigured`, & `storageMode` | Zero key values/lengths exposed |
+| `/api/auth/sync-profile` | `POST` | Syncs verified `user.is_anonymous` & display name post-login/upgrade | Server `supabase.auth.getUser()`; ignores client `userId` |
+| `/auth/callback` | `GET` | PKCE code exchange for email confirmation & password reset | Validates safe internal `next` path |
+| `/api/workspace` | `GET` | Loads user profile, applications, runs & audit log | Verified Supabase JWT + RLS (`HTTP 401` when missing) |
+| `/api/profile` | `PUT` | Persists full user profile & preferences | `32 KB` body bound, rate-limited, Zod + RLS |
+| `/api/applications` | `GET`, `POST` | Lists or upserts tracked opportunities | Authenticated `auth.uid()` ownership enforced |
+| `/api/applications/[id]` | `PATCH`, `DELETE` | Updates status/notes/date or removes entry | Checks `user_id` ownership (`404` on mismatch) |
+| `/api/assistant` | `POST` | Grounded Career Coach Q&A & skill roadmap | Tighter anonymous limit (`10/min`), untrusted-context isolation |
+| `/api/agent/run` | `POST` | Executes 5-step discovery, verification & draft staging | Tighter anonymous limit (`8/min`); signs one-time `PendingAction` |
+| `/api/agent/confirm` | `POST` | Verifies signature, expiry, `userId`, and atomic nonce, then dispatches to Sandbox | Blocks replays (`HTTP 409`), recipient injection (`403`), logs to `audit_logs` |
 
 ---
 
 ## Deployment Instructions (Vercel)
 
 1. Push the repository to GitHub (`main` branch) and import into Vercel (configured via [`vercel.json`](vercel.json) with Node.js `maxDuration: 60` and security headers).
-2. Add server-only Environment Variables in **Vercel → Project Settings → Environment Variables**: `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GROQ_API_KEY`, `TAVILY_API_KEY`, `CONFIRMATION_SECRET` (32+ chars), and optionally `DATABASE_URL` and `GITHUB_TOKEN`. Never prefix secrets with `NEXT_PUBLIC_`.
-3. **Important Public Access Check:** During audit of `https://rolescout-7h3pdwc2b-prajit7.vercel.app/`, Vercel returned `HTTP 302` to `vercel.com/sso-api` because **Vercel Deployment Protection** was enabled on preview URLs. Ensure **Vercel Authentication** is disabled for your canonical production URL so external judges can access the app directly.
+2. Add Environment Variables in **Vercel → Project Settings → Environment Variables**: `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GROQ_API_KEY`, `TAVILY_API_KEY`, `CONFIRMATION_SECRET` (32+ chars), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and optionally `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, and `GITHUB_TOKEN`. Never prefix private secrets with `NEXT_PUBLIC_`.
+3. **Important Public Access Check:** During audit of `https://rolescout-7h3pdwc2b-prajit7.vercel.app/`, Vercel returned `HTTP 302` to `vercel.com/sso-api` because **Vercel Deployment Protection** was enabled on preview URLs. Ensure **Vercel Authentication** is disabled for your canonical production URL so external judges can access the app directly and click **"Continue as Guest / Judge"**.
 
 ---
 
 ## Responsible AI Guardrails & Known Limitations
 
 - **Guardrails:** Mandatory one-time human confirmation lock (`HMAC-SHA256` + atomic consumption), strict sandbox `.example.com` / `.test` SMTP enforcement, `<untrusted_web_hit>` snippet fencing against prompt injection, zero fabricated fallback URLs, and honest Career Assistant non-guarantee disclaimers.
-- **Additional Hackathon Docs:** [`AUDIT_REPORT.md`](AUDIT_REPORT.md), [`OPEN_INNOVATION_SUBMISSION.md`](OPEN_INNOVATION_SUBMISSION.md), [`JUDGE_TEST_REPORT.md`](JUDGE_TEST_REPORT.md), [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
+- **Additional Docs:** [`GUEST_ACCESS_GUIDE.md`](GUEST_ACCESS_GUIDE.md), [`AUTHENTICATION_TEST_REPORT.md`](AUTHENTICATION_TEST_REPORT.md), [`DATABASE_SECURITY_REPORT.md`](DATABASE_SECURITY_REPORT.md), [`AUDIT_REPORT.md`](AUDIT_REPORT.md), [`OPEN_INNOVATION_SUBMISSION.md`](OPEN_INNOVATION_SUBMISSION.md), [`JUDGE_TEST_REPORT.md`](JUDGE_TEST_REPORT.md), [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
 - **Known Limitations:** Live job search coverage and freshness depend on public web indexing via Tavily; without `DATABASE_URL`, serverless deployments store workspace state per container (`/tmp`) plus browser `localStorage` fallback until a PostgreSQL URL is connected; Ethereal sandbox SMTP may fall back to in-app receipts when outbound SMTP port 587 is restricted.
 
 ---

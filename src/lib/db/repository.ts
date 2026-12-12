@@ -2,9 +2,20 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { Pool } from "pg";
 import { isConfiguredSecret } from "@/lib/config/models";
-import { NotFoundError } from "@/lib/errors";
+import {
+  appendSupabaseAuditLog,
+  deleteSupabaseApplication,
+  getSupabaseWorkspaceSnapshot,
+  recordSupabaseSearchRun,
+  saveSupabaseProfile,
+  tryConsumeSupabaseNonce,
+  updateSupabaseApplication,
+  upsertSupabaseApplication,
+} from "@/lib/db/supabaseRepository";
+import { NotFoundError, UnauthorizedError } from "@/lib/errors";
 import {
   TrackedApplicationSchema,
   UserProfileSchema,
@@ -16,8 +27,14 @@ import {
   type UpdateApplicationInput,
   type UserProfile,
 } from "@/lib/schemas/agent";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
-export type StorageDriverMode = "postgres" | "local-file";
+export type StorageDriverMode = "supabase" | "postgres" | "local-file";
+
+export interface RepositoryDbContext {
+  supabase?: SupabaseClient | null;
+  isAnonymous?: boolean;
+}
 
 export interface StoredSearchRun {
   id: string;
@@ -166,6 +183,9 @@ let inMemoryFallbackStore: LocalStoreFile = {
 };
 
 export function getStorageDriverMode(): StorageDriverMode {
+  if (isSupabaseConfigured()) {
+    return "supabase";
+  }
   const dbUrl = process.env.DATABASE_URL;
   return isConfiguredSecret(dbUrl) ? "postgres" : "local-file";
 }
@@ -357,9 +377,21 @@ function mapPgAppRow(row: PgApplicationRow): TrackedApplication {
 }
 
 export async function getWorkspaceSnapshot(
-  sessionId: string
+  sessionId: string,
+  dbCtx?: RepositoryDbContext
 ): Promise<WorkspaceSnapshot> {
-  if (getStorageDriverMode() === "postgres") {
+  if (dbCtx?.supabase) {
+    return getSupabaseWorkspaceSnapshot(
+      dbCtx.supabase,
+      sessionId,
+      DEFAULT_SERVER_PROFILE
+    );
+  }
+  const mode = getStorageDriverMode();
+  if (mode === "supabase") {
+    throw new UnauthorizedError("Authenticated Supabase session required.");
+  }
+  if (mode === "postgres") {
     const pool = await ensurePgSchema();
     await ensurePgSession(pool, sessionId);
 
@@ -486,11 +518,24 @@ export async function getWorkspaceSnapshot(
 
 export async function saveWorkspaceProfile(
   sessionId: string,
-  rawProfile: UserProfile
+  rawProfile: UserProfile,
+  dbCtx?: RepositoryDbContext
 ): Promise<UserProfile> {
+  if (dbCtx?.supabase) {
+    return saveSupabaseProfile(
+      dbCtx.supabase,
+      sessionId,
+      Boolean(dbCtx.isAnonymous ?? true),
+      rawProfile
+    );
+  }
+  const mode = getStorageDriverMode();
+  if (mode === "supabase") {
+    throw new UnauthorizedError("Authenticated Supabase session required.");
+  }
   const profile = UserProfileSchema.parse(rawProfile);
 
-  if (getStorageDriverMode() === "postgres") {
+  if (mode === "postgres") {
     const pool = await ensurePgSchema();
     await ensurePgSession(pool, sessionId);
     await pool.query(
@@ -541,9 +586,24 @@ export async function saveWorkspaceProfile(
 export async function recordSearchRunAndOpportunities(
   sessionId: string,
   run: StoredSearchRun,
-  roles: RoleResult[]
+  roles: RoleResult[],
+  dbCtx?: RepositoryDbContext
 ): Promise<void> {
-  if (getStorageDriverMode() === "postgres") {
+  if (dbCtx?.supabase) {
+    await recordSupabaseSearchRun(
+      dbCtx.supabase,
+      sessionId,
+      run,
+      roles,
+      normalizeUrlForKey
+    );
+    return;
+  }
+  const mode = getStorageDriverMode();
+  if (mode === "supabase") {
+    throw new UnauthorizedError("Authenticated Supabase session required.");
+  }
+  if (mode === "postgres") {
     const pool = await ensurePgSchema();
     await ensurePgSession(pool, sessionId);
     await pool.query(
@@ -604,12 +664,20 @@ export async function recordSearchRunAndOpportunities(
 
 export async function upsertTrackedApplication(
   sessionId: string,
-  input: CreateApplicationInput
+  input: CreateApplicationInput,
+  dbCtx?: RepositoryDbContext
 ): Promise<TrackedApplication> {
+  if (dbCtx?.supabase) {
+    return upsertSupabaseApplication(dbCtx.supabase, sessionId, input);
+  }
+  const mode = getStorageDriverMode();
+  if (mode === "supabase") {
+    throw new UnauthorizedError("Authenticated Supabase session required.");
+  }
   const nowIso = new Date().toISOString();
   const normalizedKey = normalizeUrlForKey(input.sourceUrl);
 
-  if (getStorageDriverMode() === "postgres") {
+  if (mode === "postgres") {
     const pool = await ensurePgSchema();
     await ensurePgSession(pool, sessionId);
 
@@ -772,11 +840,24 @@ export async function upsertTrackedApplication(
 export async function updateTrackedApplication(
   sessionId: string,
   applicationId: string,
-  patch: UpdateApplicationInput
+  patch: UpdateApplicationInput,
+  dbCtx?: RepositoryDbContext
 ): Promise<TrackedApplication> {
+  if (dbCtx?.supabase) {
+    return updateSupabaseApplication(
+      dbCtx.supabase,
+      sessionId,
+      applicationId,
+      patch
+    );
+  }
+  const mode = getStorageDriverMode();
+  if (mode === "supabase") {
+    throw new UnauthorizedError("Authenticated Supabase session required.");
+  }
   const nowIso = new Date().toISOString();
 
-  if (getStorageDriverMode() === "postgres") {
+  if (mode === "postgres") {
     const pool = await ensurePgSchema();
     const existingRes = await pool.query<PgApplicationRow>(
       `SELECT * FROM applications WHERE id = $1 AND session_id = $2`,
@@ -861,9 +942,18 @@ export async function updateTrackedApplication(
 
 export async function deleteTrackedApplication(
   sessionId: string,
-  applicationId: string
+  applicationId: string,
+  dbCtx?: RepositoryDbContext
 ): Promise<void> {
-  if (getStorageDriverMode() === "postgres") {
+  if (dbCtx?.supabase) {
+    await deleteSupabaseApplication(dbCtx.supabase, sessionId, applicationId);
+    return;
+  }
+  const mode = getStorageDriverMode();
+  if (mode === "supabase") {
+    throw new UnauthorizedError("Authenticated Supabase session required.");
+  }
+  if (mode === "postgres") {
     const pool = await ensurePgSchema();
     const res = await pool.query(
       `DELETE FROM applications WHERE id = $1 AND session_id = $2`,
@@ -894,9 +984,22 @@ export async function deleteTrackedApplication(
 export async function tryConsumeConfirmationNonce(
   actionId: string,
   sessionId: string,
-  expiresAt: string
+  expiresAt: string,
+  dbCtx?: RepositoryDbContext
 ): Promise<boolean> {
-  if (getStorageDriverMode() === "postgres") {
+  if (dbCtx?.supabase) {
+    return tryConsumeSupabaseNonce(
+      dbCtx.supabase,
+      actionId,
+      sessionId,
+      expiresAt
+    );
+  }
+  const mode = getStorageDriverMode();
+  if (mode === "supabase") {
+    throw new UnauthorizedError("Authenticated Supabase session required.");
+  }
+  if (mode === "postgres") {
     const pool = await ensurePgSchema();
     await pool.query(
       `DELETE FROM confirmation_consumptions WHERE expires_at < NOW()`
@@ -931,15 +1034,24 @@ export async function tryConsumeConfirmationNonce(
 
 export async function appendAuditTrail(
   sessionId: string,
-  entry: Omit<AuditTrailEntry, "id" | "createdAt">
+  entry: Omit<AuditTrailEntry, "id" | "createdAt">,
+  dbCtx?: RepositoryDbContext
 ): Promise<void> {
+  if (dbCtx?.supabase) {
+    await appendSupabaseAuditLog(dbCtx.supabase, sessionId, entry);
+    return;
+  }
+  const mode = getStorageDriverMode();
+  if (mode === "supabase") {
+    throw new UnauthorizedError("Authenticated Supabase session required.");
+  }
   const fullEntry: AuditTrailEntry = {
     ...entry,
     id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
   };
 
-  if (getStorageDriverMode() === "postgres") {
+  if (mode === "postgres") {
     const pool = await ensurePgSchema();
     await ensurePgSession(pool, sessionId);
     await pool.query(

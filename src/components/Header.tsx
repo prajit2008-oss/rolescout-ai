@@ -1,6 +1,15 @@
 "use client";
 
-import { BookOpen, Compass, ShieldCheck, User } from "lucide-react";
+import {
+  BookOpen,
+  Compass,
+  LogOut,
+  ShieldCheck,
+  Sparkles,
+  User,
+  UserPlus,
+} from "lucide-react";
+import type { AuthSessionSummary } from "@/components/AuthGate";
 import type { UiLabels } from "@/lib/i18n/labels";
 import type { LanguageCode } from "@/lib/schemas/agent";
 
@@ -9,9 +18,12 @@ interface HeaderProps {
   onLanguageChange: (language: LanguageCode) => void;
   skillCount: number;
   healthStatus?: "ok" | "degraded" | null;
+  authSession: AuthSessionSummary;
   labels: UiLabels["header"];
   onOpenGuide: () => void;
   onOpenProfile: () => void;
+  onOpenUpgradeAccount: () => void;
+  onSignOut: () => void;
 }
 
 const LANGUAGE_OPTIONS: ReadonlyArray<{ code: LanguageCode; label: string }> = [
@@ -25,9 +37,12 @@ export function Header({
   onLanguageChange,
   skillCount,
   healthStatus = null,
+  authSession,
   labels,
   onOpenGuide,
   onOpenProfile,
+  onOpenUpgradeAccount,
+  onSignOut,
 }: HeaderProps) {
   const healthTitle =
     healthStatus === "ok"
@@ -35,6 +50,11 @@ export function Header({
       : healthStatus === "degraded"
         ? labels.healthDegraded
         : labels.sandboxBadge;
+  const userIdentityLabel = authSession.isAnonymous
+    ? "Guest / Demo Session"
+    : authSession.displayName.trim() ||
+      authSession.email ||
+      "Registered Account";
 
   return (
     <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
@@ -130,6 +150,60 @@ export function Header({
               {skillCount}
             </span>
           </button>
+
+          {authSession.isAnonymous ? (
+            <>
+              <span
+                className="hidden md:inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 whitespace-nowrap shrink-0"
+                title="Isolated Supabase Anonymous Session"
+              >
+                <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>Guest / Demo Session</span>
+              </span>
+              <button
+                type="button"
+                onClick={onOpenUpgradeAccount}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-white transition-colors shrink-0 whitespace-nowrap"
+              >
+                <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">
+                  Create Your Free Account
+                </span>
+                <span className="sm:hidden">Save Account</span>
+              </button>
+              <button
+                type="button"
+                onClick={onSignOut}
+                title="Exit Guest Mode"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 sm:px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-rose-700 transition-colors shrink-0"
+              >
+                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline whitespace-nowrap">
+                  Exit Guest Mode
+                </span>
+              </button>
+            </>
+          ) : (
+            <>
+              <span
+                className="hidden md:inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-medium text-emerald-800 max-w-[165px] truncate shrink-0"
+                title={userIdentityLabel}
+              >
+                <span className="truncate">{userIdentityLabel}</span>
+              </span>
+              <button
+                type="button"
+                onClick={onSignOut}
+                title="Sign Out"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 sm:px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-rose-700 transition-colors shrink-0"
+              >
+                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline whitespace-nowrap">
+                  Sign Out
+                </span>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </header>

@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import type { AuthSessionSummary } from "@/components/AuthGate";
 import type {
   AuditTrailEntry,
   TrackedApplication,
@@ -20,6 +21,7 @@ import type { StoredSearchRun, StorageDriverMode } from "@/lib/db/repository";
 
 interface DashboardPanelProps {
   profile: UserProfile;
+  authSession: AuthSessionSummary;
   applications: TrackedApplication[];
   searchRuns: StoredSearchRun[];
   auditLogs: AuditTrailEntry[];
@@ -29,11 +31,13 @@ interface DashboardPanelProps {
   onOpenTracker: () => void;
   onOpenAssistant: () => void;
   onOpenProfile: () => void;
+  onOpenUpgradeAccount: () => void;
   onQuickPrompt: (prompt: string) => void;
 }
 
 export function DashboardPanel({
   profile,
+  authSession,
   applications,
   searchRuns,
   auditLogs,
@@ -43,6 +47,7 @@ export function DashboardPanel({
   onOpenTracker,
   onOpenAssistant,
   onOpenProfile,
+  onOpenUpgradeAccount,
   onQuickPrompt,
 }: DashboardPanelProps) {
   const savedOrInterested = applications.filter(
@@ -98,16 +103,31 @@ export function DashboardPanel({
               <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
                 <Database className="h-3 w-3 text-teal-600 shrink-0" aria-hidden="true" />
                 <span>
-                  {storageMode === "postgres"
-                    ? "PostgreSQL Workspace Connected"
-                    : "Workspace Session Persistence Active"}
+                  {storageMode === "supabase"
+                    ? authSession.isAnonymous
+                      ? "Supabase RLS • Guest Demo Session"
+                      : "Supabase RLS • Permanent Account"
+                    : storageMode === "postgres"
+                      ? "PostgreSQL Workspace Connected"
+                      : "Workspace Session Persistence Active"}
                 </span>
               </span>
+              {authSession.isAnonymous && (
+                <button
+                  type="button"
+                  onClick={onOpenUpgradeAccount}
+                  className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                >
+                  Create Your Free Account
+                </button>
+              )}
             </div>
             <h2 className="text-xl sm:text-2xl font-semibold text-[#172033] tracking-tight">
-              {profile.name.trim()
-                ? `Welcome back, ${profile.name.trim()}`
-                : "Career Workspace Overview"}
+              {authSession.isAnonymous
+                ? "Welcome, Guest / Judge Explorer"
+                : profile.name.trim()
+                  ? `Welcome back, ${profile.name.trim()}`
+                  : "Career Workspace Overview"}
             </h2>
             <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
               {profile.role}

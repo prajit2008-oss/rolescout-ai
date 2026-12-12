@@ -34,6 +34,8 @@ interface ProfileMemoryDrawerProps {
   onSaveProfile: (profile: UserProfile) => void;
   onRerun: (run: PastRunSummary) => void;
   onClearHistory: () => void;
+  isGuestSession?: boolean;
+  onOpenUpgradeAccount?: () => void;
   onClose: () => void;
 }
 
@@ -87,6 +89,8 @@ export function ProfileMemoryDrawer({
   onSaveProfile,
   onRerun,
   onClearHistory,
+  isGuestSession = false,
+  onOpenUpgradeAccount,
   onClose,
 }: ProfileMemoryDrawerProps) {
   const [draftProfile, setDraftProfile] = useState<UserProfile>(() => ({
@@ -291,6 +295,29 @@ export function ProfileMemoryDrawer({
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
+          {isGuestSession ? (
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 space-y-2 text-xs text-indigo-950">
+              <p className="font-semibold">Guest / Demo Session</p>
+              <p className="text-indigo-900/90 leading-relaxed">
+                Your profile, searches, and tracker data are saved to this
+                browser&apos;s isolated anonymous session. Clearing browser data
+                may remove access.
+              </p>
+              {onOpenUpgradeAccount ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenUpgradeAccount();
+                  }}
+                  className="inline-flex items-center rounded-lg bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors"
+                >
+                  Create Your Free Account
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
           {/* 1. Personal Details */}
           <div className="space-y-3">
             <div>

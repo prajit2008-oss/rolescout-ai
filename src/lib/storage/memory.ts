@@ -6,8 +6,28 @@ import {
   type UserProfile,
 } from "@/lib/schemas/agent";
 
-const MEMORY_STORAGE_KEY = "rolescout_memory_v1";
+const MEMORY_STORAGE_KEY_PREFIX = "rolescout_memory_v1";
 const MAX_PAST_RUNS = 10;
+let activeMemoryNamespace: string | null = null;
+
+function getMemoryStorageKey(): string {
+  return activeMemoryNamespace
+    ? `${MEMORY_STORAGE_KEY_PREFIX}_${activeMemoryNamespace}`
+    : MEMORY_STORAGE_KEY_PREFIX;
+}
+
+export function setActiveMemoryNamespace(namespace: string | null): void {
+  const normalized = namespace?.trim() || null;
+  if (normalized === activeMemoryNamespace) {
+    return;
+  }
+  activeMemoryNamespace = normalized;
+  hasInitializedClientCache = false;
+  cachedRawStorage = null;
+  cachedMemorySnapshot = DEFAULT_SESSION_MEMORY;
+  lastWriteFailed = false;
+  emitMemoryChange();
+}
 
 export const PastRunSummarySchema = z.object({
   id: z.string(),
@@ -67,7 +87,7 @@ export function loadSessionMemory(): SessionMemory {
   }
 
   try {
-    const raw = window.localStorage.getItem(MEMORY_STORAGE_KEY);
+    const raw = window.localStorage.getItem(getMemoryStorageKey());
     if (!raw) {
       return DEFAULT_SESSION_MEMORY;
     }
@@ -93,7 +113,7 @@ export function saveSessionMemory(memory: SessionMemory): void {
 
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(MEMORY_STORAGE_KEY, serialized);
+      window.localStorage.setItem(getMemoryStorageKey(), serialized);
     } catch {
       lastWriteFailed = true;
     }
@@ -107,7 +127,7 @@ export function subscribeSessionMemory(listener: MemoryListener): () => void {
 
   if (typeof window !== "undefined") {
     const handleStorage = (event: StorageEvent) => {
-      if (event.key === MEMORY_STORAGE_KEY) {
+      if (event.key === getMemoryStorageKey()) {
         hasInitializedClientCache = false;
         lastWriteFailed = false;
         emitMemoryChange();
@@ -135,7 +155,7 @@ export function getSessionMemorySnapshot(): SessionMemory {
   }
 
   try {
-    const raw = window.localStorage.getItem(MEMORY_STORAGE_KEY);
+    const raw = window.localStorage.getItem(getMemoryStorageKey());
     if (hasInitializedClientCache && raw === cachedRawStorage) {
       return cachedMemorySnapshot;
     }

@@ -8,10 +8,13 @@ import {
   AssistantResponseSchema,
 } from "@/lib/schemas/agent";
 import {
+  attachAuthCookies,
+  resolveAuthenticatedContext,
+} from "@/lib/security/authContext";
+import {
   enforceRateLimit,
   readBoundedJsonBody,
 } from "@/lib/security/rateLimit";
-import { resolveWorkspaceSession } from "@/lib/security/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,12 +37,19 @@ function buildDisclaimer(language: "en" | "ta" | "hi"): string {
 }
 
 export async function POST(req: Request): Promise<NextResponse> {
-  let setCookieHeader: string | null = null;
+  let setCookieHeaders: string[] = [];
 
   try {
-    const session = resolveWorkspaceSession(req);
-    setCookieHeader = session.setCookieHeader;
-    enforceRateLimit(req, "career-assistant", session.sessionId, 20, 60 * 1000);
+    const auth = await resolveAuthenticatedContext(req);
+    setCookieHeaders = auth.setCookieHeaders;
+    const maxAssistantPerMin = auth.isAnonymous ? 10 : 20;
+    enforceRateLimit(
+      req,
+      "career-assistant",
+      auth.userId,
+      maxAssistantPerMin,
+      60 * 1000
+    );
     const rawBody = await readBoundedJsonBody(req, 32 * 1024);
     const parsed = AssistantRequestSchema.safeParse(rawBody);
     if (!parsed.success) {
@@ -48,7 +58,10 @@ export async function POST(req: Request): Promise<NextResponse> {
       );
     }
 
-    const snapshot = await getWorkspaceSnapshot(session.sessionId);
+    const snapshot = await getWorkspaceSnapshot(auth.userId, {
+      supabase: auth.supabase,
+      isAnonymous: auth.isAnonymous,
+    });
     const languageName =
       parsed.data.language === "ta"
         ? "Tamil (தமிழ்)"
@@ -112,16 +125,10 @@ Rules:
     });
 
     const res = NextResponse.json(payload, { status: 200 });
-    if (setCookieHeader) {
-      res.headers.set("Set-Cookie", setCookieHeader);
-    }
-    return res;
+    return attachAuthCookies(res, setCookieHeaders);
   } catch (err: unknown) {
     const payload = toSafeErrorPayload(err);
     const res = NextResponse.json(payload, { status: payload.statusCode });
-    if (setCookieHeader) {
-      res.headers.set("Set-Cookie", setCookieHeader);
-    }
-    return res;
+    return attachAuthCookies(res, setCookieHeaders);
   }
 }

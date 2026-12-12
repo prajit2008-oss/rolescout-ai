@@ -21,6 +21,7 @@ interface CareerAssistantPanelProps {
   language: LanguageCode;
   availableRoles: RoleResult[];
   initialSelectedRoleId?: string | null;
+  onSessionExpired?: () => void;
 }
 
 const SafeErrorSchema = z.object({
@@ -67,6 +68,7 @@ export function CareerAssistantPanel({
   language,
   availableRoles,
   initialSelectedRoleId = null,
+  onSessionExpired,
 }: CareerAssistantPanelProps) {
   const [selectedRoleId, setSelectedRoleId] = useState<string>(
     () => initialSelectedRoleId ?? availableRoles[0]?.id ?? ""
@@ -104,6 +106,11 @@ export function CareerAssistantPanel({
           roleContext: selectedRole,
         }),
       });
+
+      if (res.status === 401) {
+        onSessionExpired?.();
+        return;
+      }
 
       const rawJson = (await res.json()) as unknown;
       if (!res.ok) {

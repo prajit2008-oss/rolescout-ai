@@ -17,10 +17,13 @@ import {
   ConfirmActionResponseSchema,
 } from "@/lib/schemas/agent";
 import {
+  attachAuthCookies,
+  resolveAuthenticatedContext,
+} from "@/lib/security/authContext";
+import {
   enforceRateLimit,
   readBoundedJsonBody,
 } from "@/lib/security/rateLimit";
-import { resolveWorkspaceSession } from "@/lib/security/session";
 import { sendOutreachSandbox } from "@/lib/tools/sendOutreachSandbox";
 
 export const runtime = "nodejs";
@@ -32,15 +35,17 @@ const CONFIRM_RATE_LIMIT_MAX = 20;
 const CONFIRM_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
 export async function POST(req: Request): Promise<NextResponse> {
-  let setCookieHeader: string | null = null;
+  let setCookieHeaders: string[] = [];
 
   try {
-    const session = resolveWorkspaceSession(req);
-    setCookieHeader = session.setCookieHeader;
+    const auth = await resolveAuthenticatedContext(req);
+    setCookieHeaders = auth.setCookieHeaders;
+    const dbCtx = { supabase: auth.supabase, isAnonymous: auth.isAnonymous };
+
     enforceRateLimit(
       req,
       "agent-confirm",
-      session.sessionId,
+      auth.userId,
       CONFIRM_RATE_LIMIT_MAX,
       CONFIRM_RATE_LIMIT_WINDOW_MS
     );
@@ -56,21 +61,25 @@ export async function POST(req: Request): Promise<NextResponse> {
     const { pendingAction, editedDrafts } = parsed.data;
 
     try {
-      verifyPendingAction(pendingAction, session.sessionId);
+      verifyPendingAction(pendingAction, auth.userId);
     } catch (verifyErr: unknown) {
       const msg =
         verifyErr instanceof Error ? verifyErr.message : "Verification failed";
       const auditStatus = msg.toLowerCase().includes("expired")
         ? "blocked_expired"
         : "blocked_security";
-      await appendAuditTrail(session.sessionId, {
-        actionId: pendingAction.actionId,
-        actionType: "sandbox_outreach_dispatch",
-        targetCount: pendingAction.drafts.length,
-        recipients: pendingAction.drafts.map((d) => d.recipientEmail),
-        status: auditStatus,
-        detail: msg,
-      }).catch(() => undefined);
+      await appendAuditTrail(
+        auth.userId,
+        {
+          actionId: pendingAction.actionId,
+          actionType: "sandbox_outreach_dispatch",
+          targetCount: pendingAction.drafts.length,
+          recipients: pendingAction.drafts.map((d) => d.recipientEmail),
+          status: auditStatus,
+          detail: msg,
+        },
+        dbCtx
+      ).catch(() => undefined);
       throw verifyErr;
     }
 
@@ -81,19 +90,24 @@ export async function POST(req: Request): Promise<NextResponse> {
 
     const consumed = await tryConsumeConfirmationNonce(
       pendingAction.actionId,
-      session.sessionId,
-      pendingAction.expiresAt
+      auth.userId,
+      pendingAction.expiresAt,
+      dbCtx
     );
 
     if (!consumed) {
-      await appendAuditTrail(session.sessionId, {
-        actionId: pendingAction.actionId,
-        actionType: "sandbox_outreach_dispatch",
-        targetCount: approvedDrafts.length,
-        recipients: approvedDrafts.map((d) => d.recipientEmail),
-        status: "blocked_replay",
-        detail: "Blocked duplicate confirmation execution (already consumed).",
-      }).catch(() => undefined);
+      await appendAuditTrail(
+        auth.userId,
+        {
+          actionId: pendingAction.actionId,
+          actionType: "sandbox_outreach_dispatch",
+          targetCount: approvedDrafts.length,
+          recipients: approvedDrafts.map((d) => d.recipientEmail),
+          status: "blocked_replay",
+          detail: "Blocked duplicate confirmation execution (already consumed).",
+        },
+        dbCtx
+      ).catch(() => undefined);
 
       throw new ConfirmationSecurityError(
         "This confirmation has already been used and cannot be executed twice.",
@@ -105,26 +119,24 @@ export async function POST(req: Request): Promise<NextResponse> {
     const dispatchReceipt = await sendOutreachSandbox(approvedDrafts);
     const validatedReceipt = ConfirmActionResponseSchema.parse(dispatchReceipt);
 
-    await appendAuditTrail(session.sessionId, {
-      actionId: pendingAction.actionId,
-      actionType: "sandbox_outreach_dispatch",
-      targetCount: approvedDrafts.length,
-      recipients: approvedDrafts.map((d) => d.recipientEmail),
-      status: "executed",
-      detail: `Dispatched ${validatedReceipt.sentCount} approved outreach emails to Sandbox Inbox.`,
-    }).catch(() => undefined);
+    await appendAuditTrail(
+      auth.userId,
+      {
+        actionId: pendingAction.actionId,
+        actionType: "sandbox_outreach_dispatch",
+        targetCount: approvedDrafts.length,
+        recipients: approvedDrafts.map((d) => d.recipientEmail),
+        status: "executed",
+        detail: `Dispatched ${validatedReceipt.sentCount} approved outreach emails to Sandbox Inbox.`,
+      },
+      dbCtx
+    ).catch(() => undefined);
 
     const res = NextResponse.json(validatedReceipt, { status: 200 });
-    if (setCookieHeader) {
-      res.headers.set("Set-Cookie", setCookieHeader);
-    }
-    return res;
+    return attachAuthCookies(res, setCookieHeaders);
   } catch (err: unknown) {
     const payload = toSafeErrorPayload(err);
     const res = NextResponse.json(payload, { status: payload.statusCode });
-    if (setCookieHeader) {
-      res.headers.set("Set-Cookie", setCookieHeader);
-    }
-    return res;
+    return attachAuthCookies(res, setCookieHeaders);
   }
 }

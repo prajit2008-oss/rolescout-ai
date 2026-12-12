@@ -108,6 +108,28 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class UnauthorizedError extends AppError {
+  constructor(
+    message = "Authentication required. Please sign in or continue as Guest / Judge."
+  ) {
+    super(message, {
+      code: "UNAUTHORIZED",
+      statusCode: 401,
+      recoverable: true,
+    });
+  }
+}
+
+export class ForbiddenError extends AppError {
+  constructor(message = "You do not have permission to perform this action.") {
+    super(message, {
+      code: "FORBIDDEN",
+      statusCode: 403,
+      recoverable: false,
+    });
+  }
+}
+
 export interface SafeErrorPayload {
   code: string;
   message: string;

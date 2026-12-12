@@ -6,10 +6,13 @@ import {
 import { ValidationError, toSafeErrorPayload } from "@/lib/errors";
 import { UpdateApplicationInputSchema } from "@/lib/schemas/agent";
 import {
+  attachAuthCookies,
+  resolveAuthenticatedContext,
+} from "@/lib/security/authContext";
+import {
   enforceRateLimit,
   readBoundedJsonBody,
 } from "@/lib/security/rateLimit";
-import { resolveWorkspaceSession } from "@/lib/security/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,12 +21,12 @@ export async function PATCH(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
-  let setCookieHeader: string | null = null;
+  let setCookieHeaders: string[] = [];
 
   try {
-    const session = resolveWorkspaceSession(req);
-    setCookieHeader = session.setCookieHeader;
-    enforceRateLimit(req, "applications-write", session.sessionId, 40, 60 * 1000);
+    const auth = await resolveAuthenticatedContext(req);
+    setCookieHeaders = auth.setCookieHeaders;
+    enforceRateLimit(req, "applications-write", auth.userId, 40, 60 * 1000);
     const { id } = await context.params;
     if (!id || id.trim().length === 0) {
       throw new ValidationError("Application ID is required.");
@@ -38,22 +41,20 @@ export async function PATCH(
     }
 
     const application = await updateTrackedApplication(
-      session.sessionId,
+      auth.userId,
       id.trim(),
-      parsed.data
+      parsed.data,
+      {
+        supabase: auth.supabase,
+        isAnonymous: auth.isAnonymous,
+      }
     );
     const res = NextResponse.json({ application }, { status: 200 });
-    if (setCookieHeader) {
-      res.headers.set("Set-Cookie", setCookieHeader);
-    }
-    return res;
+    return attachAuthCookies(res, setCookieHeaders);
   } catch (err: unknown) {
     const payload = toSafeErrorPayload(err);
     const res = NextResponse.json(payload, { status: payload.statusCode });
-    if (setCookieHeader) {
-      res.headers.set("Set-Cookie", setCookieHeader);
-    }
-    return res;
+    return attachAuthCookies(res, setCookieHeaders);
   }
 }
 
@@ -61,29 +62,26 @@ export async function DELETE(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
-  let setCookieHeader: string | null = null;
+  let setCookieHeaders: string[] = [];
 
   try {
-    const session = resolveWorkspaceSession(req);
-    setCookieHeader = session.setCookieHeader;
-    enforceRateLimit(req, "applications-write", session.sessionId, 40, 60 * 1000);
+    const auth = await resolveAuthenticatedContext(req);
+    setCookieHeaders = auth.setCookieHeaders;
+    enforceRateLimit(req, "applications-write", auth.userId, 40, 60 * 1000);
     const { id } = await context.params;
     if (!id || id.trim().length === 0) {
       throw new ValidationError("Application ID is required.");
     }
 
-    await deleteTrackedApplication(session.sessionId, id.trim());
+    await deleteTrackedApplication(auth.userId, id.trim(), {
+      supabase: auth.supabase,
+      isAnonymous: auth.isAnonymous,
+    });
     const res = NextResponse.json({ deleted: true }, { status: 200 });
-    if (setCookieHeader) {
-      res.headers.set("Set-Cookie", setCookieHeader);
-    }
-    return res;
+    return attachAuthCookies(res, setCookieHeaders);
   } catch (err: unknown) {
     const payload = toSafeErrorPayload(err);
     const res = NextResponse.json(payload, { status: payload.statusCode });
-    if (setCookieHeader) {
-      res.headers.set("Set-Cookie", setCookieHeader);
-    }
-    return res;
+    return attachAuthCookies(res, setCookieHeaders);
   }
 }

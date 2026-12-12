@@ -5,6 +5,7 @@ import {
   isConfiguredSecret,
 } from "@/lib/config/models";
 import { getStorageDriverMode } from "@/lib/db/repository";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export async function GET(): Promise<NextResponse> {
   const tavily = isConfiguredSecret(process.env.TAVILY_API_KEY);
   const githubToken = isConfiguredSecret(process.env.GITHUB_TOKEN);
   const postgres = isConfiguredSecret(process.env.DATABASE_URL);
+  const supabase = isSupabaseConfigured();
 
   const rawSecret = process.env.CONFIRMATION_SECRET;
   const confirmationSecret =
@@ -28,6 +30,7 @@ export async function GET(): Promise<NextResponse> {
     {
       status,
       storageMode: getStorageDriverMode(),
+      supabaseConfigured: supabase,
       providers: {
         geminiKey1,
         geminiKey2,
@@ -36,6 +39,7 @@ export async function GET(): Promise<NextResponse> {
         githubToken,
         confirmationSecret,
         postgres,
+        supabase,
       },
       models: {
         geminiChain: GEMINI_MODEL_CHAIN,

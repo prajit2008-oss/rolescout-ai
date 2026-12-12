@@ -39,10 +39,12 @@ import {
   getSessionMemorySnapshot,
   markPastRunDispatched,
   saveSessionMemory,
+  setActiveMemoryNamespace,
   subscribeSessionMemory,
   type PastRunSummary,
 } from "@/lib/storage/memory";
 import { ApplicationTrackerPanel } from "@/components/ApplicationTrackerPanel";
+import type { AuthSessionSummary } from "@/components/AuthGate";
 import { CareerAssistantPanel } from "@/components/CareerAssistantPanel";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import {
@@ -66,11 +68,11 @@ const SafeErrorResponseSchema = z.object({
 
 const HealthResponseSchema = z.object({
   status: z.enum(["ok", "degraded"]),
-  storageMode: z.enum(["postgres", "local-file"]).optional(),
+  storageMode: z.enum(["supabase", "postgres", "local-file"]).optional(),
 });
 
 const WorkspaceApiResponseSchema = z.object({
-  storageMode: z.enum(["postgres", "local-file"]),
+  storageMode: z.enum(["supabase", "postgres", "local-file"]),
   profile: UserProfileSchema,
   applications: z.array(TrackedApplicationSchema),
   searchRuns: z.array(
@@ -90,6 +92,16 @@ const WorkspaceApiResponseSchema = z.object({
   discoveredCount: z.number().int().nonnegative(),
 });
 
+function toPastRunSummaryStatus(status: string): PastRunSummary["status"] {
+  if (status === "dispatched") {
+    return "dispatched";
+  }
+  if (status === "failed_safely") {
+    return "failed_safely";
+  }
+  return "awaiting_confirmation";
+}
+
 const SingleApplicationResponseSchema = z.object({
   application: TrackedApplicationSchema,
 });
@@ -106,7 +118,23 @@ function buildOptimisticRunningPlan(activeStepNumber: number): PlanStep[] {
   });
 }
 
-export function RoleScoutShell() {
+export interface RoleScoutShellProps {
+  authSession: AuthSessionSummary;
+  onSignOut: () => void;
+  onOpenUpgradeAccount: () => void;
+  onSessionExpired: () => void;
+}
+
+export function RoleScoutShell({
+  authSession,
+  onSignOut,
+  onOpenUpgradeAccount,
+  onSessionExpired,
+}: RoleScoutShellProps) {
+  useEffect(() => {
+    setActiveMemoryNamespace(authSession.userId ?? null);
+  }, [authSession.userId]);
+
   const memory = useSyncExternalStore(
     subscribeSessionMemory,
     getSessionMemorySnapshot,
@@ -159,6 +187,10 @@ export function RoleScoutShell() {
   const refreshServerWorkspace = useCallback(async () => {
     try {
       const res = await fetch("/api/workspace");
+      if (res.status === 401) {
+        onSessionExpired();
+        return;
+      }
       if (!res.ok) {
         return;
       }
@@ -176,7 +208,7 @@ export function RoleScoutShell() {
     } catch {
       // Ignore transient offline workspace refresh
     }
-  }, []);
+  }, [onSessionExpired]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -196,6 +228,11 @@ export function RoleScoutShell() {
           }
         }
 
+        if (wsRes.status === 401) {
+          onSessionExpired();
+          return;
+        }
+
         if (wsRes.ok) {
           const wsJson = (await wsRes.json()) as unknown;
           const parsedWs = WorkspaceApiResponseSchema.safeParse(wsJson);
@@ -206,10 +243,33 @@ export function RoleScoutShell() {
             setAuditLogs(parsedWs.data.auditLogs);
             setDiscoveredCount(parsedWs.data.discoveredCount);
 
-            if (parsedWs.data.profile.name.trim().length > 0) {
+            const currentMem = getSessionMemorySnapshot();
+            const serverRuns: PastRunSummary[] = parsedWs.data.searchRuns
+              .slice(0, 10)
+              .map((run) => ({
+                id: run.id,
+                timestamp: run.timestamp,
+                prompt: run.prompt,
+                language: run.language,
+                tone: run.tone,
+                status: toPastRunSummaryStatus(run.status),
+                resultCount: run.resultCount,
+                topCompany: run.topCompany,
+                topFitScore: run.topFitScore,
+              }));
+
+            const shouldAdoptProfile =
+              parsedWs.data.profile.name.trim().length > 0 ||
+              parsedWs.data.profile.skills.length > 0 ||
+              parsedWs.data.storageMode === "supabase";
+
+            if (shouldAdoptProfile || serverRuns.length > 0) {
               saveSessionMemory({
-                ...getSessionMemorySnapshot(),
-                profile: parsedWs.data.profile,
+                profile: shouldAdoptProfile
+                  ? parsedWs.data.profile
+                  : currentMem.profile,
+                pastRuns:
+                  serverRuns.length > 0 ? serverRuns : currentMem.pastRuns,
               });
             }
           }
@@ -223,7 +283,7 @@ export function RoleScoutShell() {
     return () => {
       controller.abort();
     };
-  }, []);
+  }, [onSessionExpired]);
 
   useEffect(() => {
     if (!isRunning) {
@@ -241,13 +301,22 @@ export function RoleScoutShell() {
 
   const labels = useMemo(() => getUiLabels(language), [language]);
 
-  const persistProfileToServer = useCallback((updatedProfile: UserProfile) => {
-    void fetch("/api/profile", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updatedProfile),
-    }).catch(() => undefined);
-  }, []);
+  const persistProfileToServer = useCallback(
+    (updatedProfile: UserProfile) => {
+      void fetch("/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedProfile),
+      })
+        .then((res) => {
+          if (res.status === 401) {
+            onSessionExpired();
+          }
+        })
+        .catch(() => undefined);
+    },
+    [onSessionExpired]
+  );
 
   const handleLanguageChange = useCallback(
     (nextLanguage: LanguageCode) => {
@@ -328,6 +397,11 @@ export function RoleScoutShell() {
           }),
         });
 
+        if (response.status === 401) {
+          onSessionExpired();
+          return;
+        }
+
         const rawJson = (await response.json()) as unknown;
 
         if (!response.ok) {
@@ -399,6 +473,7 @@ export function RoleScoutShell() {
       experienceLevel,
       handleLanguageChange,
       refreshServerWorkspace,
+      onSessionExpired,
     ]
   );
 
@@ -506,6 +581,11 @@ export function RoleScoutShell() {
         }),
       });
 
+      if (response.status === 401) {
+        onSessionExpired();
+        return;
+      }
+
       const rawJson = (await response.json()) as unknown;
 
       if (!response.ok) {
@@ -563,6 +643,10 @@ export function RoleScoutShell() {
         status: "saved",
       }),
     });
+    if (res.status === 401) {
+      onSessionExpired();
+      return;
+    }
     if (res.ok) {
       const json = (await res.json()) as unknown;
       const parsed = SingleApplicationResponseSchema.safeParse(json);
@@ -586,6 +670,10 @@ export function RoleScoutShell() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
     });
+    if (res.status === 401) {
+      onSessionExpired();
+      return;
+    }
     if (res.ok) {
       const json = (await res.json()) as unknown;
       const parsed = SingleApplicationResponseSchema.safeParse(json);
@@ -603,6 +691,10 @@ export function RoleScoutShell() {
     const res = await fetch(`/api/applications/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
+    if (res.status === 401) {
+      onSessionExpired();
+      return;
+    }
     if (res.ok) {
       setApplications((prev) => prev.filter((item) => item.id !== id));
     }
@@ -732,10 +824,32 @@ export function RoleScoutShell() {
         onLanguageChange={handleLanguageChange}
         skillCount={memory.profile.skills.length}
         healthStatus={healthStatus}
+        authSession={authSession}
         labels={labels.header}
         onOpenGuide={() => setIsGuideOpen(true)}
         onOpenProfile={() => setIsProfileOpen(true)}
+        onOpenUpgradeAccount={onOpenUpgradeAccount}
+        onSignOut={onSignOut}
       />
+
+      {authSession.isAnonymous ? (
+        <div className="bg-indigo-50/90 border-b border-indigo-200">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-950">
+            <p className="leading-snug">
+              <span className="font-semibold">Guest / Demo Session</span> — Your
+              searches, saved roles, and preferences are isolated to this
+              browser session.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenUpgradeAccount}
+              className="font-semibold text-indigo-700 hover:text-indigo-900 underline underline-offset-2 shrink-0"
+            >
+              Create Your Free Account to save permanently across devices
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {/* Primary Workspace Sub-Navigation */}
       <nav
@@ -780,6 +894,7 @@ export function RoleScoutShell() {
         {mainTab === "dashboard" ? (
           <DashboardPanel
             profile={memory.profile}
+            authSession={authSession}
             applications={applications}
             searchRuns={searchRuns}
             auditLogs={auditLogs}
@@ -789,6 +904,7 @@ export function RoleScoutShell() {
             onOpenTracker={() => setMainTab("tracker")}
             onOpenAssistant={() => setMainTab("assistant")}
             onOpenProfile={() => setIsProfileOpen(true)}
+            onOpenUpgradeAccount={onOpenUpgradeAccount}
             onQuickPrompt={(q) => {
               setPrompt(q);
               void executeAgentRun(false, { prompt: q });
@@ -807,6 +923,7 @@ export function RoleScoutShell() {
             language={language}
             availableRoles={agentResponse?.results ?? []}
             initialSelectedRoleId={assistantRoleId}
+            onSessionExpired={onSessionExpired}
           />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -944,6 +1061,8 @@ export function RoleScoutShell() {
           onSaveProfile={handleSaveProfile}
           onRerun={handleRerunFromHistory}
           onClearHistory={handleClearHistory}
+          isGuestSession={authSession.isAnonymous}
+          onOpenUpgradeAccount={onOpenUpgradeAccount}
           onClose={() => setIsProfileOpen(false)}
         />
       ) : null}
