@@ -168,7 +168,7 @@ export function ApplicationTrackerPanel({
       confidence: "medium" as const,
       criticNote: app.status,
     }));
-    const ics = buildFollowUpIcs(asRoleResults, "");
+    const ics = buildFollowUpIcs(asRoleResults, userName);
     downloadTextFile(
       ics,
       "rolescout-tracker-followup.ics",
@@ -194,7 +194,7 @@ export function ApplicationTrackerPanel({
               type="button"
               disabled={filteredApplications.length === 0}
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Export CSV</span>
@@ -205,7 +205,7 @@ export function ApplicationTrackerPanel({
               onClick={() =>
                 exportApplicationsPdfReport(filteredApplications, userName)
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
             >
               <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Save PDF</span>
@@ -214,7 +214,7 @@ export function ApplicationTrackerPanel({
               type="button"
               disabled={filteredApplications.length === 0}
               onClick={handleExportIcs}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
             >
               <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Export Follow-Ups (.ics)</span>

@@ -8,7 +8,13 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Briefcase, Compass, LayoutDashboard, Sparkles } from "lucide-react";
+import {
+  Briefcase,
+  Compass,
+  LayoutDashboard,
+  Sparkles,
+  UserPlus,
+} from "lucide-react";
 import { z } from "zod";
 import type { StoredSearchRun, StorageDriverMode } from "@/lib/db/repository";
 import { getUiLabels } from "@/lib/i18n/labels";
@@ -828,65 +834,66 @@ export function RoleScoutShell({
         labels={labels.header}
         onOpenGuide={() => setIsGuideOpen(true)}
         onOpenProfile={() => setIsProfileOpen(true)}
-        onOpenUpgradeAccount={onOpenUpgradeAccount}
         onSignOut={onSignOut}
       />
-
-      {authSession.isAnonymous ? (
-        <div className="bg-indigo-50/90 border-b border-indigo-200">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-950">
-            <p className="leading-snug">
-              <span className="font-semibold">Guest / Demo Session</span> — Your
-              searches, saved roles, and preferences are isolated to this
-              browser session.
-            </p>
-            <button
-              type="button"
-              onClick={onOpenUpgradeAccount}
-              className="font-semibold text-indigo-700 hover:text-indigo-900 underline underline-offset-2 shrink-0"
-            >
-              Create Your Free Account to save permanently across devices
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       {/* Primary Workspace Sub-Navigation */}
       <nav
         aria-label="Primary workspace navigation"
         className="border-b border-slate-200 bg-white"
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center gap-1.5 overflow-x-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = mainTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setMainTab(item.id)}
-                className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
-                  active
-                    ? "bg-[#0B1530] text-white shadow-xs"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-[#172033]"
-                }`}
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto max-w-full">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = mainTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setMainTab(item.id)}
+                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                    active
+                      ? "bg-[#0B1530] text-white shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-[#172033]"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                  {item.badge !== undefined && item.badge > 0 ? (
+                    <span
+                      className={`inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          {authSession.isAnonymous ? (
+            <div className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 py-1 shrink-0">
+              <span
+                className="text-[11px] font-semibold text-indigo-800 whitespace-nowrap"
+                title="Guest activity persists in this browser session; create an account to keep across devices."
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-                {item.badge !== undefined && item.badge > 0 ? (
-                  <span
-                    className={`inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
-                      active
-                        ? "bg-white/20 text-white"
-                        : "bg-slate-200 text-slate-700"
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                ) : null}
+                Guest / Demo Session
+              </span>
+              <button
+                type="button"
+                onClick={onOpenUpgradeAccount}
+                className="inline-flex items-center gap-1 rounded-md bg-indigo-600 hover:bg-indigo-700 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors whitespace-nowrap shrink-0"
+              >
+                <UserPlus className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>Create Your Free Account</span>
               </button>
-            );
-          })}
+            </div>
+          ) : null}
         </div>
       </nav>
 

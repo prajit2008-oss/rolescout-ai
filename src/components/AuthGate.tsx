@@ -259,15 +259,15 @@ export function AuthGate({
       {/* Top Brand Header */}
       <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#0F172A] flex items-center justify-center shadow-sm shrink-0">
-              <Compass className="w-5 h-5 text-white" aria-hidden="true" />
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#0F172A] flex items-center justify-center shadow-sm shrink-0">
+              <Compass className="w-4 h-4 sm:w-5 sm:h-5 text-white" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <span className="text-base font-bold tracking-tight text-[#0F172A] block leading-tight">
+              <span className="text-sm sm:text-base font-bold tracking-tight text-[#0F172A] block leading-tight whitespace-nowrap">
                 RoleScout AI
               </span>
-              <span className="text-xs text-slate-500 block leading-tight truncate">
+              <span className="text-xs text-slate-500 hidden sm:block leading-tight truncate">
                 Autonomous Career &amp; Internship Workspace
               </span>
             </div>
