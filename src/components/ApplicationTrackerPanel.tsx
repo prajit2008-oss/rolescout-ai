@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   CalendarPlus,
+  Check,
   Download,
   ExternalLink,
   History,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   buildApplicationsTrackerCsv,
+  buildFollowUpIcs,
   downloadTextFile,
 } from "@/lib/export/artifacts";
 import type {
@@ -85,9 +87,11 @@ export function ApplicationTrackerPanel({
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [draftDates, setDraftDates] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [savedAppId, setSavedAppId] = useState<string | null>(null);
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(
     null
   );
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const filteredApplications = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -120,6 +124,13 @@ export function ApplicationTrackerPanel({
         notes: nextNotes,
         followUpDate: nextDate,
       });
+      setSavedAppId(app.id);
+      if (savedTimerRef.current !== null) {
+        clearTimeout(savedTimerRef.current);
+      }
+      savedTimerRef.current = setTimeout(() => {
+        setSavedAppId(null);
+      }, 2000);
     } finally {
       setBusyId(null);
     }
@@ -131,6 +142,33 @@ export function ApplicationTrackerPanel({
       csv,
       "rolescout-applications-tracker.csv",
       "text/csv;charset=utf-8"
+    );
+  };
+
+  const handleExportIcs = () => {
+    const asRoleResults = filteredApplications.map((app) => ({
+      id: app.roleId,
+      company: app.company,
+      roleTitle: app.roleTitle,
+      location: app.location,
+      sourceUrl: app.sourceUrl,
+      summary: app.notes || `${app.status} opportunity`,
+      matchedSkills: app.matchedSkills,
+      missingSkills: app.missingSkills,
+      fitScore: app.fitScore,
+      workArrangement: app.workArrangement,
+      verificationStatus: "verified_listing" as const,
+      githubOrg: app.githubOrg,
+      githubTopLanguages: [],
+      githubVerified: app.githubVerified,
+      confidence: "medium" as const,
+      criticNote: app.status,
+    }));
+    const ics = buildFollowUpIcs(asRoleResults, "");
+    downloadTextFile(
+      ics,
+      "rolescout-tracker-followup.ics",
+      "text/calendar;charset=utf-8"
     );
   };
 
@@ -156,6 +194,15 @@ export function ApplicationTrackerPanel({
             >
               <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Export Applications CSV</span>
+            </button>
+            <button
+              type="button"
+              disabled={filteredApplications.length === 0}
+              onClick={handleExportIcs}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors"
+            >
+              <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Export Follow-Ups (.ics)</span>
             </button>
           </div>
         </div>
@@ -383,8 +430,17 @@ export function ApplicationTrackerPanel({
                       onClick={() => void handleSaveNotesAndDate(app)}
                       className="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50 transition-colors"
                     >
-                      <Save className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Save</span>
+                      {savedAppId === app.id ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-teal-400 shrink-0" aria-hidden="true" />
+                          <span>Saved</span>
+                        </>
+                      ) : (
+                        <>
+                          <Save className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Save</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>

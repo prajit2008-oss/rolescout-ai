@@ -24,6 +24,7 @@ interface ResultsTableProps {
   headerActions?: React.ReactNode;
   trackedUrls?: Set<string>;
   onTrackRole?: (role: RoleResult) => Promise<void>;
+  onOpenTracker?: () => void;
   onAskAssistant?: (role: RoleResult) => void;
 }
 
@@ -71,6 +72,7 @@ export function ResultsTable({
   headerActions,
   trackedUrls,
   onTrackRole,
+  onOpenTracker,
   onAskAssistant,
 }: ResultsTableProps) {
   const [sortMode, setSortMode] = useState<SortMode>("priority");
@@ -308,26 +310,37 @@ export function ResultsTable({
 
                 <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isSavingThisRole}
-                      aria-pressed={isTracked}
-                      onClick={() => toggleSavedRole(role)}
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
-                        isTracked
-                          ? "border-teal-300 bg-teal-50 text-teal-800"
-                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                      }`}
-                    >
-                      {isTracked ? (
+                    {isTracked && onOpenTracker ? (
+                      <button
+                        type="button"
+                        onClick={onOpenTracker}
+                        className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-teal-50 px-2 py-1 text-[11px] font-medium text-teal-800 hover:bg-teal-100 transition-colors"
+                      >
                         <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Bookmark className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>
-                        {isTracked ? labels.savedRoleButton : labels.saveRoleButton}
-                      </span>
-                    </button>
+                        <span>{labels.savedRoleButton}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isSavingThisRole}
+                        aria-pressed={isTracked}
+                        onClick={() => toggleSavedRole(role)}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                          isTracked
+                            ? "border-teal-300 bg-teal-50 text-teal-800"
+                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        }`}
+                      >
+                        {isTracked ? (
+                          <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Bookmark className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>
+                          {isTracked ? labels.savedRoleButton : labels.saveRoleButton}
+                        </span>
+                      </button>
+                    )}
 
                     {onAskAssistant ? (
                       <button

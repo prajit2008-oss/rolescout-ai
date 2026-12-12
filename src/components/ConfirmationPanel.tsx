@@ -29,6 +29,10 @@ interface ConfirmationPanelProps {
   labels: UiLabels["confirmationPanel"];
   onConfirm: (editedDrafts: OutreachDraft[]) => Promise<void>;
   onCancel: () => void;
+  onMarkAppliedFromReceipt?: (
+    previews: ConfirmActionResponse["previews"]
+  ) => Promise<void>;
+  onOpenTracker?: () => void;
 }
 
 function formatDispatchTimestamp(isoString: string): string {
@@ -55,6 +59,8 @@ export function ConfirmationPanel({
   labels,
   onConfirm,
   onCancel,
+  onMarkAppliedFromReceipt,
+  onOpenTracker,
 }: ConfirmationPanelProps) {
   const [drafts, setDrafts] = useState<OutreachDraft[]>(
     () => pendingAction.drafts
@@ -63,6 +69,9 @@ export function ConfirmationPanel({
     () => new Set(pendingAction.drafts.map((draft) => draft.id))
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedReceiptIdx, setCopiedReceiptIdx] = useState<number | null>(null);
+  const [markingApplied, setMarkingApplied] = useState<boolean>(false);
+  const [markedApplied, setMarkedApplied] = useState<boolean>(false);
   const [expandedPreviewIndices, setExpandedPreviewIndices] = useState<
     Set<number>
   >(() => new Set([0]));
@@ -153,6 +162,26 @@ export function ConfirmationPanel({
     });
   };
 
+  const handleCopyFinalReceiptEmail = async (
+    index: number,
+    subject: string | undefined,
+    body: string | undefined
+  ) => {
+    const formatted = `Subject: ${subject ?? ""}\n\n${body ?? ""}`;
+    try {
+      await navigator.clipboard.writeText(formatted);
+      setCopiedReceiptIdx(index);
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedReceiptIdx(null);
+      }, 2000);
+    } catch {
+      // Clipboard write unavailable
+    }
+  };
+
   if (dispatchResult !== null) {
     return (
       <section
@@ -179,14 +208,64 @@ export function ConfirmationPanel({
           </div>
         </div>
 
+        {/* Clear Post-Sandbox Next Steps Box */}
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+          <div>
+            <p className="text-xs font-semibold text-slate-900">
+              {labels.whatNextTitle}
+            </p>
+            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              {labels.whatNextBody}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {onMarkAppliedFromReceipt ? (
+              markedApplied ? (
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800">
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{labels.markedAppliedBadge}</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={markingApplied}
+                  onClick={() => {
+                    setMarkingApplied(true);
+                    void onMarkAppliedFromReceipt(dispatchResult.previews)
+                      .then(() => setMarkedApplied(true))
+                      .finally(() => setMarkingApplied(false));
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1530] px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60 transition-colors"
+                >
+                  {markingApplied ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{labels.markAppliedButton}</span>
+                </button>
+              )
+            ) : null}
+
+            {onOpenTracker ? (
+              <button
+                type="button"
+                onClick={onOpenTracker}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                <span>{labels.openTrackerButton}</span>
+              </button>
+            ) : null}
+          </div>
+        </div>
+
         <div className="space-y-3">
           {dispatchResult.previews.map((preview, index) => {
             const isExpanded = expandedPreviewIndices.has(index);
             const hasEmailBody =
               Boolean(preview.subject) || Boolean(preview.body);
-            const mailtoHref = `mailto:${encodeURIComponent(
-              preview.recipientEmail
-            )}?subject=${encodeURIComponent(
+            const isReceiptCopied = copiedReceiptIdx === index;
+            const mailtoHref = `mailto:?subject=${encodeURIComponent(
               preview.subject ?? ""
             )}&body=${encodeURIComponent(preview.body ?? "")}`;
 
@@ -236,6 +315,38 @@ export function ConfirmationPanel({
                               aria-hidden="true"
                             />
                             <span>{labels.viewEmailButton}</span>
+                          </>
+                        )}
+                      </button>
+                    ) : null}
+
+                    {hasEmailBody ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleCopyFinalReceiptEmail(
+                            index,
+                            preview.subject,
+                            preview.body
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                      >
+                        {isReceiptCopied ? (
+                          <>
+                            <Check
+                              className="h-3.5 w-3.5 text-emerald-600 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>{labels.copiedButton}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy
+                              className="h-3.5 w-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>{labels.copyFinalButton}</span>
                           </>
                         )}
                       </button>

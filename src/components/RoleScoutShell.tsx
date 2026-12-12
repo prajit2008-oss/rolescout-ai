@@ -248,28 +248,37 @@ export function RoleScoutShell() {
     }).catch(() => undefined);
   }, []);
 
-  const handleLanguageChange = useCallback((nextLanguage: LanguageCode) => {
-    const latest = getSessionMemorySnapshot();
-    const updatedProfile: UserProfile = {
-      ...latest.profile,
-      language: nextLanguage,
-    };
-    saveSessionMemory({
-      ...latest,
-      profile: updatedProfile,
-    });
-  }, []);
+  const handleLanguageChange = useCallback(
+    (nextLanguage: LanguageCode) => {
+      const latest = getSessionMemorySnapshot();
+      const updatedProfile: UserProfile = {
+        ...latest.profile,
+        language: nextLanguage,
+      };
+      saveSessionMemory({
+        ...latest,
+        profile: updatedProfile,
+      });
+      persistProfileToServer(updatedProfile);
+    },
+    [persistProfileToServer]
+  );
 
-  const handleToneChange = useCallback((nextTone: OutreachTone) => {
-    const latest = getSessionMemorySnapshot();
-    saveSessionMemory({
-      ...latest,
-      profile: {
+  const handleToneChange = useCallback(
+    (nextTone: OutreachTone) => {
+      const latest = getSessionMemorySnapshot();
+      const updatedProfile: UserProfile = {
         ...latest.profile,
         tone: nextTone,
-      },
-    });
-  }, []);
+      };
+      saveSessionMemory({
+        ...latest,
+        profile: updatedProfile,
+      });
+      persistProfileToServer(updatedProfile);
+    },
+    [persistProfileToServer]
+  );
 
   const executeAgentRun = useCallback(
     async (
@@ -532,6 +541,61 @@ export function RoleScoutShell() {
     }
   };
 
+  const handleMarkAppliedFromReceipt = async (
+    previews: ConfirmActionResponse["previews"]
+  ) => {
+    if (!agentResponse?.results) {
+      return;
+    }
+    const followUp = new Date();
+    followUp.setDate(followUp.getDate() + 4);
+    const followUpIsoDate = followUp.toISOString().slice(0, 10);
+
+    for (const preview of previews) {
+      const matchingRole = agentResponse.results.find(
+        (r) => r.company.toLowerCase() === preview.company.toLowerCase()
+      );
+      if (!matchingRole) {
+        continue;
+      }
+
+      const res = await fetch("/api/applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          roleId: matchingRole.id,
+          company: matchingRole.company,
+          roleTitle: matchingRole.roleTitle,
+          location: matchingRole.location,
+          workArrangement: matchingRole.workArrangement ?? "unspecified",
+          sourceUrl: matchingRole.sourceUrl,
+          sourceBadge: matchingRole.sourceBadge,
+          postedLabel: matchingRole.postedLabel,
+          fitScore: matchingRole.fitScore,
+          githubOrg: matchingRole.githubOrg,
+          githubVerified: matchingRole.githubVerified,
+          matchedSkills: matchingRole.matchedSkills,
+          missingSkills: matchingRole.missingSkills,
+          status: "applied",
+          notes: `Outreach drafted & previewed in Sandbox (${preview.subject ?? "Applied"})`,
+          followUpDate: followUpIsoDate,
+        }),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as unknown;
+        const parsed = SingleApplicationResponseSchema.safeParse(json);
+        if (parsed.success) {
+          setApplications((prev) => {
+            const filtered = prev.filter(
+              (item) => item.id !== parsed.data.application.id
+            );
+            return [parsed.data.application, ...filtered];
+          });
+        }
+      }
+    }
+  };
+
   const handleSaveProfile = (updatedProfile: UserProfile) => {
     const latest = getSessionMemorySnapshot();
     saveSessionMemory({
@@ -638,15 +702,15 @@ export function RoleScoutShell() {
     icon: typeof Compass;
     badge?: number;
   }> = [
-    { id: "discover", label: "Discover & Outreach", icon: Compass },
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "discover", label: labels.nav.discover, icon: Compass },
+    { id: "dashboard", label: labels.nav.dashboard, icon: LayoutDashboard },
     {
       id: "tracker",
-      label: "Application Tracker",
+      label: labels.nav.tracker,
       icon: Briefcase,
       badge: applications.length,
     },
-    { id: "assistant", label: "Career Assistant", icon: Sparkles },
+    { id: "assistant", label: labels.nav.assistant, icon: Sparkles },
   ];
 
   return (
@@ -778,6 +842,8 @@ export function RoleScoutShell() {
                 canBroadenRetry={canBroadenRetry}
                 trackedUrls={trackedUrls}
                 onTrackRole={handleTrackRole}
+                onOpenTracker={() => setMainTab("tracker")}
+                onMarkAppliedFromReceipt={handleMarkAppliedFromReceipt}
                 onAskAssistant={(role) => {
                   setAssistantRoleId(role.id);
                   setMainTab("assistant");

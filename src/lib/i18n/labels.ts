@@ -10,6 +10,12 @@ export interface UiLabels {
     healthReady: string;
     healthDegraded: string;
   };
+  nav: {
+    discover: string;
+    dashboard: string;
+    tracker: string;
+    assistant: string;
+  };
   requestForm: {
     title: string;
     helper: string;
@@ -18,8 +24,20 @@ export interface UiLabels {
     presetsLabel: string;
     presets: {
       pythonBengaluru: string;
-      reactChennaiTa: string;
       aerospaceMars: string;
+    };
+    workModeLabel: string;
+    workModes: {
+      any: string;
+      remote: string;
+      hybrid: string;
+      onsite: string;
+    };
+    experienceLabel: string;
+    experienceOptions: {
+      any: string;
+      internship: string;
+      entryLevel: string;
     };
     toneLabel: string;
     tones: {
@@ -113,6 +131,12 @@ export interface UiLabels {
     wordsLabel: string;
     charsLabel: string;
     selectAllLabel: string;
+    whatNextTitle: string;
+    whatNextBody: string;
+    copyFinalButton: string;
+    markAppliedButton: string;
+    markedAppliedBadge: string;
+    openTrackerButton: string;
   };
   workspace: {
     tabRoles: string;
@@ -120,6 +144,8 @@ export interface UiLabels {
     approvalNeededBadge: string;
     sentBadge: string;
     loadingMessage: string;
+    clarificationTitle: string;
+    clarificationSuggestionsLabel: string;
     safeFailureBadge: string;
     safeFailureHeading: string;
     suggestionLabel: string;
@@ -199,6 +225,12 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       healthReady: "AI & Search Ready",
       healthDegraded: "Setup Check Needed",
     },
+    nav: {
+      discover: "Discover & Outreach",
+      dashboard: "Dashboard",
+      tracker: "Application Tracker",
+      assistant: "Career Assistant",
+    },
     requestForm: {
       title: "Start a Search",
       helper:
@@ -209,8 +241,20 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       presetsLabel: "Quick examples",
       presets: {
         pythonBengaluru: "Python Internships • Bengaluru",
-        reactChennaiTa: "React Roles • Chennai (Tamil)",
         aerospaceMars: "Mars Safety Test",
+      },
+      workModeLabel: "Work Mode",
+      workModes: {
+        any: "Any Arrangement",
+        remote: "Remote Only",
+        hybrid: "Hybrid",
+        onsite: "Onsite / In-Office",
+      },
+      experienceLabel: "Experience Level",
+      experienceOptions: {
+        any: "Any Level",
+        internship: "Internship / Student",
+        entryLevel: "Entry-Level / Fresher",
       },
       toneLabel: "Outreach Tone",
       tones: {
@@ -339,6 +383,13 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       wordsLabel: "words",
       charsLabel: "chars",
       selectAllLabel: "Select all",
+      whatNextTitle: "What Happens Next?",
+      whatNextBody:
+        "This verified outreach passed the one-time approval lock and delivered to a safe .example.com sandbox inbox (no real company inbox was emailed). Copy any final message below to send via Gmail/LinkedIn yourself, or mark these companies as Applied in your Tracker with a 4-day follow-up reminder.",
+      copyFinalButton: "Copy Final Email",
+      markAppliedButton: "Mark Applied & Set 4-Day Follow-Up",
+      markedAppliedBadge: "Logged in Tracker as Applied",
+      openTrackerButton: "Open Application Tracker",
     },
     workspace: {
       tabRoles: "Matched Roles",
@@ -347,6 +398,8 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       sentBadge: "Sent",
       loadingMessage:
         "Searching active openings, verifying company tech stacks, and scoring your fit...",
+      clarificationTitle: "Clarification Needed Before Searching",
+      clarificationSuggestionsLabel: "Choose a suggested search to run immediately:",
       safeFailureBadge: "Safe Stop • Zero Fake Results",
       safeFailureHeading: "Stopped safely without inventing roles",
       suggestionLabel: "Next step:",
@@ -487,6 +540,12 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       healthReady: "AI & தேடல் தயார்",
       healthDegraded: "அமைப்பு சரிபார்ப்பு தேவை",
     },
+    nav: {
+      discover: "தேடல் & மின்னஞ்சல்",
+      dashboard: "முகப்புப் பலகை",
+      tracker: "விண்ணப்ப கண்காணிப்பு",
+      assistant: "தொழில் வழிகாட்டி AI",
+    },
     requestForm: {
       title: "தேடலைத் தொடங்கு",
       helper:
@@ -497,8 +556,20 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       presetsLabel: "விரைவு உதாரணங்கள்",
       presets: {
         pythonBengaluru: "Python பயிற்சி • பெங்களூரு",
-        reactChennaiTa: "React வாய்ப்புகள் • சென்னை (தமிழ்)",
         aerospaceMars: "பாதுகாப்பு சோதனை (செவ்வாய்)",
+      },
+      workModeLabel: "பணி முறை",
+      workModes: {
+        any: "எந்த முறையும்",
+        remote: "தொலைநிலை (Remote)",
+        hybrid: "கலப்பு (Hybrid)",
+        onsite: "நேரடி அலுவலகம்",
+      },
+      experienceLabel: "அனுபவ நிலை",
+      experienceOptions: {
+        any: "எந்த நிலையும்",
+        internship: "பயிற்சி / மாணவர்",
+        entryLevel: "தொடக்க நிலை / Fresher",
       },
       toneLabel: "மின்னஞ்சல் தொனி",
       tones: {
@@ -627,6 +698,13 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       wordsLabel: "சொற்கள்",
       charsLabel: "எழுத்துகள்",
       selectAllLabel: "அனைத்தையும் தேர்ந்தெடு",
+      whatNextTitle: "அடுத்து என்ன நடக்கும்?",
+      whatNextBody:
+        "உங்கள் ஒப்புதலுக்குப் பிறகு இந்த மின்னஞ்சல் .example.com சோதனைப் பெட்டிக்கு பாதுகாப்பாக அனுப்பப்பட்டது (உண்மையான நிறுவன முகவரிக்கு அனுப்பப்படவில்லை). Gmail/LinkedIn வழியாக அனுப்ப 'மின்னஞ்சலை நகலெடு' அழுத்தவும், அல்லது 4-நாள் நினைவூட்டலுடன் 'விண்ணப்பித்ததாகக் குறி' என்பதைக் கிளிக் செய்யவும்.",
+      copyFinalButton: "மின்னஞ்சலை நகலெடு",
+      markAppliedButton: "விண்ணப்பித்ததாகக் குறி (4-நாள் நினைவூட்டல்)",
+      markedAppliedBadge: "கண்காணிப்பில் சேர்க்கப்பட்டது",
+      openTrackerButton: "விண்ணப்ப கண்காணிப்பைத் திற",
     },
     workspace: {
       tabRoles: "பொருந்திய வாய்ப்புகள்",
@@ -635,6 +713,8 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       sentBadge: "அனுப்பப்பட்டது",
       loadingMessage:
         "நேரலை வாய்ப்புகளைத் தேடி, நிறுவன தொழில்நுட்பத்தையும் பொருத்தத்தையும் சரிபார்க்கிறது...",
+      clarificationTitle: "தேடுவதற்கு முன் தெளிவு தேவை",
+      clarificationSuggestionsLabel: "உடனே இயக்க கீழே உள்ள ஒன்றைத் தேர்ந்தெடுக்கவும்:",
       safeFailureBadge: "பாதுகாப்பான நிறுத்தம் • கற்பனை முடிவுகள் இல்லை",
       safeFailureHeading: "கற்பனை வாய்ப்புகளை உருவாக்காமல் பாதுகாப்பாக நின்றது",
       suggestionLabel: "அடுத்த படி:",
@@ -774,6 +854,12 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       healthReady: "AI और खोज तैयार",
       healthDegraded: "सेटअप जांच आवश्यक",
     },
+    nav: {
+      discover: "खोज और ईमेल",
+      dashboard: "डैशबोर्ड",
+      tracker: "आवेदन ट्रैकर",
+      assistant: "करियर सहायक AI",
+    },
     requestForm: {
       title: "खोज शुरू करें",
       helper:
@@ -784,8 +870,20 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       presetsLabel: "त्वरित उदाहरण",
       presets: {
         pythonBengaluru: "Python इंटर्नशिप • बेंगलुरु",
-        reactChennaiTa: "React भूमिकाएं • चेन्नई (தமிழ்)",
         aerospaceMars: "सुरक्षित विफलता परीक्षण",
+      },
+      workModeLabel: "कार्य मोड",
+      workModes: {
+        any: "कोई भी मोड",
+        remote: "रिमोट (Work from Home)",
+        hybrid: "हाइब्रिड",
+        onsite: "ऑनसाइट / ऑफिस",
+      },
+      experienceLabel: "अनुभव स्तर",
+      experienceOptions: {
+        any: "कोई भी स्तर",
+        internship: "इंटर्नशिप / छात्र",
+        entryLevel: "एंट्री-लेवल / फ्रेशर",
       },
       toneLabel: "ईमेल टोन",
       tones: {
@@ -914,6 +1012,13 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       wordsLabel: "शब्द",
       charsLabel: "अक्षर",
       selectAllLabel: "सभी चुनें",
+      whatNextTitle: "आगे क्या होगा?",
+      whatNextBody:
+        "आपकी स्वीकृति के बाद यह संदेश एक बार उपयोग होने वाले सुरक्षा लॉक से गुजरकर .example.com सैंडबॉक्स इनबॉक्स में भेजा गया (किसी वास्तविक कंपनी को ईमेल नहीं गया)। Gmail या LinkedIn से भेजने के लिए 'अंतिम ईमेल कॉपी करें' दबाएं, या 4-दिन के रिमाइंडर के साथ 'आवेदित चिह्नित करें' क्लिक करें।",
+      copyFinalButton: "अंतिम ईमेल कॉपी करें",
+      markAppliedButton: "आवेदित चिह्नित करें (4-दिन रिमाइंडर)",
+      markedAppliedBadge: "ट्रैकर में आवेदित दर्ज",
+      openTrackerButton: "आवेदन ट्रैकर खोलें",
     },
     workspace: {
       tabRoles: "मिलते अवसर",
@@ -922,6 +1027,8 @@ const LABELS_BY_LANG: Record<LanguageCode, UiLabels> = {
       sentBadge: "भेजा गया",
       loadingMessage:
         "लाइव अवसर खोज रहा है, कंपनी के टेक स्टैक की जांच कर रहा है और फ़िट स्कोर निकाल रहा है...",
+      clarificationTitle: "खोजने से पहले स्पष्टीकरण आवश्यक",
+      clarificationSuggestionsLabel: "तुरंत चलाने के लिए कोई सुझाव चुनें:",
       safeFailureBadge: "सुरक्षित रोक • कोई काल्पनिक परिणाम नहीं",
       safeFailureHeading: "बिना काल्पनिक अवसर बनाए सुरक्षित रूप से रुक गया",
       suggestionLabel: "अगला कदम:",

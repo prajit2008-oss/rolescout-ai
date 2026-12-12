@@ -56,6 +56,10 @@ interface ResultsWorkspaceProps {
   canBroadenRetry: boolean;
   trackedUrls?: Set<string>;
   onTrackRole?: (role: RoleResult) => Promise<void>;
+  onOpenTracker?: () => void;
+  onMarkAppliedFromReceipt?: (
+    previews: ConfirmActionResponse["previews"]
+  ) => Promise<void>;
   onAskAssistant?: (role: RoleResult) => void;
   onSelectRefinement?: (prompt: string) => void;
   onConfirmOutreach: (editedDrafts: OutreachDraft[]) => Promise<void>;
@@ -102,6 +106,8 @@ export function ResultsWorkspace({
   canBroadenRetry,
   trackedUrls,
   onTrackRole,
+  onOpenTracker,
+  onMarkAppliedFromReceipt,
   onAskAssistant,
   onSelectRefinement,
   onConfirmOutreach,
@@ -176,7 +182,7 @@ export function ResultsWorkspace({
               id="clarification-heading"
               className="text-lg font-semibold text-[#172033]"
             >
-              Clarification Needed Before Searching
+              {labels.workspace.clarificationTitle}
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
               {agentResponse.clarificationQuestion ?? agentResponse.criticSummary}
@@ -188,7 +194,7 @@ export function ResultsWorkspace({
         agentResponse.suggestedRefinements.length > 0 ? (
           <div className="space-y-2 pt-2">
             <p className="text-xs font-medium text-slate-500">
-              Choose a suggested search to run immediately:
+              {labels.workspace.clarificationSuggestionsLabel}
             </p>
             <div className="flex flex-wrap gap-2">
               {agentResponse.suggestedRefinements.map((suggestion) => (
@@ -492,6 +498,7 @@ export function ResultsWorkspace({
             headerActions={exportActions}
             trackedUrls={trackedUrls}
             onTrackRole={onTrackRole}
+            onOpenTracker={onOpenTracker}
             onAskAssistant={onAskAssistant}
           />
         ) : agentResponse.pendingAction ? (
@@ -516,6 +523,8 @@ export function ResultsWorkspace({
               labels={labels.confirmationPanel}
               onConfirm={onConfirmOutreach}
               onCancel={onCancelOutreach}
+              onMarkAppliedFromReceipt={onMarkAppliedFromReceipt}
+              onOpenTracker={onOpenTracker}
             />
           )
         ) : null}

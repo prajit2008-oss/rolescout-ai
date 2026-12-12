@@ -41,13 +41,6 @@ const PRESET_CHIPS: ReadonlyArray<PresetChip> = [
       "Find 4 Python backend internships in Bengaluru, verify their GitHub tech stack, score my fit, and draft outreach emails.",
   },
   {
-    id: "react-chennai-ta",
-    labelKey: "reactChennaiTa",
-    prompt:
-      "சென்னையில் உள்ள Frontend React internship 4 தேடி, GitHub stack சரிபார்த்து, outreach email draft உருவாக்கு.",
-    language: "ta",
-  },
-  {
     id: "aerospace-mars",
     labelKey: "aerospaceMars",
     prompt:
@@ -191,7 +184,7 @@ export function RequestForm({
               htmlFor="work-arrangement-select"
               className="block text-xs font-medium text-slate-700 mb-1.5"
             >
-              Work Mode
+              {labels.workModeLabel}
             </label>
             <select
               id="work-arrangement-select"
@@ -201,10 +194,10 @@ export function RequestForm({
               }
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             >
-              <option value="any">Any Arrangement</option>
-              <option value="remote">Remote Only</option>
-              <option value="hybrid">Hybrid</option>
-              <option value="onsite">Onsite / In-Office</option>
+              <option value="any">{labels.workModes.any}</option>
+              <option value="remote">{labels.workModes.remote}</option>
+              <option value="hybrid">{labels.workModes.hybrid}</option>
+              <option value="onsite">{labels.workModes.onsite}</option>
             </select>
           </div>
 
@@ -213,7 +206,7 @@ export function RequestForm({
               htmlFor="experience-level-select"
               className="block text-xs font-medium text-slate-700 mb-1.5"
             >
-              Experience Level
+              {labels.experienceLabel}
             </label>
             <select
               id="experience-level-select"
@@ -225,9 +218,13 @@ export function RequestForm({
               }
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             >
-              <option value="any">Any Level</option>
-              <option value="internship">Internship / Student</option>
-              <option value="entry_level">Entry-Level / Fresher</option>
+              <option value="any">{labels.experienceOptions.any}</option>
+              <option value="internship">
+                {labels.experienceOptions.internship}
+              </option>
+              <option value="entry_level">
+                {labels.experienceOptions.entryLevel}
+              </option>
             </select>
           </div>
         </div>
