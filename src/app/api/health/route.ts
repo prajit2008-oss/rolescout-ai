@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { connection } from "next/server";
 import {
   GEMINI_MODEL_CHAIN,
   GROQ_MODEL_CHAIN,
   isConfiguredSecret,
 } from "@/lib/config/models";
 
-export async function GET(): Promise<NextResponse> {
-  await connection();
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
+export async function GET(): Promise<NextResponse> {
   const geminiKey1 = isConfiguredSecret(process.env.GEMINI_API_KEY_1);
   const geminiKey2 = isConfiguredSecret(process.env.GEMINI_API_KEY_2);
   const groq = isConfiguredSecret(process.env.GROQ_API_KEY);

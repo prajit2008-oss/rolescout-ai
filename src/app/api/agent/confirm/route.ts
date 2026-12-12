@@ -10,6 +10,8 @@ import {
 } from "@/lib/schemas/agent";
 import { sendOutreachSandbox } from "@/lib/tools/sendOutreachSandbox";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(req: Request): Promise<NextResponse> {
