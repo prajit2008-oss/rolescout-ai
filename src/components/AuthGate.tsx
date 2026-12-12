@@ -288,11 +288,11 @@ export function AuthGate({
         <div className="w-full max-w-5xl space-y-6">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
-              Choose how you want to enter RoleScout AI
+              Welcome to RoleScout AI
             </h1>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Sign in for permanent cross-device career memory, or start an
-              isolated guest session in one click with zero credentials required.
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Your intelligent career journey starts here. Sign in for permanent
+              cross-device history, or explore instantly as a Guest / Judge.
             </p>
           </div>
 
@@ -345,11 +345,11 @@ export function AuthGate({
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
             {/* Path A: Normal Users */}
             <section
               aria-labelledby="normal-auth-heading"
-              className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-7 flex flex-col justify-between"
+              className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-7 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-3 flex-wrap pb-4 border-b border-slate-100">
@@ -624,6 +624,27 @@ export function AuthGate({
               </div>
             </section>
 
+            {/* Mobile / Tablet Visual Separator */}
+            <div className="flex lg:hidden items-center gap-3 my-1" aria-hidden="true">
+              <div className="h-px flex-1 bg-slate-200" />
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Or instant access
+              </span>
+              <div className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            {/* Desktop Vertical Separator */}
+            <div
+              className="hidden lg:flex lg:col-span-1 flex-col items-center justify-center gap-3"
+              aria-hidden="true"
+            >
+              <div className="w-px flex-1 bg-slate-200" />
+              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 shadow-xs">
+                OR
+              </span>
+              <div className="w-px flex-1 bg-slate-200" />
+            </div>
+
             {/* Path B: One-Click Guest / Judge Access */}
             <section
               aria-labelledby="guest-auth-heading"
@@ -643,7 +664,7 @@ export function AuthGate({
                     Instant Workspace Access
                   </h2>
                   <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                    Explore RoleScout AI instantly. No registration or password
+                    Explore the complete platform instantly. No account
                     required.
                   </p>
                 </div>

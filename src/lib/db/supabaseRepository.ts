@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AppError, NotFoundError } from "@/lib/errors";
 import {
+  RoleResultSchema,
   TrackedApplicationSchema,
   UserProfileSchema,
   type ApplicationStatus,
@@ -134,8 +135,10 @@ export async function getSupabaseWorkspaceSnapshot(
       .limit(20),
     supabase
       .from("discovered_opportunities")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId),
+      .select("payload", { count: "exact" })
+      .eq("user_id", userId)
+      .order("discovered_at", { ascending: false })
+      .limit(6),
     supabase
       .from("audit_logs")
       .select("*")
@@ -210,13 +213,24 @@ export async function getSupabaseWorkspaceSnapshot(
     })
   );
 
+  const recentOpportunities: RoleResult[] = [];
+  if (Array.isArray(oppsRes.data)) {
+    for (const row of oppsRes.data as Array<{ payload?: unknown }>) {
+      const parsed = RoleResultSchema.safeParse(row.payload);
+      if (parsed.success) {
+        recentOpportunities.push(parsed.data);
+      }
+    }
+  }
+
   return {
     storageMode: "supabase" as const,
     profile,
     applications: apps,
     searchRuns,
     auditLogs,
-    discoveredCount: oppsRes.count ?? 0,
+    discoveredCount: oppsRes.count ?? recentOpportunities.length,
+    recentOpportunities,
   };
 }
 

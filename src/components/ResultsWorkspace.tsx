@@ -4,16 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertOctagon,
   AlertTriangle,
+  Bookmark,
   CalendarPlus,
   Check,
   CheckCircle2,
   ClipboardCopy,
   Download,
   Edit3,
+  ExternalLink,
   FileText,
   GitBranch,
+  History,
   Info,
   MailCheck,
+  MessageSquareText,
   RotateCcw,
   SearchCheck,
   Send,
@@ -46,6 +50,7 @@ export type WorkspaceViewState =
 interface ResultsWorkspaceProps {
   viewState: WorkspaceViewState;
   agentResponse: AgentRunResponse | null;
+  recentOpportunities?: RoleResult[];
   errorMessage: string | null;
   dispatchResult: ConfirmActionResponse | null;
   isCancelled: boolean;
@@ -97,6 +102,7 @@ function formatMarkdownBrief(results: RoleResult[]): string {
 export function ResultsWorkspace({
   viewState,
   agentResponse,
+  recentOpportunities = [],
   errorMessage,
   dispatchResult,
   isCancelled,
@@ -617,6 +623,92 @@ export function ResultsWorkspace({
           {labels.header.sandboxCompact}
         </span>
       </div>
+
+      {recentOpportunities.length > 0 ? (
+        <div className="mt-6 pt-5 border-t border-slate-200 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <History className="h-4 w-4 text-indigo-600 shrink-0" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-slate-900">
+                Restored Workspace Discoveries ({recentOpportunities.length})
+              </h3>
+            </div>
+            <span className="text-[11px] font-medium text-slate-500">
+              Saved from previous session runs
+            </span>
+          </div>
+          <div className="space-y-2.5">
+            {recentOpportunities.slice(0, 4).map((role) => {
+              const isTracked = Boolean(trackedUrls?.has(role.sourceUrl));
+              return (
+                <div
+                  key={`restored-${role.id}`}
+                  className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-900">
+                        {role.company}
+                      </span>
+                      <span className="rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
+                        Fit {role.fitScore}/100
+                      </span>
+                      <span className="text-[11px] text-slate-500">
+                        {role.location}
+                      </span>
+                    </div>
+                    <p className="text-xs font-medium text-slate-700 truncate">
+                      {role.roleTitle}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <a
+                      href={role.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      <span>Posting</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    </a>
+                    {onTrackRole ? (
+                      isTracked && onOpenTracker ? (
+                        <button
+                          type="button"
+                          onClick={onOpenTracker}
+                          className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-teal-50 px-2.5 py-1 text-[11px] font-medium text-teal-800 hover:bg-teal-100"
+                        >
+                          <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>Tracked</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void onTrackRole(role)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                        >
+                          <Bookmark className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>Save</span>
+                        </button>
+                      )
+                    ) : null}
+                    {onAskAssistant ? (
+                      <button
+                        type="button"
+                        onClick={() => onAskAssistant(role)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        <MessageSquareText className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>Coach</span>
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

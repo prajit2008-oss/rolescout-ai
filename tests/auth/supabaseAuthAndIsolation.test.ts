@@ -103,6 +103,7 @@ vi.mock("@/lib/db/supabaseRepository", () => ({
       searchRuns: [],
       auditLogs: [],
       discoveredCount: 0,
+      recentOpportunities: [],
     };
   },
   saveSupabaseProfile: async (

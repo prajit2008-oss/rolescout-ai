@@ -23,6 +23,7 @@ import {
   AuditTrailEntrySchema,
   ConfirmActionResponseSchema,
   DEFAULT_BLUEPRINT_PLAN,
+  RoleResultSchema,
   TrackedApplicationSchema,
   UserProfileSchema,
   type AgentRunResponse,
@@ -96,6 +97,7 @@ const WorkspaceApiResponseSchema = z.object({
   ),
   auditLogs: z.array(AuditTrailEntrySchema),
   discoveredCount: z.number().int().nonnegative(),
+  recentOpportunities: z.array(RoleResultSchema).default([]),
 });
 
 function toPastRunSummaryStatus(status: string): PastRunSummary["status"] {
@@ -174,6 +176,9 @@ export function RoleScoutShell({
   const [searchRuns, setSearchRuns] = useState<StoredSearchRun[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditTrailEntry[]>([]);
   const [discoveredCount, setDiscoveredCount] = useState<number>(0);
+  const [recentOpportunities, setRecentOpportunities] = useState<RoleResult[]>(
+    []
+  );
   const [assistantRoleId, setAssistantRoleId] = useState<string | null>(null);
 
   const [isRunning, setIsRunning] = useState<boolean>(false);
@@ -211,6 +216,7 @@ export function RoleScoutShell({
       setSearchRuns(parsed.data.searchRuns);
       setAuditLogs(parsed.data.auditLogs);
       setDiscoveredCount(parsed.data.discoveredCount);
+      setRecentOpportunities(parsed.data.recentOpportunities);
     } catch {
       // Ignore transient offline workspace refresh
     }
@@ -248,6 +254,7 @@ export function RoleScoutShell({
             setSearchRuns(parsedWs.data.searchRuns);
             setAuditLogs(parsedWs.data.auditLogs);
             setDiscoveredCount(parsedWs.data.discoveredCount);
+            setRecentOpportunities(parsedWs.data.recentOpportunities);
 
             const currentMem = getSessionMemorySnapshot();
             const serverRuns: PastRunSummary[] = parsedWs.data.searchRuns
@@ -928,7 +935,11 @@ export function RoleScoutShell({
         ) : mainTab === "assistant" ? (
           <CareerAssistantPanel
             language={language}
-            availableRoles={agentResponse?.results ?? []}
+            availableRoles={
+              agentResponse?.results.length
+                ? agentResponse.results
+                : recentOpportunities
+            }
             initialSelectedRoleId={assistantRoleId}
             onSessionExpired={onSessionExpired}
           />
@@ -967,6 +978,7 @@ export function RoleScoutShell({
               <ResultsWorkspace
                 viewState={workspaceViewState}
                 agentResponse={agentResponse}
+                recentOpportunities={recentOpportunities}
                 errorMessage={runError}
                 dispatchResult={dispatchResult}
                 isCancelled={isCancelled}

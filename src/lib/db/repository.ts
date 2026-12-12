@@ -55,6 +55,7 @@ export interface WorkspaceSnapshot {
   searchRuns: StoredSearchRun[];
   auditLogs: AuditTrailEntry[];
   discoveredCount: number;
+  recentOpportunities?: RoleResult[];
 }
 
 const DEFAULT_SERVER_PROFILE: UserProfile = {
@@ -490,6 +491,7 @@ export async function getWorkspaceSnapshot(
         createdAt: row.created_at.toISOString(),
       })),
       discoveredCount: Number.parseInt(oppsRes.rows[0]?.total ?? "0", 10) || 0,
+      recentOpportunities: [],
     };
   }
 
@@ -503,6 +505,7 @@ export async function getWorkspaceSnapshot(
       searchRuns: [],
       auditLogs: [],
       discoveredCount: 0,
+      recentOpportunities: [],
     };
   }
 
@@ -513,6 +516,7 @@ export async function getWorkspaceSnapshot(
     searchRuns: bucket.searchRuns,
     auditLogs: bucket.auditLogs,
     discoveredCount: bucket.discoveredUrls.length,
+    recentOpportunities: [],
   };
 }
 
