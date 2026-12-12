@@ -1,13 +1,15 @@
 "use client";
 
 import { Compass, ShieldCheck, User } from "lucide-react";
+import type { UiLabels } from "@/lib/i18n/labels";
 import type { LanguageCode } from "@/lib/schemas/agent";
 
 interface HeaderProps {
   language: LanguageCode;
   onLanguageChange: (language: LanguageCode) => void;
-  showProfileNotice: boolean;
-  onToggleProfileNotice: () => void;
+  skillCount: number;
+  labels: UiLabels["header"];
+  onOpenProfile: () => void;
 }
 
 const LANGUAGE_OPTIONS: ReadonlyArray<{ code: LanguageCode; label: string }> = [
@@ -19,8 +21,9 @@ const LANGUAGE_OPTIONS: ReadonlyArray<{ code: LanguageCode; label: string }> = [
 export function Header({
   language,
   onLanguageChange,
-  showProfileNotice,
-  onToggleProfileNotice,
+  skillCount,
+  labels,
+  onOpenProfile,
 }: HeaderProps) {
   return (
     <header className="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
@@ -28,14 +31,17 @@ export function Header({
         {/* Left brand lockup */}
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
-            <Compass className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" aria-hidden="true" />
+            <Compass
+              className="h-4 w-4 sm:h-5 sm:w-5 shrink-0"
+              aria-hidden="true"
+            />
           </div>
           <div className="min-w-0">
             <h1 className="text-sm sm:text-base font-semibold tracking-tight text-slate-900 truncate leading-tight">
               RoleScout AI
             </h1>
             <p className="text-xs text-slate-500 hidden sm:block truncate leading-tight mt-0.5">
-              Autonomous Career Agent
+              {labels.subtitle}
             </p>
           </div>
         </div>
@@ -44,16 +50,18 @@ export function Header({
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <div
             className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2 sm:px-3 py-1 text-[11px] sm:text-xs font-medium text-emerald-700 shrink-0"
-            title="Sandbox Mode — outreach emails are staged for preview and never sent to external recipients"
+            title={labels.sandboxBadge}
           >
             <ShieldCheck
               className="h-3.5 w-3.5 text-emerald-600 shrink-0"
               aria-hidden="true"
             />
-            <span className="hidden md:inline whitespace-nowrap">
-              Sandbox Mode • No Real Emails Sent
+            <span className="hidden lg:inline whitespace-nowrap">
+              {labels.sandboxBadge}
             </span>
-            <span className="md:hidden whitespace-nowrap">Sandbox</span>
+            <span className="lg:hidden whitespace-nowrap">
+              {labels.sandboxCompact}
+            </span>
           </div>
 
           <div
@@ -83,17 +91,15 @@ export function Header({
 
           <button
             type="button"
-            aria-expanded={showProfileNotice}
-            onClick={onToggleProfileNotice}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2 sm:px-3 py-1.5 text-xs font-medium transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
-              showProfileNotice
-                ? "border-indigo-300 bg-indigo-50 text-indigo-700"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-            }`}
+            onClick={onOpenProfile}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 sm:px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
             <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="sr-only sm:not-sr-only whitespace-nowrap">
-              Profile &amp; Memory
+              {labels.profileButton}
+            </span>
+            <span className="inline-flex items-center justify-center rounded-full bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 tabular-nums shrink-0">
+              {skillCount}
             </span>
           </button>
         </div>

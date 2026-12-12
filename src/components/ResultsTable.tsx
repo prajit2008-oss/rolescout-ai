@@ -2,11 +2,13 @@
 
 import type React from "react";
 import { Code2, ExternalLink, MapPin, ShieldCheck } from "lucide-react";
+import type { UiLabels } from "@/lib/i18n/labels";
 import type { ConfidenceLevel, RoleResult } from "@/lib/schemas/agent";
 
 interface ResultsTableProps {
   results: RoleResult[];
   criticSummary: string;
+  labels: UiLabels["resultsTable"];
   headerActions?: React.ReactNode;
 }
 
@@ -59,6 +61,7 @@ function getConfidencePill(confidence: ConfidenceLevel): {
 export function ResultsTable({
   results,
   criticSummary,
+  labels,
   headerActions,
 }: ResultsTableProps) {
   return (
@@ -78,7 +81,7 @@ export function ResultsTable({
                 id="verified-roles-heading"
                 className="text-sm font-semibold text-emerald-950"
               >
-                Self-Check Critic Audit
+                {labels.criticTitle}
               </h2>
               <p className="text-xs sm:text-sm text-emerald-900 mt-0.5 leading-relaxed">
                 {criticSummary}
@@ -131,7 +134,7 @@ export function ResultsTable({
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-[11px] font-medium uppercase tracking-wide">
-                        Fit Score
+                        {labels.fitScoreLabel}
                       </span>
                       <span className="text-sm font-bold tabular-nums">
                         {role.fitScore}/100
@@ -166,7 +169,7 @@ export function ResultsTable({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-700 hover:border-indigo-200 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                   >
-                    <span>Verified Source</span>
+                    <span>{labels.sourceLinkLabel}</span>
                     <ExternalLink
                       className="h-3.5 w-3.5 shrink-0"
                       aria-hidden="true"
@@ -182,10 +185,10 @@ export function ResultsTable({
                     >
                       <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>
-                        GitHub Stack
+                        {labels.githubVerifiedLabel}
                         {role.githubTopLanguages.length > 0
                           ? `: ${role.githubTopLanguages.slice(0, 3).join(", ")}`
-                          : " Verified"}
+                          : ""}
                       </span>
                       <ExternalLink
                         className="h-3 w-3 shrink-0"
@@ -195,7 +198,7 @@ export function ResultsTable({
                   ) : (
                     <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-500">
                       <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>GitHub org unverified</span>
+                      <span>{labels.githubUnverifiedLabel}</span>
                     </span>
                   )}
                 </div>
@@ -205,7 +208,7 @@ export function ResultsTable({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
-                    Matched Skills
+                    {labels.matchedSkillsLabel}
                   </p>
                   {role.matchedSkills.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
@@ -227,7 +230,7 @@ export function ResultsTable({
 
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
-                    Skills to Build
+                    {labels.missingSkillsLabel}
                   </p>
                   {role.missingSkills.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">

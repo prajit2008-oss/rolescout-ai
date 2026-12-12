@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
+import type { UiLabels } from "@/lib/i18n/labels";
 import type { LanguageCode, OutreachTone } from "@/lib/schemas/agent";
 
 interface RequestFormProps {
@@ -9,6 +10,7 @@ interface RequestFormProps {
   onPromptChange: (prompt: string) => void;
   tone: OutreachTone;
   onToneChange: (tone: OutreachTone) => void;
+  labels: UiLabels["requestForm"];
   onApplyPreset: (presetPrompt: string, presetLanguage?: LanguageCode) => void;
   onSubmitRequest: () => void;
   isSubmitting: boolean;
@@ -43,22 +45,23 @@ const PRESET_CHIPS: ReadonlyArray<PresetChip> = [
   },
 ];
 
-const TONE_OPTIONS: ReadonlyArray<{ value: OutreachTone; label: string }> = [
-  { value: "concise", label: "Concise" },
-  { value: "warm", label: "Warm" },
-  { value: "direct", label: "Direct" },
-];
-
 export function RequestForm({
   prompt,
   onPromptChange,
   tone,
   onToneChange,
+  labels,
   onApplyPreset,
   onSubmitRequest,
   isSubmitting,
 }: RequestFormProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  const toneOptions: ReadonlyArray<{ value: OutreachTone; label: string }> = [
+    { value: "concise", label: labels.tones.concise },
+    { value: "warm", label: labels.tones.warm },
+    { value: "direct", label: labels.tones.direct },
+  ];
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -88,11 +91,9 @@ export function RequestForm({
           id="start-task-heading"
           className="text-base font-semibold text-slate-900 tracking-tight"
         >
-          Start a Task
+          {labels.title}
         </h2>
-        <p className="text-sm text-slate-600 mt-1">
-          Describe target roles, location, tech verification, and outreach goals.
-        </p>
+        <p className="text-sm text-slate-600 mt-1">{labels.helper}</p>
       </div>
 
       <form
@@ -106,7 +107,7 @@ export function RequestForm({
             htmlFor="agent-prompt"
             className="block text-xs font-medium text-slate-700 mb-1.5"
           >
-            Role search &amp; outreach brief
+            {labels.title}
           </label>
           <textarea
             id="agent-prompt"
@@ -124,7 +125,7 @@ export function RequestForm({
             }}
             aria-invalid={validationError ? "true" : undefined}
             aria-describedby={validationError ? "prompt-error" : "prompt-hint"}
-            placeholder="e.g., Find 4 full-stack TypeScript internships in Bengaluru, verify their GitHub stack, score my fit, and draft outreach emails."
+            placeholder={labels.placeholder}
             className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-2 focus:outline-transparent focus:ring-2 resize-y min-h-[104px] ${
               validationError
                 ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
@@ -148,7 +149,7 @@ export function RequestForm({
         {/* Preset chips */}
         <div>
           <p className="text-xs font-medium text-slate-600 mb-2">
-            Quick presets
+            {labels.presetsLabel}
           </p>
           <div className="flex flex-wrap gap-2">
             {PRESET_CHIPS.map((chip) => (
@@ -173,14 +174,14 @@ export function RequestForm({
             id="outreach-tone-label"
             className="block text-xs font-medium text-slate-700 mb-1.5"
           >
-            Outreach Tone
+            {labels.toneLabel}
           </span>
           <div
             role="group"
             aria-labelledby="outreach-tone-label"
             className="grid grid-cols-3 rounded-lg bg-slate-100 p-1 border border-slate-200"
           >
-            {TONE_OPTIONS.map((option) => {
+            {toneOptions.map((option) => {
               const isSelected = tone === option.value;
               return (
                 <button
@@ -209,12 +210,12 @@ export function RequestForm({
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-              <span>Running RoleScout Agent...</span>
+              <span>{labels.runningButton}</span>
             </>
           ) : (
             <>
               <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Run RoleScout Agent</span>
+              <span>{labels.submitButton}</span>
             </>
           )}
         </button>

@@ -1,8 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { UserCheck, X } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { z } from "zod";
+import { getUiLabels } from "@/lib/i18n/labels";
 import {
   AgentRunResponseSchema,
   ConfirmActionResponseSchema,
@@ -13,7 +19,18 @@ import {
   type OutreachDraft,
   type OutreachTone,
   type PlanStep,
+  type UserProfile,
 } from "@/lib/schemas/agent";
+import {
+  appendPastRun,
+  clearPastRuns,
+  getServerSessionMemorySnapshot,
+  getSessionMemorySnapshot,
+  markPastRunDispatched,
+  saveSessionMemory,
+  subscribeSessionMemory,
+  type PastRunSummary,
+} from "@/lib/storage/memory";
 import { Header } from "@/components/Header";
 import { RequestForm } from "@/components/RequestForm";
 import {
@@ -24,6 +41,7 @@ import {
   ResultsWorkspace,
   type WorkspaceViewState,
 } from "@/components/ResultsWorkspace";
+import { ProfileMemoryDrawer } from "@/components/ProfileMemoryDrawer";
 
 const SafeErrorResponseSchema = z.object({
   message: z.string(),
@@ -42,16 +60,24 @@ function buildOptimisticRunningPlan(activeStepNumber: number): PlanStep[] {
 }
 
 export function RoleScoutShell() {
+  const memory = useSyncExternalStore(
+    subscribeSessionMemory,
+    getSessionMemorySnapshot,
+    getServerSessionMemorySnapshot
+  );
+
+  const language = memory.profile.language;
+  const tone = memory.profile.tone;
+
   const [prompt, setPrompt] = useState<string>("");
-  const [language, setLanguage] = useState<LanguageCode>("en");
-  const [tone, setTone] = useState<OutreachTone>("concise");
-  const [showProfileNotice, setShowProfileNotice] = useState<boolean>(false);
+  const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
 
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [optimisticStep, setOptimisticStep] = useState<number>(1);
   const [agentResponse, setAgentResponse] = useState<AgentRunResponse | null>(
     null
   );
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [dispatchResult, setDispatchResult] =
     useState<ConfirmActionResponse | null>(null);
   const [isCancelled, setIsCancelled] = useState<boolean>(false);
@@ -73,14 +99,52 @@ export function RoleScoutShell() {
     };
   }, [isRunning]);
 
+  const labels = useMemo(() => getUiLabels(language), [language]);
+
+  const handleLanguageChange = useCallback((nextLanguage: LanguageCode) => {
+    const latest = getSessionMemorySnapshot();
+    saveSessionMemory({
+      ...latest,
+      profile: {
+        ...latest.profile,
+        language: nextLanguage,
+      },
+    });
+  }, []);
+
+  const handleToneChange = useCallback((nextTone: OutreachTone) => {
+    const latest = getSessionMemorySnapshot();
+    saveSessionMemory({
+      ...latest,
+      profile: {
+        ...latest.profile,
+        tone: nextTone,
+      },
+    });
+  }, []);
+
   const executeAgentRun = useCallback(
-    async (relaxConstraints: boolean) => {
+    async (
+      relaxConstraints: boolean,
+      overrides?: {
+        prompt?: string;
+        language?: LanguageCode;
+        tone?: OutreachTone;
+      }
+    ) => {
+      const latestMemory = getSessionMemorySnapshot();
+      const effectivePrompt = overrides?.prompt ?? prompt;
+      const effectiveLanguage =
+        overrides?.language ?? latestMemory.profile.language;
+      const effectiveTone = overrides?.tone ?? latestMemory.profile.tone;
+
       setIsRunning(true);
       setOptimisticStep(1);
       setRunError(null);
       setConfirmError(null);
       setDispatchResult(null);
       setIsCancelled(false);
+      setActiveRunId(null);
 
       try {
         const response = await fetch("/api/agent/run", {
@@ -89,10 +153,15 @@ export function RoleScoutShell() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            prompt,
-            language,
-            tone,
+            prompt: effectivePrompt,
+            language: effectiveLanguage,
+            tone: effectiveTone,
             relaxConstraints,
+            profile: {
+              ...latestMemory.profile,
+              language: effectiveLanguage,
+              tone: effectiveTone,
+            },
           }),
         });
 
@@ -116,7 +185,30 @@ export function RoleScoutShell() {
           return;
         }
 
-        setAgentResponse(parsedResult.data);
+        const data = parsedResult.data;
+        setAgentResponse(data);
+
+        const runId =
+          data.pendingAction?.actionId ??
+          (typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `run-${Date.now()}`);
+        setActiveRunId(runId);
+
+        const topResult = data.results[0];
+        const summary: PastRunSummary = {
+          id: runId,
+          timestamp: new Date().toISOString(),
+          prompt: effectivePrompt.trim(),
+          language: effectiveLanguage,
+          tone: effectiveTone,
+          status: data.status,
+          resultCount: data.results.length,
+          topCompany: topResult?.company ?? null,
+          topFitScore: topResult?.fitScore ?? null,
+        };
+
+        appendPastRun(getSessionMemorySnapshot(), summary);
       } catch {
         setAgentResponse(null);
         setRunError(
@@ -126,7 +218,7 @@ export function RoleScoutShell() {
         setIsRunning(false);
       }
     },
-    [prompt, language, tone]
+    [prompt]
   );
 
   const handleApplyPreset = (
@@ -135,7 +227,7 @@ export function RoleScoutShell() {
   ) => {
     setPrompt(presetPrompt);
     if (presetLanguage) {
-      setLanguage(presetLanguage);
+      handleLanguageChange(presetLanguage);
     }
   };
 
@@ -180,6 +272,9 @@ export function RoleScoutShell() {
       }
 
       setDispatchResult(parsedReceipt.data);
+      if (activeRunId) {
+        markPastRunDispatched(getSessionMemorySnapshot(), activeRunId);
+      }
     } catch {
       setConfirmError(
         "Network error while dispatching sandbox outreach. Please retry."
@@ -187,6 +282,37 @@ export function RoleScoutShell() {
     } finally {
       setIsConfirming(false);
     }
+  };
+
+  const handleSaveProfile = (updatedProfile: UserProfile) => {
+    const latest = getSessionMemorySnapshot();
+    saveSessionMemory({
+      ...latest,
+      profile: updatedProfile,
+    });
+  };
+
+  const handleRerunFromHistory = (run: PastRunSummary) => {
+    setPrompt(run.prompt);
+    const latest = getSessionMemorySnapshot();
+    saveSessionMemory({
+      ...latest,
+      profile: {
+        ...latest.profile,
+        language: run.language,
+        tone: run.tone,
+      },
+    });
+    setIsProfileOpen(false);
+    void executeAgentRun(false, {
+      prompt: run.prompt,
+      language: run.language,
+      tone: run.tone,
+    });
+  };
+
+  const handleClearHistory = () => {
+    clearPastRuns(getSessionMemorySnapshot());
   };
 
   const displayedPlan = useMemo<PlanStep[]>(() => {
@@ -221,51 +347,21 @@ export function RoleScoutShell() {
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <Header
         language={language}
-        onLanguageChange={setLanguage}
-        showProfileNotice={showProfileNotice}
-        onToggleProfileNotice={() =>
-          setShowProfileNotice((previous) => !previous)
-        }
+        onLanguageChange={handleLanguageChange}
+        skillCount={memory.profile.skills.length}
+        labels={labels.header}
+        onOpenProfile={() => setIsProfileOpen(true)}
       />
 
       <main className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
-        {showProfileNotice ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-xs"
-          >
-            <div className="flex items-start gap-2.5 min-w-0">
-              <UserCheck
-                className="h-4 w-4 text-indigo-600 mt-0.5 shrink-0"
-                aria-hidden="true"
-              />
-              <p className="leading-snug">
-                <span className="font-medium text-slate-900">
-                  Profile &amp; Memory Drawer:
-                </span>{" "}
-                Candidate profile persistence (skills, preferred locations, and
-                default outreach preferences) connects in Stage 5.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowProfileNotice(false)}
-              aria-label="Close profile notice"
-              className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-            >
-              <X className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </button>
-          </div>
-        ) : null}
-
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 space-y-6">
             <RequestForm
               prompt={prompt}
               onPromptChange={setPrompt}
               tone={tone}
-              onToneChange={setTone}
+              onToneChange={handleToneChange}
+              labels={labels.requestForm}
               onApplyPreset={handleApplyPreset}
               onSubmitRequest={() => void executeAgentRun(false)}
               isSubmitting={isRunning}
@@ -273,6 +369,7 @@ export function RoleScoutShell() {
             <ExecutionTrace
               plan={displayedPlan}
               isRunning={isRunning}
+              labels={labels.executionTrace}
               providerUsed={isRunning ? undefined : agentResponse?.providerUsed}
               modelUsed={isRunning ? undefined : agentResponse?.modelUsed}
               fallbackTriggered={
@@ -294,6 +391,8 @@ export function RoleScoutShell() {
               isCancelled={isCancelled}
               isConfirming={isConfirming}
               confirmError={confirmError}
+              userName={memory.profile.name}
+              labels={labels}
               onConfirmOutreach={handleConfirmOutreach}
               onCancelOutreach={() => setIsCancelled(true)}
               onRetry={() => void executeAgentRun(false)}
@@ -302,6 +401,23 @@ export function RoleScoutShell() {
           </div>
         </div>
       </main>
+
+      {isProfileOpen ? (
+        <ProfileMemoryDrawer
+          profile={memory.profile}
+          pastRuns={memory.pastRuns}
+          currentLanguage={language}
+          currentTone={tone}
+          labels={labels.profileDrawer}
+          toneLabels={labels.requestForm.tones}
+          onLanguageChange={handleLanguageChange}
+          onToneChange={handleToneChange}
+          onSaveProfile={handleSaveProfile}
+          onRerun={handleRerunFromHistory}
+          onClearHistory={handleClearHistory}
+          onClose={() => setIsProfileOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

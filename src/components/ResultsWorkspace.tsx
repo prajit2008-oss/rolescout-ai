@@ -1,10 +1,11 @@
 "use client";
 
-import type React from "react";
 import {
   AlertOctagon,
   AlertTriangle,
+  CalendarPlus,
   CheckCircle2,
+  Download,
   GitBranch,
   Info,
   MailCheck,
@@ -12,6 +13,12 @@ import {
   SearchCheck,
   Sparkles,
 } from "lucide-react";
+import {
+  buildFollowUpIcs,
+  buildTrackerCsv,
+  downloadTextFile,
+} from "@/lib/export/artifacts";
+import type { UiLabels } from "@/lib/i18n/labels";
 import type {
   AgentRunResponse,
   ConfirmActionResponse,
@@ -35,11 +42,12 @@ interface ResultsWorkspaceProps {
   isCancelled: boolean;
   isConfirming: boolean;
   confirmError: string | null;
+  userName: string;
+  labels: UiLabels;
   onConfirmOutreach: (editedDrafts: OutreachDraft[]) => Promise<void>;
   onCancelOutreach: () => void;
   onRetry: () => void;
   onRetryBroadened: () => void;
-  headerActions?: React.ReactNode;
 }
 
 interface CapabilityCard {
@@ -87,11 +95,12 @@ export function ResultsWorkspace({
   isCancelled,
   isConfirming,
   confirmError,
+  userName,
+  labels,
   onConfirmOutreach,
   onCancelOutreach,
   onRetry,
   onRetryBroadened,
-  headerActions,
 }: ResultsWorkspaceProps) {
   if (viewState === "loading") {
     return (
@@ -145,7 +154,7 @@ export function ResultsWorkspace({
           </div>
           <div className="min-w-0 space-y-1.5">
             <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-              Safe Failure • Zero Hallucinations
+              {labels.executionTrace.safeFailureTitle} • Zero Hallucinations
             </span>
             <h2
               id="safe-failure-heading"
@@ -180,7 +189,7 @@ export function ResultsWorkspace({
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
             <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Broaden Search &amp; Retry</span>
+            <span>{labels.executionTrace.retryButton}</span>
           </button>
         </div>
       </section>
@@ -227,12 +236,53 @@ export function ResultsWorkspace({
   }
 
   if (viewState === "ready" && agentResponse) {
+    const handleExportCsv = () => {
+      const csvContent = buildTrackerCsv(agentResponse.results);
+      downloadTextFile(
+        csvContent,
+        "rolescout-tracker.csv",
+        "text/csv;charset=utf-8"
+      );
+    };
+
+    const handleExportIcs = () => {
+      const icsContent = buildFollowUpIcs(agentResponse.results, userName);
+      downloadTextFile(
+        icsContent,
+        "rolescout-followup.ics",
+        "text/calendar;charset=utf-8"
+      );
+    };
+
+    const exportActions = (
+      <>
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 shadow-xs hover:bg-emerald-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        >
+          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{labels.resultsTable.exportCsvButton}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleExportIcs}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 shadow-xs hover:bg-emerald-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        >
+          <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{labels.resultsTable.exportIcsButton}</span>
+        </button>
+      </>
+    );
+
     return (
       <div className="space-y-6">
         <ResultsTable
           results={agentResponse.results}
           criticSummary={agentResponse.criticSummary}
-          headerActions={headerActions}
+          labels={labels.resultsTable}
+          headerActions={exportActions}
         />
 
         {agentResponse.pendingAction ? (
@@ -257,6 +307,7 @@ export function ResultsWorkspace({
               isSubmitting={isConfirming}
               errorMessage={confirmError}
               dispatchResult={dispatchResult}
+              labels={labels.confirmationPanel}
               onConfirm={onConfirmOutreach}
               onCancel={onCancelOutreach}
             />

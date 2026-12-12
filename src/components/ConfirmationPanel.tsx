@@ -11,6 +11,7 @@ import {
   Lock,
   Send,
 } from "lucide-react";
+import type { UiLabels } from "@/lib/i18n/labels";
 import type {
   ConfirmActionResponse,
   OutreachDraft,
@@ -22,6 +23,7 @@ interface ConfirmationPanelProps {
   isSubmitting: boolean;
   errorMessage: string | null;
   dispatchResult: ConfirmActionResponse | null;
+  labels: UiLabels["confirmationPanel"];
   onConfirm: (editedDrafts: OutreachDraft[]) => Promise<void>;
   onCancel: () => void;
 }
@@ -39,6 +41,7 @@ export function ConfirmationPanel({
   isSubmitting,
   errorMessage,
   dispatchResult,
+  labels,
   onConfirm,
   onCancel,
 }: ConfirmationPanelProps) {
@@ -118,13 +121,11 @@ export function ConfirmationPanel({
                 id="dispatch-receipt-heading"
                 className="text-base font-semibold text-slate-900"
               >
-                {dispatchResult.sentCount} Sandbox Outreach{" "}
-                {dispatchResult.sentCount === 1 ? "Email" : "Emails"} Dispatched
+                {dispatchResult.sentCount} {labels.receiptTitle}
               </h3>
               <p className="text-xs text-slate-600 mt-0.5">
-                Dispatched at{" "}
-                {formatDispatchTimestamp(dispatchResult.dispatchedAt)} • Safe
-                Ethereal Sandbox Mode
+                {formatDispatchTimestamp(dispatchResult.dispatchedAt)} • Ethereal
+                Sandbox
               </p>
             </div>
           </div>
@@ -153,7 +154,7 @@ export function ConfirmationPanel({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                   >
-                    <span>Open Live Email Preview</span>
+                    <span>{labels.openPreviewButton}</span>
                     <ExternalLink
                       className="h-3.5 w-3.5 shrink-0"
                       aria-hidden="true"
@@ -190,12 +191,10 @@ export function ConfirmationPanel({
               id="confirmation-gate-heading"
               className="text-sm sm:text-base font-semibold text-slate-900"
             >
-              Human Confirmation Required — Irreversible Action Gated
+              {labels.lockTitle}
             </h3>
             <p className="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">
-              No emails leave the system until you explicitly approve below.
-              Review or edit any draft — all dispatches route strictly to
-              non-delivering Ethereal Sandbox test addresses.
+              {labels.lockSubtitle}
             </p>
           </div>
         </div>
@@ -257,12 +256,14 @@ export function ConfirmationPanel({
                           className="h-3.5 w-3.5 text-emerald-600 shrink-0"
                           aria-hidden="true"
                         />
-                        <span className="text-emerald-700">Copied</span>
+                        <span className="text-emerald-700">
+                          {labels.copiedButton}
+                        </span>
                       </>
                     ) : (
                       <>
                         <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Copy</span>
+                        <span>{labels.copyButton}</span>
                       </>
                     )}
                   </button>
@@ -328,7 +329,7 @@ export function ConfirmationPanel({
             onClick={onCancel}
             className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60 disabled:cursor-not-allowed transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
-            Cancel &amp; Discard
+            {labels.cancelButton}
           </button>
 
           <button
@@ -343,13 +344,13 @@ export function ConfirmationPanel({
                   className="h-4 w-4 shrink-0 animate-spin"
                   aria-hidden="true"
                 />
-                <span>Dispatching to Sandbox...</span>
+                <span>{labels.sendingButton}</span>
               </>
             ) : (
               <>
                 <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
-                  Approve &amp; Send to Sandbox ({selectedCount})
+                  {labels.approveButton} ({selectedCount})
                 </span>
               </>
             )}
