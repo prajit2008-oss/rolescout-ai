@@ -1,6 +1,7 @@
 # RoleScout AI — Open Innovation Track Submission
 
 **Live Application:** https://rolescout-ai-henna.vercel.app/  
+**Demo Video (< 3 min):** https://youtu.be/VYAvutCLmSc  
 **GitHub Repository:** https://github.com/prajit2008-oss/rolescout-ai  
 **Track:** Open Innovation
 
@@ -24,6 +25,6 @@ RoleScout AI combines a five-stage AI pipeline with deterministic verification t
 
 ## Verified Quality & Security Metrics
 - **TypeScript & Lint:** `0` TS errors (`strict: true`, `noUncheckedIndexedAccess: true`), `0` ESLint warnings.
-- **Automated Vitest Suite (`npm test`):** `37 / 37` tests passing across `8` test files (scoring math, GitHub matching, Tavily filtering, export safety/alignment, prompt-injection & HMAC guardrails, Supabase Auth `401` enforcement & RLS scoping, API integration).
+- **Automated Vitest Suite (`npm test`):** `42 / 42` tests passing across `9` test files (scoring math, GitHub matching, Tavily filtering, export safety/alignment, resume parsing & SSE streaming, prompt-injection & HMAC guardrails, Supabase Auth `401` enforcement & RLS scoping, API integration).
 - **Live 10-Case AI Evaluation (`npm run eval`):** `10 / 10 (100%)` passed across EN, TA, HI, mixed-language, clarification, safe failure, prompt-injection defense, and cryptographic security.
 - **Live Browser QA (`https://rolescout-ai-henna.vercel.app/`):** Verified Guest / Judge instant login, live Bengaluru Python search, GitHub org verification, Application Tracker status updates, full page reload persistence, and `375x812` mobile responsiveness with `0` console or HTTP `4xx`/`5xx` errors.

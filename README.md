@@ -5,6 +5,7 @@
 **Autonomous Multilingual Career Discovery, Verification & Application Workspace**
 
 [![Live App](https://img.shields.io/badge/Live%20App-rolescout--ai--henna.vercel.app-0F172A?style=flat-square&logo=vercel)](https://rolescout-ai-henna.vercel.app/)
+[![Demo Video](https://img.shields.io/badge/Demo%20Video-YouTube%20(%3C3%20min)-DC2626?style=flat-square&logo=youtube)](https://youtu.be/VYAvutCLmSc)
 [![GitHub Repository](https://img.shields.io/badge/GitHub-prajit2008--oss%2Frolescout--ai-4F46E5?style=flat-square&logo=github)](https://github.com/prajit2008-oss/rolescout-ai)
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript)](tsconfig.json)
 [![Supabase RLS](https://img.shields.io/badge/Database-Supabase%20RLS-3ECF8E?style=flat-square&logo=supabase)](db/migrations/002_supabase_auth_rls.sql)
@@ -338,7 +339,8 @@ Captured from live deployment at `https://rolescout-ai-henna.vercel.app/`:
 
 ## 24. Demo Walkthrough
 
-A timed 3-minute live demonstration script aligned with the deployed interface is documented in [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
+- **Demo Video (< 3 min):** https://youtu.be/VYAvutCLmSc
+- **Timed Script:** A timed 3-minute live demonstration script aligned with the deployed interface is documented in [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
 
 ---
 
@@ -366,5 +368,6 @@ A timed 3-minute live demonstration script aligned with the deployed interface i
 ## 27. Project Information
 
 - **Live Deployment:** https://rolescout-ai-henna.vercel.app/
+- **Demo Video:** https://youtu.be/VYAvutCLmSc
 - **Repository:** https://github.com/prajit2008-oss/rolescout-ai
 - **Track:** Open Innovation
