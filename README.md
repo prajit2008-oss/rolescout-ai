@@ -36,6 +36,26 @@ RoleScout AI pairs structured AI language understanding with deterministic verif
 
 ---
 
+### 3.1 Target User & Time Comparison (Manual vs. RoleScout AI)
+
+- **Target User:** Engineering undergraduates and fresh graduates (e.g., B.E. CSE students like Aarav Kumar) searching every week for genuine software, backend, or full-stack internships matching their resume skills and preferred cities.
+- **Recurring Weekly Task:** Extracting skills from a resume, searching trusted job portals, filtering out stale or spam links, checking each company's real tech stack on GitHub, calculating skill gaps, logging applications into a tracker, setting follow-up reminders, and writing tailored outreach emails.
+
+### Time Comparison: Normal Manual Workflow vs. RoleScout AI
+
+| Workflow Step | Normal Manual Process | With RoleScout AI | Time Saved |
+| --- | --- | --- | --- |
+| **1. Resume Skill Parsing & Profile Setup** | Manually reading resume, listing skills, and matching keywords across tabs (~10 min) | **~1 sec** (`Upload Resume .pdf / .txt` or 1-click `Use Sample Resume`) | **~99% faster** |
+| **2. Live Internship Search & Spam Filtering** | Browsing 4–5 job boards, opening links, skipping tutorials & expired posts (~40 min) | **~2–3 sec** (Live `Tavily Search` + trusted portal & freshness filtering) | **~99% faster** |
+| **3. Employer Tech Stack Verification** | Hunting down company GitHub orgs and reading repo languages by hand (~25 min) | **~1–2 sec** (`GitHub REST API` org verification + repo push activity) | **~99% faster** |
+| **4. Skill-Gap Scoring & Tracker Logging** | Comparing job descriptions against skills in a spreadsheet (~20 min) | **< 1 sec** (Deterministic `60 / 25 / 15` Fit Scorer + Supabase Tracker / CSV / `.ics`) | **~99% faster** |
+| **5. Personalized Outreach & Resume Tips** | Writing customized cold emails + tailoring resume bullet highlights (~30 min) | **~2–3 sec** (Multilingual AI drafting + Self-Check Critic + Human Approval Gate) | **~99% faster** |
+| **End-to-End Total (4–5 Roles)** | **~125 minutes (2+ hours)** per batch | **~6–10 seconds** *(live agent run, before your 1-min human review)* | **~750x speedup** |
+
+> Measured live on `https://rolescout-ai-henna.vercel.app/` during end-to-end QA (`1.6s + 2.0s + <1s + <1s + 2.9s` across the 5 streamed execution steps).
+
+---
+
 ## 4. Key Features
 
 - **Natural-Language Career Search & Live Streaming Progress:** Understands role, city, skills, work mode (`remote`, `hybrid`, `onsite`), and experience level (`internship`, `entry_level`), asks clarifying questions when prompts are underspecified, and streams real-time 5-step execution progress over Server-Sent Events (`SSE`).
@@ -172,7 +192,9 @@ Applied in Supabase project `mnumewlkikupvdyccnhw` via [`db/migrations/002_supab
 │       ├── llm/client.ts                   # Multi-key Gemini + Groq JSON failover client
 │       ├── schemas/agent.ts                # Strict Zod schemas & shared TypeScript types
 │       ├── security/                       # authContext, rateLimit, signed legacy session
-│       ├── skills/extractor.ts             # Canonical skill dictionary & extractor
+│       ├── skills/
+│       │   ├── extractor.ts                # Canonical skill dictionary & extractor
+│       │   └── resumeParser.ts             # In-browser .pdf/.txt parser & sample persona
 │       ├── storage/memory.ts               # Namespaced browser preference/run cache
 │       ├── supabase/                       # browser, server, and public config clients
 │       └── tools/                          # searchRoles, verifyCompanyGithub, scoreRoleFit,
@@ -248,14 +270,14 @@ npx tsc --noEmit
 # ESLint check
 npm run lint
 
-# Automated Vitest suite (37 tests across 8 files: unit, auth, RLS, security, API routes)
+# Automated Vitest suite (42 tests across 9 files: unit, auth, RLS, security, API routes)
 npm test
 
 # Production build
 npm run build
 ```
 
-Latest verified test run: **37 / 37 passed** across `tests/unit/`, `tests/security/`, `tests/auth/`, and `tests/api/`.
+Latest verified test run: **42 / 42 passed** across `tests/unit/`, `tests/security/`, `tests/auth/`, and `tests/api/`.
 
 ---
 
