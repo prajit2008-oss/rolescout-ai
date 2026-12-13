@@ -450,6 +450,52 @@ export async function upsertSupabaseApplication(
     .single<SupabaseApplicationRow>();
 
   if (error || !insertedRow) {
+    const isDuplicateConstraint =
+      error?.code === "23505" ||
+      (error?.message?.toLowerCase().includes("duplicate key") ?? false);
+
+    if (isDuplicateConstraint) {
+      const { data: racedExisting } = await supabase
+        .from("applications")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("source_url", input.sourceUrl)
+        .maybeSingle<SupabaseApplicationRow>();
+
+      if (racedExisting) {
+        const mappedPrev = mapSupabaseAppRow(racedExisting);
+        const nextHistory =
+          input.status !== mappedPrev.status
+            ? [
+                ...mappedPrev.history,
+                {
+                  timestamp: nowIso,
+                  status: input.status,
+                  note: input.notes || undefined,
+                },
+              ]
+            : mappedPrev.history;
+
+        const { data: updatedAfterRace, error: raceUpdateErr } = await supabase
+          .from("applications")
+          .update({
+            status: input.status,
+            notes: input.notes || mappedPrev.notes,
+            follow_up_date: input.followUpDate ?? mappedPrev.followUpDate,
+            history: nextHistory,
+            updated_at: nowIso,
+          })
+          .eq("id", mappedPrev.id)
+          .eq("user_id", userId)
+          .select("*")
+          .single<SupabaseApplicationRow>();
+
+        if (!raceUpdateErr && updatedAfterRace) {
+          return mapSupabaseAppRow(updatedAfterRace);
+        }
+      }
+    }
+
     throwSupabaseDbError(
       "Failed creating tracked application",
       error?.message ?? "No row returned"

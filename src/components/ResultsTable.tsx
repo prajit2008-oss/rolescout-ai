@@ -315,8 +315,8 @@ export function ResultsTable({
                   </div>
                 </div>
 
-                <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                  <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap sm:flex-col items-center sm:items-end justify-between gap-2 w-full sm:w-auto sm:shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {isTracked && onOpenTracker ? (
                       <button
                         type="button"
