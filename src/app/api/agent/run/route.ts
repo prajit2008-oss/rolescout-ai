@@ -25,7 +25,40 @@ const ANON_RUN_RATE_LIMIT_MAX = 8;
 const USER_RUN_RATE_LIMIT_MAX = 20;
 const RUN_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
-export async function POST(req: Request): Promise<NextResponse> {
+async function persistRunBestEffort(
+  auth: Awaited<ReturnType<typeof resolveAuthenticatedContext>>,
+  prompt: string,
+  language: "en" | "ta" | "hi",
+  tone: "concise" | "warm" | "direct",
+  validatedResult: ReturnType<typeof AgentRunResponseSchema.parse>
+): Promise<void> {
+  try {
+    const topRole = validatedResult.results[0];
+    await recordSearchRunAndOpportunities(
+      auth.userId,
+      {
+        id: validatedResult.pendingAction?.actionId ?? crypto.randomUUID(),
+        timestamp: new Date().toISOString(),
+        prompt: prompt.trim(),
+        language,
+        tone,
+        status: validatedResult.status,
+        resultCount: validatedResult.results.length,
+        topCompany: topRole?.company ?? null,
+        topFitScore: topRole?.fitScore ?? null,
+      },
+      validatedResult.results,
+      {
+        supabase: auth.supabase,
+        isAnonymous: auth.isAnonymous,
+      }
+    );
+  } catch {
+    // Do not fail a completed AI search if auxiliary history logging fails
+  }
+}
+
+export async function POST(req: Request): Promise<NextResponse | Response> {
   let setCookieHeaders: string[] = [];
 
   try {
@@ -50,38 +83,74 @@ export async function POST(req: Request): Promise<NextResponse> {
       );
     }
 
-    const result = await runRoleScoutAgent(parsed.data, {
-      sessionId: auth.userId,
-    });
-    const validatedResult = AgentRunResponseSchema.parse(result);
+    const wantsStream =
+      req.headers.get("accept")?.includes("text/event-stream") ?? false;
 
-    try {
-      const topRole = validatedResult.results[0];
-      await recordSearchRunAndOpportunities(
-        auth.userId,
-        {
-          id: validatedResult.pendingAction?.actionId ?? crypto.randomUUID(),
-          timestamp: new Date().toISOString(),
-          prompt: parsed.data.prompt.trim(),
-          language: parsed.data.language,
-          tone: parsed.data.tone,
-          status: validatedResult.status,
-          resultCount: validatedResult.results.length,
-          topCompany: topRole?.company ?? null,
-          topFitScore: topRole?.fitScore ?? null,
-        },
-        validatedResult.results,
-        {
-          supabase: auth.supabase,
-          isAnonymous: auth.isAnonymous,
-        }
+    if (!wantsStream) {
+      const result = await runRoleScoutAgent(parsed.data, {
+        sessionId: auth.userId,
+      });
+      const validatedResult = AgentRunResponseSchema.parse(result);
+
+      await persistRunBestEffort(
+        auth,
+        parsed.data.prompt,
+        parsed.data.language,
+        parsed.data.tone,
+        validatedResult
       );
-    } catch {
-      // Do not fail a completed AI search if auxiliary history logging fails
+
+      const res = NextResponse.json(validatedResult, { status: 200 });
+      return attachAuthCookies(res, setCookieHeaders);
     }
 
-    const res = NextResponse.json(validatedResult, { status: 200 });
-    return attachAuthCookies(res, setCookieHeaders);
+    const encoder = new TextEncoder();
+    const requestData = parsed.data;
+
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const sendEvent = (eventName: string, data: unknown) => {
+          const payload = `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
+          controller.enqueue(encoder.encode(payload));
+        };
+
+        try {
+          const result = await runRoleScoutAgent(requestData, {
+            sessionId: auth.userId,
+            onProgress: (progress) => {
+              sendEvent("progress", progress);
+            },
+          });
+          const validatedResult = AgentRunResponseSchema.parse(result);
+
+          await persistRunBestEffort(
+            auth,
+            requestData.prompt,
+            requestData.language,
+            requestData.tone,
+            validatedResult
+          );
+
+          sendEvent("complete", validatedResult);
+        } catch (err: unknown) {
+          sendEvent("error", toSafeErrorPayload(err));
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
+    const headers = new Headers({
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    });
+    for (const cookieHeader of setCookieHeaders) {
+      headers.append("Set-Cookie", cookieHeader);
+    }
+
+    return new Response(stream, { status: 200, headers });
   } catch (err: unknown) {
     const payload = toSafeErrorPayload(err);
     const res = NextResponse.json(payload, { status: payload.statusCode });

@@ -11,6 +11,7 @@ import {
   MapPin,
   MessageSquareText,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import type { UiLabels } from "@/lib/i18n/labels";
 import type { ConfidenceLevel, RoleResult } from "@/lib/schemas/agent";
@@ -442,7 +443,7 @@ export function ResultsTable({
                       href={role.githubOrg}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                      className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                     >
                       <span
                         aria-hidden="true"
@@ -453,6 +454,9 @@ export function ResultsTable({
                         {labels.githubVerifiedLabel}
                         {role.githubTopLanguages.length > 0
                           ? `: ${role.githubTopLanguages.slice(0, 3).join(", ")}`
+                          : ""}
+                        {role.githubActivitySummary
+                          ? ` • ${role.githubActivitySummary}`
                           : ""}
                       </span>
                       <ExternalLink
@@ -519,6 +523,21 @@ export function ResultsTable({
                   )}
                 </div>
               </div>
+
+              {/* Tailored Resume Bullets */}
+              {role.tailoredBullets && role.tailoredBullets.length > 0 ? (
+                <div className="rounded-lg border border-indigo-100 bg-indigo-50/45 p-3 space-y-1.5">
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-800">
+                    <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>Resume Highlight Tips</span>
+                  </p>
+                  <ul className="space-y-1 text-xs text-slate-700 leading-relaxed list-disc pl-4">
+                    {role.tailoredBullets.map((bullet, bulletIdx) => (
+                      <li key={bulletIdx}>{bullet}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
 
               {/* Footer Critic Note */}
               <div className="pt-3 border-t border-slate-100 text-xs text-slate-500 leading-relaxed">

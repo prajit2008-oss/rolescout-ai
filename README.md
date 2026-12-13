@@ -38,11 +38,13 @@ RoleScout AI pairs structured AI language understanding with deterministic verif
 
 ## 4. Key Features
 
-- **Natural-Language Career Search:** Understands role, city, skills, work mode (`remote`, `hybrid`, `onsite`), and experience level (`internship`, `entry_level`), and asks clarifying questions when prompts are underspecified.
+- **Natural-Language Career Search & Live Streaming Progress:** Understands role, city, skills, work mode (`remote`, `hybrid`, `onsite`), and experience level (`internship`, `entry_level`), asks clarifying questions when prompts are underspecified, and streams real-time 5-step execution progress over Server-Sent Events (`SSE`).
 - **One-Click Guest / Judge Entry:** Launches an isolated Supabase anonymous session with zero credentials required and supports identity-linking conversion via **Create Your Free Account**.
-- **GitHub Organization Verification:** Checks public GitHub organizations using strict slug, display-name, and primary-domain equality, surfacing repository languages and clearly marking unverified companies.
+- **In-Browser Resume Parser & Instant Sample Persona:** Extracts skills, locations, and degree info from uploaded `.pdf`, `.txt`, or `.md` resumes locally in the browser, includes a downloadable & 1-click loadable B.E. CSE Sample Resume (`public/sample-resume/Aarav_Kumar_BE_CSE_Resume.txt`), and generates role-specific **Resume Highlight Tips**.
+- **GitHub Organization Verification & Engineering Activity:** Checks public GitHub organizations using strict slug, display-name, and primary-domain equality, surfacing repository languages, public repo counts, and push freshness (`Active this month`), while clearly marking unverified companies.
 - **Explainable `60 / 25 / 15` Fit Scoring:** Computes transparent breakdowns across listing skill overlap (`60`), verified GitHub languages (`25`), and location/work-mode fit (`15`) without double-counting evidence.
 - **7-Stage Application Tracker & Dashboard:** Persists opportunities across `Saved`, `Interested`, `Applied`, `Assessment`, `Interview`, `Offer`, and `Rejected` with notes, follow-up dates, history timeline, and live workspace metrics.
+- **Human-Gated Outreach & Rendered Sandbox Preview Cards:** Stages editable EN/TA/HI outreach drafts behind a one-time `HMAC-SHA256` confirmation lock and renders full From/To/Subject/Word-Count Sandbox receipt cards.
 - **AI Career Coach Assistant:** Explains fit scores, builds 1-week learning plans for missing skills, and suggests interview prep grounded in the user profile.
 - **Usable Exports:** Exports UTF-8 BOM RFC-4180 `.csv` trackers (formula-injection protected), A4 landscape printable PDF reports, and RFC-5545 `.ics` follow-up calendar reminders.
 

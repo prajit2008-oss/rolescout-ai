@@ -1,14 +1,18 @@
 "use client";
 
 import type React from "react";
-import { useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { useRef, useState } from "react";
+import { Eye, FileUp, Loader2, Sparkles, CheckCircle2, AlertCircle } from "lucide-react";
 import type { UiLabels } from "@/lib/i18n/labels";
 import type {
   LanguageCode,
   OutreachTone,
   WorkArrangement,
 } from "@/lib/schemas/agent";
+import {
+  extractTextFromResumeFile,
+  type ParsedResumeProfile,
+} from "@/lib/skills/resumeParser";
 
 interface RequestFormProps {
   prompt: string;
@@ -22,6 +26,11 @@ interface RequestFormProps {
   labels: UiLabels["requestForm"];
   textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
   onApplyPreset: (presetPrompt: string, presetLanguage?: LanguageCode) => void;
+  onLoadSampleProfile?: () => void;
+  onOpenSampleResume?: () => void;
+  onApplyParsedResume?: (parsed: ParsedResumeProfile, fileName: string) => number;
+  profileSkillCount?: number;
+  profileName?: string;
   onSubmitRequest: () => void;
   isSubmitting: boolean;
 }
@@ -60,10 +69,60 @@ export function RequestForm({
   labels,
   textareaRef,
   onApplyPreset,
+  onLoadSampleProfile,
+  onOpenSampleResume,
+  onApplyParsedResume,
+  profileSkillCount,
+  profileName,
   onSubmitRequest,
   isSubmitting,
 }: RequestFormProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [resumeStatus, setResumeStatus] = useState<{
+    kind: "success" | "warning";
+    text: string;
+  } | null>(null);
+  const [isParsingResume, setIsParsingResume] = useState<boolean>(false);
+  const resumeInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleResumeFileChange = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !onApplyParsedResume) {
+      return;
+    }
+    setIsParsingResume(true);
+    setResumeStatus(null);
+    try {
+      const { parsed, warning } = await extractTextFromResumeFile(file);
+      const totalSkills = onApplyParsedResume(parsed, file.name);
+      if (warning && parsed.skills.length === 0) {
+        setResumeStatus({ kind: "warning", text: warning });
+      } else if (parsed.skills.length === 0) {
+        setResumeStatus({
+          kind: "warning",
+          text: `Read ${file.name}, but no known technical skills matched automatically.`,
+        });
+      } else {
+        setResumeStatus({
+          kind: "success",
+          text: `Extracted ${parsed.skills.length} skills from ${file.name} (${totalSkills} in profile).`,
+        });
+      }
+    } catch (err) {
+      setResumeStatus({
+        kind: "warning",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Could not read that resume file.",
+      });
+    } finally {
+      setIsParsingResume(false);
+    }
+  };
 
   const toneOptions: ReadonlyArray<{ value: OutreachTone; label: string }> = [
     { value: "concise", label: labels.tones.concise },
@@ -176,6 +235,97 @@ export function RequestForm({
             ))}
           </div>
         </div>
+
+        {/* Resume Upload & Instant Sample Persona */}
+        {(onApplyParsedResume || onLoadSampleProfile || onOpenSampleResume) ? (
+          <div className="rounded-lg border border-slate-200 bg-slate-50/75 p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-700">
+                Resume &amp; Skills Context
+              </span>
+              {typeof profileSkillCount === "number" ? (
+                <span className="text-[11px] font-medium text-slate-500 truncate max-w-full">
+                  {profileName ? `${profileName} • ` : ""}
+                  {profileSkillCount} skills active
+                </span>
+              ) : null}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {onApplyParsedResume ? (
+                <>
+                  <input
+                    ref={resumeInputRef}
+                    type="file"
+                    accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+                    onChange={(e) => void handleResumeFileChange(e)}
+                    className="sr-only"
+                    aria-label="Upload Resume PDF or TXT"
+                  />
+                  <button
+                    type="button"
+                    disabled={isParsingResume}
+                    onClick={() => resumeInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60 transition-colors"
+                  >
+                    {isParsingResume ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+                    ) : (
+                      <FileUp className="h-3.5 w-3.5 text-indigo-600 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>Upload Resume (.pdf / .txt)</span>
+                  </button>
+                </>
+              ) : null}
+
+              {onLoadSampleProfile ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onLoadSampleProfile();
+                    setResumeStatus({
+                      kind: "success",
+                      text: "Loaded sample B.E. CSE resume (Aarav Kumar • 13 skills).",
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 transition-colors"
+                >
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Use Sample Resume</span>
+                </button>
+              ) : null}
+
+              {onOpenSampleResume ? (
+                <button
+                  type="button"
+                  onClick={onOpenSampleResume}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                >
+                  <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Preview Sample</span>
+                </button>
+              ) : null}
+            </div>
+
+            {resumeStatus ? (
+              <p
+                role="status"
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium ${
+                  resumeStatus.kind === "success"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-amber-200 bg-amber-50 text-amber-800"
+                }`}
+              >
+                {resumeStatus.kind === "success" ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{resumeStatus.text}</span>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         {/* Work Arrangement & Experience Filters */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -11,6 +11,7 @@ export interface GithubVerificationResult {
   githubOrgName?: string;
   githubTopLanguages: string[];
   repoCount: number;
+  githubActivitySummary?: string;
   verificationEvidence: string;
 }
 
@@ -45,8 +46,45 @@ const GithubOrgDetailSchema = z.object({
 const GithubRepoListSchema = z.array(
   z.object({
     language: z.string().nullable().optional(),
+    pushed_at: z.string().nullable().optional(),
   })
 );
+
+function formatGithubActivitySummary(
+  repoCount: number,
+  repos: ReadonlyArray<{ pushed_at?: string | null }>
+): string | undefined {
+  let latestMs = 0;
+  for (const repo of repos) {
+    if (!repo.pushed_at) {
+      continue;
+    }
+    const ms = Date.parse(repo.pushed_at);
+    if (!Number.isNaN(ms) && ms > latestMs) {
+      latestMs = ms;
+    }
+  }
+
+  const repoPart =
+    repoCount > 0 ? `${repoCount} public repo${repoCount === 1 ? "" : "s"}` : "Public org";
+
+  if (latestMs === 0) {
+    return repoPart;
+  }
+
+  const ageDays = Math.max(
+    0,
+    Math.floor((Date.now() - latestMs) / (1000 * 60 * 60 * 24))
+  );
+  if (ageDays <= 30) {
+    return `${repoPart} • Active this month`;
+  }
+  if (ageDays <= 180) {
+    return `${repoPart} • Updated recently`;
+  }
+  const pushedYear = new Date(latestMs).getUTCFullYear();
+  return `${repoPart} • Last push ${pushedYear}`;
+}
 
 const SUFFIX_REGEX =
   /\b(pvt|private|ltd|limited|llp|llc|inc|incorporated|corp|corporation|co|technologies|technology|tech|solutions|software|systems|labs|services|global|group|india)\b/gi;
@@ -305,6 +343,10 @@ export async function verifyCompanyGithub(
       confirmedPublicRepos,
       parsedRepos.data.length
     );
+    const activitySummary = formatGithubActivitySummary(
+      finalRepoCount,
+      parsedRepos.data
+    );
 
     return {
       githubVerified: true,
@@ -312,10 +354,11 @@ export async function verifyCompanyGithub(
       githubOrgName: confirmedOrgName,
       githubTopLanguages: topLanguages,
       repoCount: finalRepoCount,
+      githubActivitySummary: activitySummary,
       verificationEvidence:
         topLanguages.length > 0
-          ? `Confirmed GitHub org @${confirmedLogin} (${topLanguages.slice(0, 3).join(", ")}).`
-          : `Confirmed GitHub org @${confirmedLogin} (${finalRepoCount} public repos).`,
+          ? `Confirmed GitHub org @${confirmedLogin} (${topLanguages.slice(0, 3).join(", ")} • ${activitySummary ?? `${finalRepoCount} public repos`}).`
+          : `Confirmed GitHub org @${confirmedLogin} (${activitySummary ?? `${finalRepoCount} public repos`}).`,
     };
   } catch {
     return UNVERIFIED_RESULT;

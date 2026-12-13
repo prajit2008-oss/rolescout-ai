@@ -1,0 +1,31 @@
+AARAV KUMAR
+B.E. Computer Science & Engineering (2023 – 2027) | CGPA: 8.7 / 10
+Location: Bengaluru / Chennai (Open to Remote)
+GitHub: github.com/aarav-kumar-dev | Portfolio: aaravkumar.example.com
+
+CAREER SUMMARY
+Final-year Computer Science & Engineering undergraduate focused on Python backend services, TypeScript web applications, and relational database design. Seeking software engineering internships in backend or full-stack product teams.
+
+TECHNICAL SKILLS
+- Languages: Python, TypeScript, JavaScript, SQL, Java
+- Backend & APIs: FastAPI, Node.js, REST APIs, PostgreSQL, Redis
+- Frontend: React, Next.js, Tailwind CSS, HTML, CSS
+- DevOps & Tools: Docker, Git, GitHub Actions, Linux, Pytest
+
+ENGINEERING PROJECTS
+1. CloudPulse Telemetry Gateway | Python, FastAPI, PostgreSQL, Docker
+   - Designed schema-validated ingestion endpoints using Pydantic and PostgreSQL indexing to keep API latency consistent under burst test traffic.
+   - Containerized local development and automated integration test suites with Docker and GitHub Actions.
+
+2. CampusTrack Placement Analytics | React, TypeScript, Next.js, Tailwind CSS, SQL
+   - Built an accessible multi-filter student opportunity dashboard with CSV/PDF tracker exports and deterministic skill-gap scoring.
+   - Reduced bundle bloat by replacing heavy UI packages with modular semantic React components.
+
+EXPERIENCE & LEADERSHIP
+Software Contributor — University Open-Source Lab (Jan 2026 – Present)
+- Maintained Python CLI automation scripts and PostgreSQL data-cleaning utilities used across 4 student lab projects.
+- Reviewed pull requests for strict TypeScript compliance, API input validation, and unit test coverage.
+
+CERTIFICATIONS & COURSEWORK
+- Core Coursework: Data Structures & Algorithms, Database Management Systems, Computer Networks, Operating Systems
+- Certifications: Postman API Fundamentals Student Expert, Docker Essentials

@@ -383,7 +383,32 @@ export function ConfirmationPanel({
                 </div>
 
                 {isExpanded && hasEmailBody ? (
-                  <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-2.5 text-xs">
+                  <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                        <Mail className="h-3.5 w-3.5 text-indigo-600 shrink-0" aria-hidden="true" />
+                        <span>Rendered Email Preview Card</span>
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {preview.body ? (
+                          <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                            {countWords(preview.body)} words
+                          </span>
+                        ) : null}
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                            preview.sandboxFallback || !preview.previewUrl
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                              : "border-indigo-200 bg-indigo-50 text-indigo-700"
+                          }`}
+                        >
+                          {preview.sandboxFallback || !preview.previewUrl
+                            ? "In-App Sandbox Receipt Verified"
+                            : "Ethereal Test SMTP"}
+                        </span>
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-1 gap-1.5 pb-2.5 border-b border-slate-100">
                       <div className="flex flex-wrap gap-1.5">
                         <span className="font-medium text-slate-500">
@@ -426,6 +451,12 @@ export function ConfirmationPanel({
                     {preview.body ? (
                       <p className="text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
                         {preview.body}
+                      </p>
+                    ) : null}
+
+                    {preview.sandboxFallback || !preview.previewUrl ? (
+                      <p className="pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                        Delivered safely inside the in-app RoleScout sandbox card (zero real emails sent externally).
                       </p>
                     ) : null}
                   </div>

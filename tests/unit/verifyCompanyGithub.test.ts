@@ -116,4 +116,41 @@ describe("verifyCompanyGithub organization verification", () => {
     expect(res.githubVerified).toBe(false);
     expect(res.githubTopLanguages).toEqual([]);
   });
+
+  it("formats githubActivitySummary freshness when pushed_at is recent", async () => {
+    const recentIso = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      const urlStr = String(url);
+      if (urlStr.includes("/search/users")) {
+        return new Response(
+          JSON.stringify({
+            items: [{ login: "enterpret", html_url: "https://github.com/enterpret" }],
+          }),
+          { status: 200 }
+        );
+      }
+      if (urlStr.endsWith("/orgs/enterpret")) {
+        return new Response(
+          JSON.stringify({
+            login: "enterpret",
+            name: "Enterpret",
+            public_repos: 18,
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(
+        JSON.stringify([
+          { language: "Python", pushed_at: recentIso },
+          { language: "TypeScript", pushed_at: recentIso },
+        ]),
+        { status: 200 }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await verifyCompanyGithub("Enterpret");
+    expect(res.githubVerified).toBe(true);
+    expect(res.githubActivitySummary).toBe("2 public repos • Active this month");
+  });
 });

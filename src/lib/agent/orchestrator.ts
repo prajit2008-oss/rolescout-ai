@@ -248,9 +248,66 @@ function buildFallbackDraftText(
   };
 }
 
+function buildTailoredResumeBullets(params: {
+  company: string;
+  roleTitle: string;
+  matchedSkills: ReadonlyArray<string>;
+  missingSkills: ReadonlyArray<string>;
+  githubTopLanguages: ReadonlyArray<string>;
+  githubVerified: boolean;
+  language: LanguageCode;
+}): string[] {
+  const matchedList =
+    params.matchedSkills.length > 0
+      ? params.matchedSkills.slice(0, 3).join(", ")
+      : "core engineering fundamentals";
+  const gapSkill = params.missingSkills[0];
+  const ghLangs =
+    params.githubVerified && params.githubTopLanguages.length > 0
+      ? params.githubTopLanguages.slice(0, 2).join(" / ")
+      : null;
+
+  if (params.language === "ta") {
+    const b1 = `உங்கள் Resume-ல் ${matchedList} திட்ட அனுபவத்தை (${params.roleTitle} பணிக்கு ஏற்ப) அளவிடக்கூடிய முடிவுகளுடன் முன்னிலைப்படுத்தவும்.`;
+    const b2 = gapSkill
+      ? `${params.company} எதிர்பார்க்கும் "${gapSkill}" திறனைக் காட்டும் 1 சிறிய நடைமுறைத் திட்டம் அல்லது GitHub repository இணைப்பைச் சேர்க்கவும்.`
+      : ghLangs
+        ? `${params.company} பயன்படுத்தும் ${ghLangs} தொழில்நுட்பத்துடன் ஒத்துப்போகும் உங்கள் குறியீட்டு உதாரணங்களைச் சேர்க்கவும்.`
+        : `${params.company} குழுவிற்குத் தேவையான API மற்றும் தரவுத்தளத் திறன்களை முதல் 2 புள்ளிகளில் காட்டவும்.`;
+    return [b1, b2];
+  }
+
+  if (params.language === "hi") {
+    const b1 = `अपने रिज्यूमे में ${params.roleTitle} भूमिका के लिए ${matchedList} से जुड़े प्रोजेक्ट परिणामों को सबसे ऊपर दिखाएं।`;
+    const b2 = gapSkill
+      ? `${params.company} की आवश्यकता "${gapSkill}" को दर्शाने वाला एक छोटा प्रैक्टिकल प्रोजेक्ट या GitHub लिंक जोड़ें।`
+      : ghLangs
+        ? `${params.company} के पब्लिक स्टैक (${ghLangs}) से मेल खाने वाले अपने कोड/प्रोजेक्ट उदाहरण शामिल करें।`
+        : `${params.company} के लिए समस्या-समाधान और टेस्टिंग से जुड़े ठोस परिणाम हाइलाइट करें।`;
+    return [b1, b2];
+  }
+
+  const bullet1 = `Lead your top project bullet with ${matchedList} outcomes aligned to ${params.company}'s ${params.roleTitle} listing.`;
+  const bullet2 = gapSkill
+    ? `Address the missing requirement "${gapSkill}" by linking a concise GitHub demo or coursework project before applying.`
+    : ghLangs
+      ? `Highlight repositories or coursework using ${ghLangs} to mirror ${params.company}'s confirmed engineering stack.`
+      : `Include measurable latency, test coverage, or API reliability results relevant to ${params.roleTitle}.`;
+
+  return [bullet1, bullet2];
+}
+
+export interface AgentProgressEvent {
+  plan: PlanStep[];
+  activeStep: number;
+}
+
 export async function runRoleScoutAgent(
   rawRequest: AgentRunRequestInput,
-  options?: { sessionId?: string }
+  options?: {
+    sessionId?: string;
+    onProgress?: (event: AgentProgressEvent) => void;
+  }
 ): Promise<AgentRunResponse> {
   const parsedRequest = AgentRunRequestSchema.safeParse(rawRequest);
   if (!parsedRequest.success) {
@@ -261,6 +318,12 @@ export async function runRoleScoutAgent(
 
   const request = parsedRequest.data;
   let plan: PlanStep[] = DEFAULT_BLUEPRINT_PLAN.map((step) => ({ ...step }));
+  const emitProgress = (activeStep: number) => {
+    options?.onProgress?.({
+      plan: plan.map((step) => ({ ...step })),
+      activeStep,
+    });
+  };
   let providerUsed: LlmProviderUsed = "gemini-key-1";
   let modelUsed: string = "gemini-3.5-flash-lite";
   let fallbackTriggered = false;
@@ -278,6 +341,8 @@ export async function runRoleScoutAgent(
   };
 
   // Step 1 — Parse Request & Load Profile
+  plan = updatePlanStep(plan, 1, { status: "running" });
+  emitProgress(1);
   const step1Start = Date.now();
   const plannerOutput = await parseRequestIntent(request);
   const step1DurationMs = Math.max(1, Date.now() - step1Start);
@@ -369,6 +434,8 @@ export async function runRoleScoutAgent(
           : `${intent.targetRole} in ${intent.location} • ${effectiveSkills.length} skills loaded`,
     durationMs: step1DurationMs,
   });
+  plan = updatePlanStep(plan, 2, { status: "running" });
+  emitProgress(2);
 
   // Step 2 — Discover Live Openings (Tavily Search + Safe Retry + Grounding Guard)
   const step2Start = Date.now();
@@ -618,6 +685,8 @@ Strict Grounding Rules:
             : `Found ${groundedCandidates.length} verified openings from live listings.`,
     durationMs: step2DurationMs,
   });
+  plan = updatePlanStep(plan, 3, { status: "running" });
+  emitProgress(3);
 
   // Step 3 — Verify Company Tech Stacks (GitHub API in parallel)
   const step3Start = Date.now();
@@ -639,6 +708,8 @@ Strict Grounding Rules:
           : `Verified ${verifiedGithubCount} of ${groundedCandidates.length} employer tech profiles`,
     durationMs: step3DurationMs,
   });
+  plan = updatePlanStep(plan, 4, { status: "running" });
+  emitProgress(4);
 
   // Step 4 — Calculate Deterministic Fit Scores & Priority Ranking
   const step4Start = Date.now();
@@ -703,9 +774,19 @@ Strict Grounding Rules:
         githubOrg: gh.githubOrg,
         githubOrgName: gh.githubOrgName,
         githubRepoCount: gh.repoCount,
+        githubActivitySummary: gh.githubActivitySummary,
         githubVerificationEvidence: gh.verificationEvidence,
         githubTopLanguages: gh.githubTopLanguages,
         githubVerified: gh.githubVerified,
+        tailoredBullets: buildTailoredResumeBullets({
+          company: candidate.company,
+          roleTitle: candidate.roleTitle,
+          matchedSkills: score.matchedSkills,
+          missingSkills: score.missingSkills,
+          githubTopLanguages: gh.githubTopLanguages,
+          githubVerified: gh.githubVerified,
+          language: effectiveLanguage,
+        }),
         confidence: computeConfidence(gh.githubVerified, score.fitScore),
         criticNote: buildCriticNote(
           gh,
@@ -740,6 +821,8 @@ Strict Grounding Rules:
           : `Scored ${scoredResults.length} openings • Top match: ${topScore}/100`,
     durationMs: step4DurationMs,
   });
+  plan = updatePlanStep(plan, 5, { status: "running" });
+  emitProgress(5);
 
   // Step 5 — Prepare Audited Drafts & Confirmation Lock (Self-Check Critic)
   const step5Start = Date.now();
@@ -892,6 +975,7 @@ Rules:
     detail: audit.criticSummary,
     durationMs: step5DurationMs,
   });
+  emitProgress(5);
 
   return AgentRunResponseSchema.parse({
     status: "awaiting_confirmation",

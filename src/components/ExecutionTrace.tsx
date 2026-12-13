@@ -104,6 +104,16 @@ function StepStatusCircle({
   }
 }
 
+function formatStepDuration(durationMs?: number): string | null {
+  if (durationMs === undefined || durationMs <= 0) {
+    return null;
+  }
+  if (durationMs < 1000) {
+    return "<1s";
+  }
+  return `${(durationMs / 1000).toFixed(1)}s`;
+}
+
 export function ExecutionTrace({
   plan,
   isRunning,
@@ -192,8 +202,12 @@ export function ExecutionTrace({
                       {displayToolName}
                     </span>
                     {status !== "idle" ? (
-                      <span className="text-[11px] font-medium text-slate-500">
+                      <span className="text-[11px] font-medium text-slate-500 tabular-nums">
                         {displayStatusLabel}
+                        {(() => {
+                          const dur = formatStepDuration(step.durationMs);
+                          return dur ? ` · ${dur}` : "";
+                        })()}
                       </span>
                     ) : null}
                   </div>

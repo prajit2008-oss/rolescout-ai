@@ -141,7 +141,9 @@ export const RoleResultSchema = z.object({
   githubVerified: z.boolean(),
   githubOrgName: z.string().optional(),
   githubRepoCount: z.number().int().nonnegative().optional(),
+  githubActivitySummary: z.string().optional(),
   githubVerificationEvidence: z.string().optional(),
+  tailoredBullets: z.array(z.string()).max(3).optional(),
   confidence: ConfidenceLevelSchema,
   criticNote: z.string(),
 });

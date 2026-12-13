@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import {
   Check,
   Clock,
+  Eye,
+  FileUp,
   Plus,
   RotateCcw,
   Sparkles,
@@ -20,6 +22,11 @@ import type {
   WorkArrangement,
 } from "@/lib/schemas/agent";
 import { extractSkillsFromText, normalizeSkillName } from "@/lib/skills/extractor";
+import {
+  SAMPLE_RESUME_TEXT,
+  SAMPLE_STUDENT_PROFILE,
+  extractTextFromResumeFile,
+} from "@/lib/skills/resumeParser";
 import type { PastRunSummary } from "@/lib/storage/memory";
 
 interface ProfileMemoryDrawerProps {
@@ -34,6 +41,7 @@ interface ProfileMemoryDrawerProps {
   onSaveProfile: (profile: UserProfile) => void;
   onRerun: (run: PastRunSummary) => void;
   onClearHistory: () => void;
+  onOpenSampleResume?: () => void;
   isGuestSession?: boolean;
   onOpenUpgradeAccount?: () => void;
   onClose: () => void;
@@ -89,6 +97,7 @@ export function ProfileMemoryDrawer({
   onSaveProfile,
   onRerun,
   onClearHistory,
+  onOpenSampleResume,
   isGuestSession = false,
   onOpenUpgradeAccount,
   onClose,
@@ -104,9 +113,11 @@ export function ProfileMemoryDrawer({
   const [newLocationInput, setNewLocationInput] = useState<string>("");
   const [bioSnippet, setBioSnippet] = useState<string>("");
   const [extractFeedback, setExtractFeedback] = useState<string | null>(null);
+  const [extractFeedbackTone, setExtractFeedbackTone] = useState<"success" | "warning">("success");
   const [showSavedBadge, setShowSavedBadge] = useState<boolean>(false);
 
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const drawerResumeInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -192,9 +203,11 @@ export function ProfileMemoryDrawer({
     }));
   };
 
-  const handleExtractBioSkills = () => {
-    const detected = extractSkillsFromText(bioSnippet);
+  const handleExtractBioSkills = (overrideText?: string) => {
+    const sourceText = overrideText ?? bioSnippet;
+    const detected = extractSkillsFromText(sourceText);
     if (detected.length === 0) {
+      setExtractFeedbackTone("warning");
       setExtractFeedback(labels.extractNoMatch);
       return;
     }
@@ -207,6 +220,7 @@ export function ProfileMemoryDrawer({
     );
 
     if (newlyAdded.length === 0) {
+      setExtractFeedbackTone("success");
       setExtractFeedback(labels.extractAllPresent);
       return;
     }
@@ -219,6 +233,7 @@ export function ProfileMemoryDrawer({
       skills: [...previous.skills, ...skillsToAppend],
     }));
 
+    setExtractFeedbackTone("success");
     setExtractFeedback(
       `${skillsToAppend.length} ${
         skillsToAppend.length === 1
@@ -226,6 +241,72 @@ export function ProfileMemoryDrawer({
           : labels.extractAddedPlural
       }`
     );
+  };
+
+  const handleDrawerResumeUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) {
+      return;
+    }
+    try {
+      const { text, parsed, warning } = await extractTextFromResumeFile(file);
+      if (text) {
+        setBioSnippet(text.slice(0, 4000));
+      }
+      setDraftProfile((previous) => {
+        const existingLower = new Set(previous.skills.map((s) => s.toLowerCase()));
+        const mergedSkills = [...previous.skills];
+        for (const skill of parsed.skills) {
+          if (!existingLower.has(skill.toLowerCase()) && mergedSkills.length < 30) {
+            existingLower.add(skill.toLowerCase());
+            mergedSkills.push(skill);
+          }
+        }
+        return {
+          ...previous,
+          name: previous.name.trim() ? previous.name : (parsed.name ?? previous.name),
+          role:
+            parsed.role && (!previous.role.trim() || previous.role === "B.E. Student")
+              ? parsed.role
+              : previous.role,
+          education: parsed.education ?? previous.education,
+          course: parsed.course ?? previous.course,
+          skills: mergedSkills,
+        };
+      });
+      if (warning && parsed.skills.length === 0) {
+        setExtractFeedbackTone("warning");
+        setExtractFeedback(warning);
+      } else {
+        setExtractFeedbackTone("success");
+        setExtractFeedback(`Parsed ${parsed.skills.length} skills from ${file.name}`);
+      }
+    } catch (err) {
+      setExtractFeedbackTone("warning");
+      setExtractFeedback(
+        err instanceof Error ? err.message : "Could not parse uploaded resume"
+      );
+    }
+  };
+
+  const handleLoadSampleIntoDrawer = () => {
+    setBioSnippet(SAMPLE_RESUME_TEXT);
+    setDraftProfile((previous) => ({
+      ...previous,
+      name: SAMPLE_STUDENT_PROFILE.name,
+      role: SAMPLE_STUDENT_PROFILE.role,
+      education: SAMPLE_STUDENT_PROFILE.education,
+      course: SAMPLE_STUDENT_PROFILE.course,
+      experienceLevel: SAMPLE_STUDENT_PROFILE.experienceLevel,
+      remotePreference: SAMPLE_STUDENT_PROFILE.remotePreference,
+      skills: [...SAMPLE_STUDENT_PROFILE.skills],
+      preferredLocations: [...SAMPLE_STUDENT_PROFILE.preferredLocations],
+    }));
+    setExtractFeedbackTone("success");
+    setExtractFeedback("Loaded sample resume (Aarav Kumar • 13 skills)");
   };
 
   const handleSave = () => {
@@ -492,18 +573,60 @@ export function ProfileMemoryDrawer({
               placeholder={labels.bioExtractorPlaceholder}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-2 focus:outline-transparent focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-y"
             />
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={handleExtractBioSkills}
+                onClick={() => handleExtractBioSkills()}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{labels.extractButton}</span>
               </button>
 
+              <input
+                ref={drawerResumeInputRef}
+                type="file"
+                accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+                onChange={(e) => void handleDrawerResumeUpload(e)}
+                className="sr-only"
+                aria-label="Upload resume file to extract skills"
+              />
+              <button
+                type="button"
+                onClick={() => drawerResumeInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                <FileUp className="h-3.5 w-3.5 text-indigo-600 shrink-0" aria-hidden="true" />
+                <span>Upload .pdf / .txt</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLoadSampleIntoDrawer}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                <span>Use Sample Resume</span>
+              </button>
+
+              {onOpenSampleResume ? (
+                <button
+                  type="button"
+                  onClick={onOpenSampleResume}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                >
+                  <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Preview</span>
+                </button>
+              ) : null}
+
               {extractFeedback ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                    extractFeedbackTone === "warning"
+                      ? "border-amber-200 bg-amber-50 text-amber-800"
+                      : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  }`}
+                >
                   <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{extractFeedback}</span>
                 </span>

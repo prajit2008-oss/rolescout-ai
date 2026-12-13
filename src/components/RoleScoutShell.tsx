@@ -23,6 +23,7 @@ import {
   AuditTrailEntrySchema,
   ConfirmActionResponseSchema,
   DEFAULT_BLUEPRINT_PLAN,
+  PlanStepSchema,
   RoleResultSchema,
   TrackedApplicationSchema,
   UserProfileSchema,
@@ -62,6 +63,11 @@ import { GuideDrawer } from "@/components/GuideDrawer";
 import { Header } from "@/components/Header";
 import { ProfileMemoryDrawer } from "@/components/ProfileMemoryDrawer";
 import { RequestForm } from "@/components/RequestForm";
+import { SampleResumeModal } from "@/components/SampleResumeModal";
+import {
+  SAMPLE_STUDENT_PROFILE,
+  type ParsedResumeProfile,
+} from "@/lib/skills/resumeParser";
 import {
   ResultsWorkspace,
   type WorkspaceViewState,
@@ -71,6 +77,11 @@ type MainWorkspaceTab = "discover" | "dashboard" | "tracker" | "assistant";
 
 const SafeErrorResponseSchema = z.object({
   message: z.string(),
+});
+
+const StreamProgressSchema = z.object({
+  plan: z.array(PlanStepSchema),
+  activeStep: z.number(),
 });
 
 const HealthResponseSchema = z.object({
@@ -162,6 +173,7 @@ export function RoleScoutShell({
   >("any");
   const [isGuideOpen, setIsGuideOpen] = useState<boolean>(false);
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
+  const [isSampleResumeOpen, setIsSampleResumeOpen] = useState<boolean>(false);
   const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<
     "roles" | "outreach"
   >("roles");
@@ -183,6 +195,7 @@ export function RoleScoutShell({
 
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [optimisticStep, setOptimisticStep] = useState<number>(1);
+  const [liveStreamPlan, setLiveStreamPlan] = useState<PlanStep[] | null>(null);
   const [agentResponse, setAgentResponse] = useState<AgentRunResponse | null>(
     null
   );
@@ -381,6 +394,7 @@ export function RoleScoutShell({
       setMainTab("discover");
       setIsRunning(true);
       setOptimisticStep(1);
+      setLiveStreamPlan(null);
       setActiveWorkspaceTab("roles");
       setRunError(null);
       setConfirmError(null);
@@ -394,6 +408,7 @@ export function RoleScoutShell({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Accept: "text/event-stream, application/json",
           },
           body: JSON.stringify({
             prompt: effectivePrompt,
@@ -415,17 +430,95 @@ export function RoleScoutShell({
           return;
         }
 
-        const rawJson = (await response.json()) as unknown;
+        const contentType = response.headers.get("content-type") ?? "";
+        let rawJson: unknown = null;
 
-        if (!response.ok) {
-          const parsedErr = SafeErrorResponseSchema.safeParse(rawJson);
-          setAgentResponse(null);
-          setRunError(
-            parsedErr.success
-              ? parsedErr.data.message
-              : `Request failed with status ${response.status}.`
-          );
-          return;
+        if (response.ok && contentType.includes("text/event-stream") && response.body) {
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          let completePayload: unknown = null;
+          let streamErrorPayload: unknown = null;
+
+          const processEventBlock = (block: string) => {
+            const trimmed = block.trim();
+            if (!trimmed) {
+              return;
+            }
+            let eventName = "message";
+            const dataLines: string[] = [];
+            for (const rawLine of trimmed.split("\n")) {
+              const line = rawLine.replace(/\r$/, "");
+              if (line.startsWith("event:")) {
+                eventName = line.slice(6).trim();
+              } else if (line.startsWith("data:")) {
+                dataLines.push(line.slice(5).trim());
+              }
+            }
+            if (dataLines.length === 0) {
+              return;
+            }
+            try {
+              const parsedJson = JSON.parse(dataLines.join("\n")) as unknown;
+              if (eventName === "progress") {
+                const parsedProgress = StreamProgressSchema.safeParse(parsedJson);
+                if (parsedProgress.success) {
+                  setLiveStreamPlan(parsedProgress.data.plan);
+                }
+              } else if (eventName === "complete") {
+                completePayload = parsedJson;
+              } else if (eventName === "error") {
+                streamErrorPayload = parsedJson;
+              }
+            } catch {
+              // Ignore malformed incremental SSE line
+            }
+          };
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (value) {
+              buffer += decoder.decode(value, { stream: !done });
+              const normalized = buffer.replace(/\r\n/g, "\n");
+              const parts = normalized.split("\n\n");
+              buffer = parts.pop() ?? "";
+              for (const part of parts) {
+                processEventBlock(part);
+              }
+            }
+            if (done) {
+              if (buffer.trim()) {
+                processEventBlock(buffer.replace(/\r\n/g, "\n"));
+              }
+              break;
+            }
+          }
+
+          if (streamErrorPayload && !completePayload) {
+            const parsedErr = SafeErrorResponseSchema.safeParse(streamErrorPayload);
+            setAgentResponse(null);
+            setRunError(
+              parsedErr.success
+                ? parsedErr.data.message
+                : "RoleScout AI encountered an error during execution."
+            );
+            return;
+          }
+
+          rawJson = completePayload;
+        } else {
+          rawJson = (await response.json()) as unknown;
+
+          if (!response.ok) {
+            const parsedErr = SafeErrorResponseSchema.safeParse(rawJson);
+            setAgentResponse(null);
+            setRunError(
+              parsedErr.success
+                ? parsedErr.data.message
+                : `Request failed with status ${response.status}.`
+            );
+            return;
+          }
         }
 
         const parsedResult = AgentRunResponseSchema.safeParse(rawJson);
@@ -478,6 +571,7 @@ export function RoleScoutShell({
         );
       } finally {
         setIsRunning(false);
+        setLiveStreamPlan(null);
       }
     },
     [
@@ -722,6 +816,73 @@ export function RoleScoutShell({
     persistProfileToServer(updatedProfile);
   };
 
+  const handleLoadSampleProfile = useCallback(() => {
+    const latest = getSessionMemorySnapshot();
+    const updatedProfile: UserProfile = {
+      ...SAMPLE_STUDENT_PROFILE,
+      language: latest.profile.language,
+      tone: latest.profile.tone,
+    };
+    saveSessionMemory({
+      ...latest,
+      profile: updatedProfile,
+    });
+    persistProfileToServer(updatedProfile);
+  }, [persistProfileToServer]);
+
+  const handleApplyParsedResume = useCallback(
+    (parsed: ParsedResumeProfile): number => {
+      const latest = getSessionMemorySnapshot();
+      const existingLower = new Set(
+        latest.profile.skills.map((s) => s.toLowerCase())
+      );
+      const mergedSkills = [...latest.profile.skills];
+      for (const skill of parsed.skills) {
+        if (!existingLower.has(skill.toLowerCase()) && mergedSkills.length < 30) {
+          existingLower.add(skill.toLowerCase());
+          mergedSkills.push(skill);
+        }
+      }
+      const locLower = new Set(
+        latest.profile.preferredLocations.map((l) => l.toLowerCase())
+      );
+      const mergedLocations = [...latest.profile.preferredLocations];
+      for (const loc of parsed.preferredLocations) {
+        if (!locLower.has(loc.toLowerCase()) && mergedLocations.length < 10) {
+          locLower.add(loc.toLowerCase());
+          mergedLocations.push(loc);
+        }
+      }
+
+      const updatedProfile: UserProfile = {
+        ...latest.profile,
+        name: latest.profile.name.trim()
+          ? latest.profile.name
+          : (parsed.name ?? latest.profile.name),
+        role:
+          parsed.role &&
+          (!latest.profile.role.trim() || latest.profile.role === "B.E. Student")
+            ? parsed.role
+            : latest.profile.role,
+        education: latest.profile.education.trim()
+          ? latest.profile.education
+          : (parsed.education ?? latest.profile.education),
+        course: latest.profile.course.trim()
+          ? latest.profile.course
+          : (parsed.course ?? latest.profile.course),
+        skills: mergedSkills,
+        preferredLocations: mergedLocations,
+      };
+      saveSessionMemory({
+        ...latest,
+        profile: updatedProfile,
+      });
+      persistProfileToServer(updatedProfile);
+      return mergedSkills.length;
+    },
+    [persistProfileToServer]
+  );
+
   const handleRerunFromHistory = (run: PastRunSummary) => {
     setPrompt(run.prompt);
     const latest = getSessionMemorySnapshot();
@@ -771,13 +932,13 @@ export function RoleScoutShell({
 
   const displayedPlan = useMemo<PlanStep[]>(() => {
     if (isRunning) {
-      return buildOptimisticRunningPlan(optimisticStep);
+      return liveStreamPlan ?? buildOptimisticRunningPlan(optimisticStep);
     }
     if (agentResponse) {
       return agentResponse.plan;
     }
     return DEFAULT_BLUEPRINT_PLAN;
-  }, [isRunning, optimisticStep, agentResponse]);
+  }, [isRunning, liveStreamPlan, optimisticStep, agentResponse]);
 
   const canBroadenRetry = useMemo<boolean>(() => {
     if (!agentResponse || agentResponse.status !== "failed_safely") {
@@ -958,6 +1119,11 @@ export function RoleScoutShell({
                 labels={labels.requestForm}
                 textareaRef={promptTextareaRef}
                 onApplyPreset={handleApplyPreset}
+                onLoadSampleProfile={handleLoadSampleProfile}
+                onOpenSampleResume={() => setIsSampleResumeOpen(true)}
+                onApplyParsedResume={handleApplyParsedResume}
+                profileSkillCount={memory.profile.skills.length}
+                profileName={memory.profile.name}
                 onSubmitRequest={() => void executeAgentRun(false)}
                 isSubmitting={isRunning}
               />
@@ -1080,11 +1246,19 @@ export function RoleScoutShell({
           onSaveProfile={handleSaveProfile}
           onRerun={handleRerunFromHistory}
           onClearHistory={handleClearHistory}
+          onOpenSampleResume={() => setIsSampleResumeOpen(true)}
           isGuestSession={authSession.isAnonymous}
           onOpenUpgradeAccount={onOpenUpgradeAccount}
           onClose={() => setIsProfileOpen(false)}
         />
       ) : null}
+
+      <SampleResumeModal
+        isOpen={isSampleResumeOpen}
+        onClose={() => setIsSampleResumeOpen(false)}
+        onLoadSampleProfile={handleLoadSampleProfile}
+        isLoaded={memory.profile.name === SAMPLE_STUDENT_PROFILE.name}
+      />
     </div>
   );
 }
