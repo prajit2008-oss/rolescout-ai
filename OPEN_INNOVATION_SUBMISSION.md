@@ -1,7 +1,7 @@
 # RoleScout AI — Open Innovation Track Submission
 
 **Live Application:** https://rolescout-ai-henna.vercel.app/  
-**Demo Video (< 3 min):** https://youtu.be/VYAvutCLmSc  
+**Demo Video (< 3 min):** https://youtu.be/wX3ZONW31cU  
 **GitHub Repository:** https://github.com/prajit2008-oss/rolescout-ai  
 **Track:** Open Innovation
 
