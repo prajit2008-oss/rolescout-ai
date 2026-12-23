@@ -436,88 +436,33 @@ export function ResultsTable({
                     />
                     <span>{confidencePill.label}</span>
                   </span>
-                  {onOpenProofOfWork ? (
-                    <button
-                      type="button"
-                      onClick={() => onOpenProofOfWork(role)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
-                    >
-                      <GitBranch className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>48h Proof-of-Work</span>
-                    </button>
-                  ) : null}
-
-                  {onOpenResumeTailor ? (
-                    <button
-                      type="button"
-                      onClick={() => onOpenResumeTailor(role)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
-                    >
-                      <FileCheck2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
-                      <span>Tailor Resume Diff</span>
-                    </button>
-                  ) : null}
                 </div>
-
-                {(role.githubTopRepos?.length || role.githubOpenIssues?.length) ? (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    {role.githubTopRepos?.slice(0, 2).map((repo) => (
-                      <a
-                        key={repo.url}
-                        href={repo.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-indigo-200 hover:text-indigo-700"
-                      >
-                        <Code2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        <span>{repo.name}</span>
-                        {repo.stars > 0 ? (
-                          <span className="text-slate-400">★{repo.stars}</span>
-                        ) : null}
-                      </a>
-                    ))}
-                    {role.githubOpenIssues?.slice(0, 1).map((issue) => (
-                      <a
-                        key={issue.url}
-                        href={issue.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50/70 px-2 py-0.5 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 max-w-full"
-                      >
-                        <GitBranch className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        <span className="truncate max-w-[210px]">
-                          Issue: {issue.title}
-                        </span>
-                      </a>
-                    ))}
-                  </div>
-                ) : null}
               </div>
 
               {/* Explainable Score Breakdown */}
               {role.scoreBreakdown ? (
-                <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px]">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-slate-600 truncate">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-600">
                       {labels.scoreBreakdownSkills}
                     </span>
-                    <span className="font-semibold text-slate-900 tabular-nums">
+                    <span className="font-semibold text-slate-900 tabular-nums shrink-0">
                       {role.scoreBreakdown.skillScore}/60
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-1 border-x border-slate-200 px-2">
-                    <span className="text-slate-600 truncate">
+                  <div className="flex items-center justify-between gap-2 sm:border-x sm:border-slate-200 sm:px-2">
+                    <span className="text-slate-600">
                       {labels.scoreBreakdownGithub}
                     </span>
-                    <span className="font-semibold text-slate-900 tabular-nums">
+                    <span className="font-semibold text-slate-900 tabular-nums shrink-0">
                       {role.scoreBreakdown.githubScore}/25
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-slate-600 truncate">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-600">
                       {labels.scoreBreakdownLocation}
                     </span>
-                    <span className="font-semibold text-slate-900 tabular-nums">
+                    <span className="font-semibold text-slate-900 tabular-nums shrink-0">
                       {role.scoreBreakdown.locationScore}/15
                     </span>
                   </div>
@@ -682,62 +627,7 @@ export function ResultsTable({
                       {labels.noMissingSkills}
                     </p>
                   )}
-                  {onOpenProofOfWork ? (
-                    <button
-                      type="button"
-                      onClick={() => onOpenProofOfWork(role)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
-                    >
-                      <GitBranch className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>48h Proof-of-Work</span>
-                    </button>
-                  ) : null}
-
-                  {onOpenResumeTailor ? (
-                    <button
-                      type="button"
-                      onClick={() => onOpenResumeTailor(role)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
-                    >
-                      <FileCheck2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
-                      <span>Tailor Resume Diff</span>
-                    </button>
-                  ) : null}
                 </div>
-
-                {(role.githubTopRepos?.length || role.githubOpenIssues?.length) ? (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    {role.githubTopRepos?.slice(0, 2).map((repo) => (
-                      <a
-                        key={repo.url}
-                        href={repo.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-indigo-200 hover:text-indigo-700"
-                      >
-                        <Code2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        <span>{repo.name}</span>
-                        {repo.stars > 0 ? (
-                          <span className="text-slate-400">★{repo.stars}</span>
-                        ) : null}
-                      </a>
-                    ))}
-                    {role.githubOpenIssues?.slice(0, 1).map((issue) => (
-                      <a
-                        key={issue.url}
-                        href={issue.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50/70 px-2 py-0.5 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 max-w-full"
-                      >
-                        <GitBranch className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        <span className="truncate max-w-[210px]">
-                          Issue: {issue.title}
-                        </span>
-                      </a>
-                    ))}
-                  </div>
-                ) : null}
               </div>
 
               {/* Tailored Resume Bullets */}
