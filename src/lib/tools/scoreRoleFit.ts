@@ -70,6 +70,29 @@ function computeLocationAndWorkScore(params: {
     return 15;
   }
 
+  if (prefArr === "onsite") {
+    const roleTokensOnsite = normalizeLocationTokens(params.roleLocation);
+    const prefTokensOnsite = normalizeLocationTokens(params.preferredLocation);
+    const roleSetOnsite = new Set(roleTokensOnsite);
+    const cityMatch =
+      prefTokensOnsite.length > 0 &&
+      prefTokensOnsite.some((t) => roleSetOnsite.has(t));
+
+    if (roleArr === "onsite" && cityMatch) {
+      return 15;
+    }
+    if (roleArr === "hybrid" && cityMatch) {
+      return 9;
+    }
+    if (roleArr === "remote" && !cityMatch) {
+      return 4;
+    }
+    if (cityMatch && roleArr !== "remote") {
+      return 15;
+    }
+    return 4;
+  }
+
   if (
     roleNorm.includes("remote") &&
     (prefNorm === "" || prefNorm.includes("remote"))

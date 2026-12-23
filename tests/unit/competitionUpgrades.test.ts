@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { parseRequestIntent } from "@/lib/agent/planner";
 import { auditRewrittenResumeBullets } from "@/lib/agent/truthGuard";
+import { scoreRoleFit } from "@/lib/tools/scoreRoleFit";
 import { assessRoleLegitimacy } from "@/lib/tools/assessLegitimacy";
 import { verifyCompanyGithub } from "@/lib/tools/verifyCompanyGithub";
 import {
@@ -186,5 +188,40 @@ describe("Auto-Scout Watchlist & net-new URL tracking", () => {
 
     const removed = deleteWatchlistRule(withRule, "watch-1");
     expect(removed.watchlist).toHaveLength(0);
+  });
+});
+
+describe("Planner clarification guard & onsite/remote fit scoring accuracy", () => {
+  it("deterministically requests clarification for vague prompts without hitting an LLM", async () => {
+    const res = await parseRequestIntent({
+      prompt: "help me find something",
+      language: "en",
+      tone: "concise",
+      workArrangement: "any",
+      experienceLevel: "any",
+      relaxConstraints: false,
+    });
+    expect(res.intent.needsClarification).toBe(true);
+    expect(res.intent.suggestedRefinements.length).toBeGreaterThanOrEqual(2);
+    expect(res.modelUsed).toBe("deterministic-planner-guard");
+  });
+
+  it("does not award full location points to a remote role when user requested onsite", () => {
+    const scored = scoreRoleFit({
+      userSkills: ["Python", "SQL"],
+      roleText: "Python Backend Intern using SQL",
+      roleLocation: "Remote",
+      preferredLocation: "Bengaluru",
+      roleArrangement: "remote",
+      preferredArrangement: "onsite",
+      githubTopLanguages: [],
+      githubVerified: false,
+    });
+    expect(scored.breakdown.locationScore).toBe(4);
+    expect(scored.fitScore).toBe(
+      scored.breakdown.skillScore +
+        scored.breakdown.githubScore +
+        scored.breakdown.locationScore
+    );
   });
 });

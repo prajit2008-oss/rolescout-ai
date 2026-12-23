@@ -596,7 +596,7 @@ export function ApplicationTrackerPanel({
                     >
                       {savedAppId === app.id ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-teal-400 shrink-0" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5 text-white shrink-0" aria-hidden="true" />
                           <span>Saved</span>
                         </>
                       ) : (

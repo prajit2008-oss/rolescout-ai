@@ -7,8 +7,81 @@ import {
   DEFAULT_BLUEPRINT_PLAN,
   LanguageCodeSchema,
   type AgentRunRequest,
+  type LanguageCode,
   type PlanStep,
 } from "@/lib/schemas/agent";
+import { extractSkillsFromText } from "@/lib/skills/extractor";
+
+const DOMAIN_ROLE_REGEX =
+  /\b(intern|internship|engineer|developer|backend|frontend|fullstack|full-stack|software|data|science|analytics|analyst|ai|ml|machine|deep|cloud|devops|sre|security|cyber|mobile|android|ios|web|qa|test|testing|ui|ux|design|designer|product|manager|marketing|sales|finance|embedded|iot|robotics|hardware|mechanical|electrical|civil|support|associate|trainee|graduate|fresher)\b/i;
+
+const INDIC_ROLE_REGEX =
+  /(இன்டர்ன்|வேலை|வாய்ப்பு|மென்பொருள்|தரவு|இயந்திர|வடிவமைப்பு|इंटर्न|नौकरी|अवसर|सॉफ़्टवेयर|डेवलपर|डेटा|इंजीनियर)/u;
+
+function detectPromptLanguage(
+  prompt: string,
+  fallback: LanguageCode
+): LanguageCode {
+  if (/[\u0B80-\u0BFF]/.test(prompt)) {
+    return "ta";
+  }
+  if (/[\u0900-\u097F]/.test(prompt)) {
+    return "hi";
+  }
+  return fallback;
+}
+
+function isObviouslyUnderspecifiedPrompt(prompt: string): boolean {
+  const trimmed = prompt.trim();
+  const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
+  if (trimmed.length > 60 || wordCount > 9) {
+    return false;
+  }
+  if (extractSkillsFromText(trimmed).length > 0) {
+    return false;
+  }
+  if (DOMAIN_ROLE_REGEX.test(trimmed) || INDIC_ROLE_REGEX.test(trimmed)) {
+    return false;
+  }
+  return true;
+}
+
+function buildClarificationPayload(language: LanguageCode): {
+  question: string;
+  suggestions: string[];
+} {
+  if (language === "ta") {
+    return {
+      question:
+        "உங்களுக்கு எந்த வகையான பணி/இன்டர்ன்ஷிப், நகரம் அல்லது தொழில்நுட்பத் திறன் வேண்டும் என்பதைச் சற்றுத் தெளிவாகக் கூறுங்கள்.",
+      suggestions: [
+        "சென்னையில் Python backend இன்டர்ன்ஷிப் வாய்ப்புகளைத் தேடு",
+        "இந்தியாவில் remote React frontend இன்டர்ன்ஷிப் வாய்ப்புகள்",
+        "பெங்களூருவில் AI / Data Science இன்டர்ன்ஷிப் தேடு",
+      ],
+    };
+  }
+  if (language === "hi") {
+    return {
+      question:
+        "कृपया बताएं कि आप किस भूमिका/इंटर्नशिप, शहर या तकनीकी कौशल के लिए अवसर खोज रहे हैं।",
+      suggestions: [
+        "पुणे में Java या Spring Boot इंटर्नशिप ढूंढो",
+        "बेंगलुरु में Python backend इंटर्नशिप खोजें",
+        "भारत में remote React frontend इंटर्नशिप खोजें",
+      ],
+    };
+  }
+  return {
+    question:
+      "Could you specify a target role, technical skill, or preferred city so I can search verified openings accurately?",
+    suggestions: [
+      "Find 4 Python backend internships in Bengaluru",
+      "Find 3 remote React frontend internships in India",
+      "Find AI / Data Science internships in Chennai",
+    ],
+  };
+}
 
 export const ParsedIntentSchema = z.object({
   targetRole: z.string().min(2).max(120),
@@ -65,6 +138,31 @@ export async function parseRequestIntent(request: AgentRunRequest): Promise<{
 }> {
   const defaultLocation =
     request.profile?.preferredLocations[0]?.trim() || "Remote / India";
+
+  // Deterministic guard for obviously vague requests (prevents LLM drift under load)
+  if (isObviouslyUnderspecifiedPrompt(request.prompt)) {
+    const lang = detectPromptLanguage(request.prompt, request.language);
+    const clarification = buildClarificationPayload(lang);
+    return {
+      intent: {
+        targetRole: "Software Internship",
+        location: defaultLocation,
+        workArrangement: request.workArrangement ?? "any",
+        experienceLevel: request.experienceLevel ?? "any",
+        maxResults: 4,
+        extractedSkills: [],
+        detectedLanguage: lang,
+        needsClarification: true,
+        clarificationQuestion: clarification.question,
+        suggestedRefinements: clarification.suggestions,
+        isImpossibleOrNonsense: false,
+        impossibleReason: null,
+      },
+      providerUsed: "gemini-key-1",
+      modelUsed: "deterministic-planner-guard",
+      fallbackTriggered: false,
+    };
+  }
 
   const userPrompt = JSON.stringify({
     prompt: request.prompt,

@@ -195,14 +195,14 @@ function localizePostedLabel(
   if (language === "ta") {
     if (postedLabel === "Today") return "இன்று";
     if (postedLabel === "Recent (30d)") return "கடந்த 30 நாட்கள்";
-    if (postedLabel === "Active Listing") return "செயலில் உள்ள வாய்ப்பு";
+    if (postedLabel === "Active Listing" || postedLabel === "Date Undated") return "தேதி குறிப்பிடப்படவில்லை";
     if (postedLabel === "Archive Listing") return "பழைய பதிவு";
     return postedLabel;
   }
   if (language === "hi") {
     if (postedLabel === "Today") return "आज";
     if (postedLabel === "Recent (30d)") return "पिछले 30 दिन";
-    if (postedLabel === "Active Listing") return "सक्रिय अवसर";
+    if (postedLabel === "Active Listing" || postedLabel === "Date Undated") return "तिथि उपलब्ध नहीं";
     if (postedLabel === "Archive Listing") return "पुराना पोस्ट";
     return postedLabel;
   }

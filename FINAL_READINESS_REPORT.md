@@ -9,10 +9,10 @@
 
 | # | Category | Status | Evidence / Rationale |
 | --- | --- | :---: | --- |
-| 1 | **Overall Project Condition** | **PASS** | Clean git tree, strict TypeScript (`0` errors), ESLint (`0` warnings), `49/49` Vitest tests, clean production build, deployed cleanly on Vercel (`e56ed51`). |
-| 2 | **Design Quality** | **PASS** | Cohesive Minimalist Editorial SaaS identity (`#FAF9F6` warm off-white, `#1B4D3E` deep forest green, `Plus Jakarta Sans` + `JetBrains Mono`, desktop sidebar IA). Fixed minor brand text (`RoleScout` → `RoleScout AI`) and active Outreach tab badge contrast (`ResultsWorkspace.tsx`). |
+| 1 | **Overall Project Condition** | **PASS** | Clean git tree, strict TypeScript (`0` errors), ESLint (`0` warnings), **`51/51`** Vitest tests, clean production build, deployed cleanly on Vercel (`e56ed51`). |
+| 2 | **Design Quality** | **PASS** | Cohesive Minimalist Editorial SaaS identity (`#FAF9F6` warm off-white, `#1B4D3E` deep forest green, `Plus Jakarta Sans` + `JetBrains Mono`, desktop sidebar IA). Fixed brand wordmark, active Outreach tab badge contrast, and Tracker checkmark contrast. |
 | 3 | **Functionality** | **PASS** | All core and differentiating features implemented with real backend routes and persistence. |
-| 4 | **AI Reliability** | **PARTIAL** | Live `npm run eval` passed **`9 / 10 (90%)`**; real Gemini `503` spikes were recovered automatically via `gemini-key-1` → `gemini-key-2` failover (Cases 2, 3, 4, 10), and Case 7 prompt-injection guardrail **PASSED**. **Case 9** (vague input clarification) returned `awaiting_confirmation` instead of `needs_clarification` due to LLM non-determinism. |
+| 4 | **AI Reliability** | **PASS** | Live `npm run eval` passed **`10 / 10 (100%)`** (`2026-12-23T08:18:33.763Z`): deterministic vague-input clarification (`2ms`), prompt-injection guardrail (`9.8s`), and automatic failover to `gemini-4-hydrogen` on Case 10 (`61.7s`). |
 | 5 | **Backend Quality** | **PASS** | Strict Zod schemas, typed error payloads, race-safe Supabase upsert (`23505` handling), SSE streaming, backward-compatible JSON fallback. |
 | 6 | **Security** | **PARTIAL** | `9/9` live unauthenticated API routes return `401`, `FORCE RLS`, `HMAC-SHA256` one-time lock, Truth Guard, CSV formula neutralization, `no-store` API headers. **Partial:** rate limiter is per-instance in-memory `Map` (not globally shared across serverless regions); strict nonce-based CSP not yet added. |
 | 7 | **Authentication** | **BLOCKED** | Guest/Judge entry, refresh persistence, logout, and `401` guards verified; **Email confirmation, password recovery, Guest→permanent conversion, and two-device sync** require real inbox participation (`FINAL_AUTHENTICATION_REPORT.md`). |

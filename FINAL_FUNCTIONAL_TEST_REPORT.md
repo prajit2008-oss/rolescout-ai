@@ -8,9 +8,9 @@
 | --- | :---: | --- |
 | `npx.cmd tsc --noEmit` | **PASS** | `0` errors (`strict: true`, `noUncheckedIndexedAccess: true`). |
 | `npm.cmd run lint` | **PASS** | `0` errors, `0` warnings. |
-| `npm.cmd test` (Vitest) | **PASS** | **10 / 10 test files, 49 / 49 tests passed** (`1.50s`). |
+| `npm.cmd test` (Vitest) | **PASS** | **10 / 10 test files, 51 / 51 tests passed** (`1.46s`). |
 | `npm.cmd run build` (Next.js 16.5.1 Turbopack) | **PASS** | Clean build (`/` + `/robots.txt` + `/sitemap.xml` + `/auth/callback` + 11 API routes). |
-| `npm.cmd run eval` (Live 10-case AI Eval) | **PARTIAL (`9/10`, 90%)** | `eval/latest-results.md` (`2026-12-23`). See exact breakdown below. |
+| `npm.cmd run eval` (Live 10-case AI Eval) | **PASS (`10/10`, 100%)** | `eval/latest-results.md` (`2026-12-23T08:18:33.763Z`). Case 9 fixed deterministically (`2ms`); Case 10 passed via automatic `gemini-4-hydrogen` failover (`61.7s`). |
 
 ## 2. Live 10-Case AI Evaluation Breakdown (`eval/latest-results.md`)
 | # | Test Case | Status | Latency | Provider / Model | Actual Outcome |

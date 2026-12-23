@@ -275,7 +275,7 @@ function extractRecencyInfo(
     return { postedLabel: "Recent (30d)", recencyScore: 78 };
   }
 
-  return { postedLabel: "Active Listing", recencyScore: 52 };
+  return { postedLabel: "Date Undated", recencyScore: 48 };
 }
 
 function buildSearchQuery(input: SearchRolesInput): string {

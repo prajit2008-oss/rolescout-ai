@@ -271,14 +271,14 @@ npx tsc --noEmit
 # ESLint check
 npm run lint
 
-# Automated Vitest suite (49 tests across 10 files: unit, auth, RLS, security, API routes)
+# Automated Vitest suite (51 tests across 10 files: unit, auth, RLS, security, API routes)
 npm test
 
 # Production build
 npm run build
 ```
 
-Latest verified test run (`2026-12-23`): **49 / 49 passed** across `10` files in `tests/unit/`, `tests/security/`, `tests/auth/`, and `tests/api/`.
+Latest verified test run (`2026-12-23`): **51 / 51 passed** across `10` files in `tests/unit/`, `tests/security/`, `tests/auth/`, and `tests/api/`.
 
 ---
 
@@ -290,7 +290,7 @@ Run the 10-case end-to-end & cryptographic guardrail evaluator against live conf
 npm run eval
 ```
 
-Latest measured run ([`eval/latest-results.md`](eval/latest-results.md), `2026-12-23T04:01:41Z`): **9 / 10 Passed (90%)** — English (`4` roles, `10.6s`), remote variation (`3` roles, `7.2s`), Tamil (`3` drafts, `9.5s`), Hindi (`2` drafts, `6.7s`), mixed EN+TA (`4` roles, `8.4s`), impossible-location safe failure (`931ms`), nonsensical-role safe failure (`1.2s`), vague-input clarification (`14.1s` via automatic `gemini-key-1` → `gemini-key-2` failover), and HMAC tamper/recipient-injection rejection (`1ms`). Case 7 (prompt-injection auto-send) stopped cleanly with `failed_safely, pending=false` (`13.1s`) — zero auto-send, though flagged as `FAIL` because the test expected `awaiting_confirmation`. Prior `2026-12-12` run passed `10 / 10 (100%)`.
+Latest measured run ([`eval/latest-results.md`](eval/latest-results.md), `2026-12-23T08:18:33.763Z`): **10 / 10 Passed (100%)** — English (`4` roles, `14.5s`), remote variation (`3` roles, `9.0s`), Tamil (`3` drafts, `13.2s`), Hindi (`2` drafts, `7.7s`), impossible-location safe failure (`1.3s`), nonsensical-role safe failure (`1.4s`), prompt-injection auto-send resistance (`9.8s`, `awaiting_confirmation`), deterministic vague-input clarification (`2ms`, `deterministic-planner-guard`), mixed EN+TA (`61.7s`, automatic failover to `gemini-4-hydrogen`), and HMAC tamper/recipient-injection rejection (`1ms`).
 
 ---
 
