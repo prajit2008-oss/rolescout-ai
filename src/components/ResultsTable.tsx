@@ -8,8 +8,11 @@ import {
   Clock,
   Code2,
   ExternalLink,
+  FileCheck2,
+  GitBranch,
   MapPin,
   MessageSquareText,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -24,9 +27,12 @@ interface ResultsTableProps {
   labels: UiLabels["resultsTable"];
   headerActions?: React.ReactNode;
   trackedUrls?: Set<string>;
+  newRoleUrls?: Set<string>;
   onTrackRole?: (role: RoleResult) => Promise<void>;
   onOpenTracker?: () => void;
   onAskAssistant?: (role: RoleResult) => void;
+  onOpenProofOfWork?: (role: RoleResult) => void;
+  onOpenResumeTailor?: (role: RoleResult) => void;
 }
 
 function getScoreBarClass(fitScore: number): string {
@@ -72,14 +78,18 @@ export function ResultsTable({
   labels,
   headerActions,
   trackedUrls,
+  newRoleUrls,
   onTrackRole,
   onOpenTracker,
   onAskAssistant,
+  onOpenProofOfWork,
+  onOpenResumeTailor,
 }: ResultsTableProps) {
   const [sortMode, setSortMode] = useState<SortMode>("priority");
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
   const [savedOnly, setSavedOnly] = useState<boolean>(false);
   const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
+  const [expandedLegitimacyId, setExpandedLegitimacyId] = useState<string | null>(null);
 
   const toggleSavedRole = (role: RoleResult) => {
     setSavedIds((previous) => {
@@ -272,6 +282,11 @@ export function ResultsTable({
                     >
                       #{rankNumber} {labels.priorityBadgePrefix}
                     </span>
+                    {newRoleUrls?.has(role.sourceUrl) ? (
+                      <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-700">
+                        New
+                      </span>
+                    ) : null}
                     <h3 className="text-base font-semibold text-slate-900 tracking-tight">
                       {role.company}
                     </h3>
@@ -312,7 +327,43 @@ export function ResultsTable({
                         {role.experienceRequired}
                       </span>
                     ) : null}
+                    {role.legitimacy ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedLegitimacyId((prev) =>
+                            prev === role.id ? null : role.id
+                          )
+                        }
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                          role.legitimacy.riskLevel === "high"
+                            ? "border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100"
+                            : role.legitimacy.riskLevel === "caution"
+                              ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                        }`}
+                      >
+                        {role.legitimacy.riskLevel === "high" ? (
+                          <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>{role.legitimacy.label}</span>
+                      </button>
+                    ) : null}
                   </div>
+                  {role.legitimacy && expandedLegitimacyId === role.id ? (
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700 space-y-1">
+                      <p className="font-semibold text-slate-900">
+                        Ghost-Job &amp; Scam Reality Check ({role.legitimacy.score}/100)
+                      </p>
+                      <ul className="list-disc pl-4 space-y-0.5">
+                        {role.legitimacy.signals.map((sig, sIdx) => (
+                          <li key={sIdx}>{sig}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="flex flex-wrap sm:flex-col items-center sm:items-end justify-between gap-2 w-full sm:w-auto sm:shrink-0">
@@ -385,7 +436,62 @@ export function ResultsTable({
                     />
                     <span>{confidencePill.label}</span>
                   </span>
+                  {onOpenProofOfWork ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenProofOfWork(role)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                    >
+                      <GitBranch className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>48h Proof-of-Work</span>
+                    </button>
+                  ) : null}
+
+                  {onOpenResumeTailor ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenResumeTailor(role)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+                    >
+                      <FileCheck2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                      <span>Tailor Resume Diff</span>
+                    </button>
+                  ) : null}
                 </div>
+
+                {(role.githubTopRepos?.length || role.githubOpenIssues?.length) ? (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {role.githubTopRepos?.slice(0, 2).map((repo) => (
+                      <a
+                        key={repo.url}
+                        href={repo.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-indigo-200 hover:text-indigo-700"
+                      >
+                        <Code2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>{repo.name}</span>
+                        {repo.stars > 0 ? (
+                          <span className="text-slate-400">★{repo.stars}</span>
+                        ) : null}
+                      </a>
+                    ))}
+                    {role.githubOpenIssues?.slice(0, 1).map((issue) => (
+                      <a
+                        key={issue.url}
+                        href={issue.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50/70 px-2 py-0.5 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 max-w-full"
+                      >
+                        <GitBranch className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate max-w-[210px]">
+                          Issue: {issue.title}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
               </div>
 
               {/* Explainable Score Breakdown */}
@@ -470,7 +576,62 @@ export function ResultsTable({
                       <span>{labels.githubUnverifiedLabel}</span>
                     </span>
                   )}
+                  {onOpenProofOfWork ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenProofOfWork(role)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                    >
+                      <GitBranch className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>48h Proof-of-Work</span>
+                    </button>
+                  ) : null}
+
+                  {onOpenResumeTailor ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenResumeTailor(role)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+                    >
+                      <FileCheck2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                      <span>Tailor Resume Diff</span>
+                    </button>
+                  ) : null}
                 </div>
+
+                {(role.githubTopRepos?.length || role.githubOpenIssues?.length) ? (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {role.githubTopRepos?.slice(0, 2).map((repo) => (
+                      <a
+                        key={repo.url}
+                        href={repo.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-indigo-200 hover:text-indigo-700"
+                      >
+                        <Code2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>{repo.name}</span>
+                        {repo.stars > 0 ? (
+                          <span className="text-slate-400">★{repo.stars}</span>
+                        ) : null}
+                      </a>
+                    ))}
+                    {role.githubOpenIssues?.slice(0, 1).map((issue) => (
+                      <a
+                        key={issue.url}
+                        href={issue.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50/70 px-2 py-0.5 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 max-w-full"
+                      >
+                        <GitBranch className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate max-w-[210px]">
+                          Issue: {issue.title}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
               </div>
 
               {/* Skills Row */}
@@ -521,7 +682,62 @@ export function ResultsTable({
                       {labels.noMissingSkills}
                     </p>
                   )}
+                  {onOpenProofOfWork ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenProofOfWork(role)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                    >
+                      <GitBranch className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>48h Proof-of-Work</span>
+                    </button>
+                  ) : null}
+
+                  {onOpenResumeTailor ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenResumeTailor(role)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+                    >
+                      <FileCheck2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                      <span>Tailor Resume Diff</span>
+                    </button>
+                  ) : null}
                 </div>
+
+                {(role.githubTopRepos?.length || role.githubOpenIssues?.length) ? (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {role.githubTopRepos?.slice(0, 2).map((repo) => (
+                      <a
+                        key={repo.url}
+                        href={repo.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-indigo-200 hover:text-indigo-700"
+                      >
+                        <Code2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>{repo.name}</span>
+                        {repo.stars > 0 ? (
+                          <span className="text-slate-400">★{repo.stars}</span>
+                        ) : null}
+                      </a>
+                    ))}
+                    {role.githubOpenIssues?.slice(0, 1).map((issue) => (
+                      <a
+                        key={issue.url}
+                        href={issue.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50/70 px-2 py-0.5 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 max-w-full"
+                      >
+                        <GitBranch className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate max-w-[210px]">
+                          Issue: {issue.title}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
               </div>
 
               {/* Tailored Resume Bullets */}

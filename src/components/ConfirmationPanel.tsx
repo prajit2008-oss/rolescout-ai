@@ -52,6 +52,17 @@ function countWords(text: string): number {
   return trimmed.split(/\s+/).length;
 }
 
+function buildLinkedInNote(company: string, roleTitle: string): string {
+  const note = `Hi! I noticed the ${roleTitle} opening at ${company}. I'm an engineering student with matching project experience and would love to connect and share a quick proof-of-work demo.`;
+  return note.length <= 295 ? note : `${note.slice(0, 292).trimEnd()}...`;
+}
+
+function buildGmailComposeUrl(subject: string, body: string): string {
+  return `https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(
+    subject
+  )}&body=${encodeURIComponent(body)}`;
+}
+
 export function ConfirmationPanel({
   pendingAction,
   isSubmitting,
@@ -77,6 +88,7 @@ export function ConfirmationPanel({
   const [expandedPreviewIndices, setExpandedPreviewIndices] = useState<
     Set<number>
   >(() => new Set([0]));
+  const [copiedLinkedInKey, setCopiedLinkedInKey] = useState<string | null>(null);
   const [localValidationError, setLocalValidationError] = useState<
     string | null
   >(null);
@@ -89,6 +101,23 @@ export function ConfirmationPanel({
       }
     };
   }, []);
+
+  const handleCopyLinkedInNote = async (
+    key: string,
+    company: string,
+    roleTitle: string
+  ) => {
+    try {
+      await navigator.clipboard.writeText(buildLinkedInNote(company, roleTitle));
+      setCopiedLinkedInKey(key);
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => setCopiedLinkedInKey(null), 2000);
+    } catch {
+      // Clipboard write unavailable
+    }
+  };
 
   const toggleDraftSelection = (draftId: string) => {
     setLocalValidationError(null);
@@ -353,16 +382,52 @@ export function ConfirmationPanel({
                     ) : null}
 
                     {hasEmailBody ? (
-                      <a
-                        href={mailtoHref}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                      >
-                        <Mail
-                          className="h-3.5 w-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{labels.openMailAppButton}</span>
-                      </a>
+                      <>
+                        <a
+                          href={mailtoHref}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                        >
+                          <Mail
+                            className="h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{labels.openMailAppButton}</span>
+                        </a>
+                        <a
+                          href={buildGmailComposeUrl(
+                            preview.subject ?? "",
+                            preview.body ?? ""
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 transition-colors"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Open in Gmail</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleCopyLinkedInNote(
+                              `receipt-${index}`,
+                              preview.company,
+                              preview.subject ?? "Internship Role"
+                            )
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+                        >
+                          {copiedLinkedInKey === `receipt-${index}` ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>
+                            {copiedLinkedInKey === `receipt-${index}`
+                              ? "LinkedIn Note Copied"
+                              : "Copy LinkedIn Note"}
+                          </span>
+                        </button>
+                      </>
                     ) : null}
 
                     {preview.previewUrl ? (
@@ -588,6 +653,39 @@ export function ConfirmationPanel({
                         <span>{labels.copyButton}</span>
                       </>
                     )}
+                  </button>
+
+                  <a
+                    href={buildGmailComposeUrl(draft.subject, draft.body)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 transition-colors"
+                  >
+                    <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Gmail</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleCopyLinkedInNote(
+                        `draft-${draft.id}`,
+                        draft.company,
+                        draft.roleTitle
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    {copiedLinkedInKey === `draft-${draft.id}` ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>
+                      {copiedLinkedInKey === `draft-${draft.id}`
+                        ? "Copied"
+                        : "LinkedIn Note"}
+                    </span>
                   </button>
                 </div>
               </div>

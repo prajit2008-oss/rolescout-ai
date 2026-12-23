@@ -109,6 +109,33 @@ export const ScoreBreakdownSchema = z.object({
 });
 export type ScoreBreakdown = z.infer<typeof ScoreBreakdownSchema>;
 
+export const GithubRepoSignalSchema = z.object({
+  name: z.string(),
+  url: z.string().url(),
+  description: z.string().nullable().optional(),
+  language: z.string().nullable().optional(),
+  stars: z.number().int().nonnegative().optional().default(0),
+  openIssuesCount: z.number().int().nonnegative().optional().default(0),
+  pushedAt: z.string().nullable().optional(),
+});
+export type GithubRepoSignal = z.infer<typeof GithubRepoSignalSchema>;
+
+export const GithubIssueSignalSchema = z.object({
+  title: z.string(),
+  url: z.string().url(),
+  labels: z.array(z.string()).default([]),
+  repoName: z.string(),
+});
+export type GithubIssueSignal = z.infer<typeof GithubIssueSignalSchema>;
+
+export const LegitimacyAssessmentSchema = z.object({
+  riskLevel: z.enum(["low", "caution", "high"]),
+  label: z.string(),
+  score: z.number().min(0).max(100),
+  signals: z.array(z.string()).max(6),
+});
+export type LegitimacyAssessment = z.infer<typeof LegitimacyAssessmentSchema>;
+
 export const RoleResultSchema = z.object({
   id: z.string(),
   company: z.string(),
@@ -143,6 +170,9 @@ export const RoleResultSchema = z.object({
   githubRepoCount: z.number().int().nonnegative().optional(),
   githubActivitySummary: z.string().optional(),
   githubVerificationEvidence: z.string().optional(),
+  githubTopRepos: z.array(GithubRepoSignalSchema).max(4).optional(),
+  githubOpenIssues: z.array(GithubIssueSignalSchema).max(4).optional(),
+  legitimacy: LegitimacyAssessmentSchema.optional(),
   tailoredBullets: z.array(z.string()).max(3).optional(),
   confidence: ConfidenceLevelSchema,
   criticNote: z.string(),
@@ -330,6 +360,106 @@ export const ConfirmActionResponseSchema = z.object({
   dispatchedAt: z.string(),
 });
 export type ConfirmActionResponse = z.infer<typeof ConfirmActionResponseSchema>;
+
+export const ProofOfWorkRequestSchema = z.object({
+  role: RoleResultSchema,
+  userSkills: z.array(z.string().max(60)).max(30).default([]),
+  language: LanguageCodeSchema.default("en"),
+});
+export type ProofOfWorkRequest = z.infer<typeof ProofOfWorkRequestSchema>;
+
+export const ProofOfWorkResponseSchema = z.object({
+  projectTitle: z.string(),
+  summary: z.string(),
+  targetRepoUrl: z.string().url().nullable(),
+  targetIssueUrl: z.string().url().nullable(),
+  hoursEstimate: z.number().min(4).max(72),
+  deliverables: z.array(z.string()).min(2).max(6),
+  steps48h: z
+    .array(
+      z.object({
+        window: z.string(),
+        task: z.string(),
+      })
+    )
+    .min(2)
+    .max(6),
+  linkedInNote: z.string().max(300),
+  coldEmailAngle: z.string(),
+  groundedSource: z.string(),
+  providerUsed: z.enum(["gemini-key-1", "gemini-key-2", "groq"]),
+  modelUsed: z.string(),
+});
+export type ProofOfWorkResponse = z.infer<typeof ProofOfWorkResponseSchema>;
+
+export const ResumeBulletDiffSchema = z.object({
+  original: z.string(),
+  rewritten: z.string(),
+  rationale: z.string(),
+  matchedKeywords: z.array(z.string()).default([]),
+  flaggedRemovedTerms: z.array(z.string()).default([]),
+});
+export type ResumeBulletDiff = z.infer<typeof ResumeBulletDiffSchema>;
+
+export const ResumeTailorRequestSchema = z.object({
+  resumeText: z.string().trim().min(40).max(12000),
+  role: RoleResultSchema,
+  userSkills: z.array(z.string().max(60)).max(30).default([]),
+  language: LanguageCodeSchema.default("en"),
+});
+export type ResumeTailorRequest = z.infer<typeof ResumeTailorRequestSchema>;
+
+export const ResumeTailorResponseSchema = z.object({
+  tailoredSummary: z.string(),
+  diffs: z.array(ResumeBulletDiffSchema).min(1).max(6),
+  emphasizedSkills: z.array(z.string()).max(12),
+  truthAuditPassed: z.boolean(),
+  truthAuditNote: z.string(),
+  sanitizedClaimsCount: z.number().int().nonnegative(),
+  providerUsed: z.enum(["gemini-key-1", "gemini-key-2", "groq"]),
+  modelUsed: z.string(),
+});
+export type ResumeTailorResponse = z.infer<typeof ResumeTailorResponseSchema>;
+
+export const InterviewTurnSchema = z.object({
+  role: z.enum(["interviewer", "candidate"]),
+  content: z.string().min(1).max(3000),
+  round: z.number().int().min(1).max(4),
+});
+export type InterviewTurn = z.infer<typeof InterviewTurnSchema>;
+
+export const InterviewRubricSchema = z.object({
+  overallScore: z.number().min(0).max(100),
+  technicalDepth: z.number().min(0).max(10),
+  stackAlignment: z.number().min(0).max(10),
+  communicationClarity: z.number().min(0).max(10),
+  verdict: z.string(),
+  strengths: z.array(z.string()).max(5),
+  improvements: z.array(z.string()).max(5),
+});
+export type InterviewRubric = z.infer<typeof InterviewRubricSchema>;
+
+export const MockInterviewRequestSchema = z.object({
+  role: RoleResultSchema,
+  userSkills: z.array(z.string().max(60)).max(30).default([]),
+  language: LanguageCodeSchema.default("en"),
+  history: z.array(InterviewTurnSchema).max(12).default([]),
+  candidateAnswer: z.string().trim().max(2500).optional(),
+  maxRounds: z.number().int().min(3).max(4).default(3),
+});
+export type MockInterviewRequest = z.infer<typeof MockInterviewRequestSchema>;
+
+export const MockInterviewResponseSchema = z.object({
+  round: z.number().int().min(1).max(4),
+  maxRounds: z.number().int().min(3).max(4),
+  completed: z.boolean(),
+  interviewerMessage: z.string(),
+  focusArea: z.string(),
+  rubric: InterviewRubricSchema.nullable(),
+  providerUsed: z.enum(["gemini-key-1", "gemini-key-2", "groq"]),
+  modelUsed: z.string(),
+});
+export type MockInterviewResponse = z.infer<typeof MockInterviewResponseSchema>;
 
 export const DEFAULT_BLUEPRINT_PLAN: PlanStep[] = [
   {

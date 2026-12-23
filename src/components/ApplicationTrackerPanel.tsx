@@ -4,10 +4,14 @@ import { useMemo, useRef, useState } from "react";
 import {
   CalendarPlus,
   Check,
+  Columns3,
+  Copy,
   Download,
   ExternalLink,
   FileText,
   History,
+  List,
+  Mail,
   Save,
   Search,
   Trash2,
@@ -95,7 +99,24 @@ export function ApplicationTrackerPanel({
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(
     null
   );
+  const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
+  const [copiedFollowUpId, setCopiedFollowUpId] = useState<string | null>(null);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const buildFollowUpBumpMessage = (app: TrackedApplication): string => {
+    const sender = userName.trim() || "Applicant";
+    return `Hi ${app.company} Team,\n\nI recently applied for the ${app.roleTitle} role and wanted to share a quick follow-up expressing my continued interest. I have been sharpening my skills in ${(app.matchedSkills.slice(0, 3).join(", ") || "software engineering")} and would gladly share a short demo relevant to your team.\n\nBest regards,\n${sender}`;
+  };
+
+  const handleCopyFollowUp = async (app: TrackedApplication) => {
+    try {
+      await navigator.clipboard.writeText(buildFollowUpBumpMessage(app));
+      setCopiedFollowUpId(app.id);
+      setTimeout(() => setCopiedFollowUpId(null), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   const filteredApplications = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -190,6 +211,36 @@ export function ApplicationTrackerPanel({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div
+              role="group"
+              aria-label="Tracker layout"
+              className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ${
+                  viewMode === "list"
+                    ? "bg-white text-slate-900 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <List className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>List</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("kanban")}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ${
+                  viewMode === "kanban"
+                    ? "bg-white text-slate-900 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Kanban</span>
+              </button>
+            </div>
             <button
               type="button"
               disabled={filteredApplications.length === 0}
@@ -294,6 +345,104 @@ export function ApplicationTrackerPanel({
             </button>
           ) : null}
         </section>
+      ) : viewMode === "kanban" ? (
+        <div className="overflow-x-auto pb-2">
+          <div className="grid grid-flow-col auto-cols-[minmax(240px,1fr)] gap-3 min-w-max lg:min-w-0 lg:grid-flow-row lg:grid-cols-3 xl:grid-cols-4">
+            {STATUS_META.filter((col) => col.value !== "rejected" || filteredApplications.some((a) => a.status === "rejected")).map((col) => {
+              const colApps = filteredApplications.filter((a) => a.status === col.value);
+              return (
+                <div
+                  key={col.value}
+                  className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2.5 flex flex-col"
+                >
+                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200">
+                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${col.badgeClass}`}>
+                      {col.label}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-500 tabular-nums">
+                      {colApps.length}
+                    </span>
+                  </div>
+                  {colApps.length === 0 ? (
+                    <p className="text-[11px] text-slate-400 py-4 text-center">
+                      No roles
+                    </p>
+                  ) : (
+                    colApps.map((app) => {
+                      const bumpBody = buildFollowUpBumpMessage(app);
+                      const gmailHref = `https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(
+                        `Following up: ${app.roleTitle} — ${app.company}`
+                      )}&body=${encodeURIComponent(bumpBody)}`;
+                      return (
+                        <div
+                          key={app.id}
+                          className="rounded-lg border border-slate-200 bg-white p-3 space-y-2 shadow-2xs"
+                        >
+                          <div className="space-y-0.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-xs font-bold text-slate-900">
+                                {app.company}
+                              </p>
+                              <span className="text-[10px] font-semibold rounded bg-slate-100 px-1.5 py-0.5 text-slate-700 tabular-nums shrink-0">
+                                {app.fitScore}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-600 line-clamp-2">
+                              {app.roleTitle}
+                            </p>
+                          </div>
+                          <select
+                            aria-label={`Move ${app.company} stage`}
+                            value={app.status}
+                            disabled={busyId === app.id}
+                            onChange={(e) => {
+                              setBusyId(app.id);
+                              void onUpdateApplication(app.id, {
+                                status: e.target.value as ApplicationStatus,
+                              }).finally(() => setBusyId(null));
+                            }}
+                            className="w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700"
+                          >
+                            {STATUS_META.map((m) => (
+                              <option key={m.value} value={m.value}>
+                                Move to: {m.label}
+                              </option>
+                            ))}
+                          </select>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyFollowUp(app)}
+                              className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-50"
+                            >
+                              {copiedFollowUpId === app.id ? (
+                                <Check className="h-3 w-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                              <span>
+                                {copiedFollowUpId === app.id ? "Copied" : "Follow-Up"}
+                              </span>
+                            </button>
+                            <a
+                              href={gmailHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-700 hover:bg-indigo-100"
+                            >
+                              <Mail className="h-3 w-3" />
+                              <span>Gmail</span>
+                            </a>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
       ) : (
         <div className="space-y-4">
           {filteredApplications.map((app) => {
@@ -460,22 +609,49 @@ export function ApplicationTrackerPanel({
                   </div>
                 </div>
 
-                {/* Expandable History */}
-                <div className="flex items-center justify-between pt-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedHistoryId((prev) =>
-                        prev === app.id ? null : app.id
-                      )
-                    }
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-800"
-                  >
-                    <History className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>
-                      {showHistory ? "Hide history" : `View history (${app.history.length})`}
-                    </span>
-                  </button>
+                {/* Expandable History & Follow-Up Copilot */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedHistoryId((prev) =>
+                          prev === app.id ? null : app.id
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-800"
+                    >
+                      <History className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>
+                        {showHistory ? "Hide history" : `View history (${app.history.length})`}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyFollowUp(app)}
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      {copiedFollowUpId === app.id ? (
+                        <Check className="h-3 w-3 text-emerald-600 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>
+                        {copiedFollowUpId === app.id ? "Follow-Up Copied" : "Copy Follow-Up Draft"}
+                      </span>
+                    </button>
+                    <a
+                      href={`https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(
+                        `Following up: ${app.roleTitle} — ${app.company}`
+                      )}&body=${encodeURIComponent(buildFollowUpBumpMessage(app))}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 hover:bg-indigo-100"
+                    >
+                      <Mail className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>Gmail Follow-Up</span>
+                    </a>
+                  </div>
                   <span className="text-[11px] text-slate-400">
                     Updated {app.updatedAt.slice(0, 10)}
                   </span>

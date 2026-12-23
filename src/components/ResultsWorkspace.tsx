@@ -63,12 +63,15 @@ interface ResultsWorkspaceProps {
   onTabChange: (tab: "roles" | "outreach") => void;
   canBroadenRetry: boolean;
   trackedUrls?: Set<string>;
+  newRoleUrls?: Set<string>;
   onTrackRole?: (role: RoleResult) => Promise<void>;
   onOpenTracker?: () => void;
   onMarkAppliedFromReceipt?: (
     previews: ConfirmActionResponse["previews"]
   ) => Promise<void>;
   onAskAssistant?: (role: RoleResult) => void;
+  onOpenProofOfWork?: (role: RoleResult) => void;
+  onOpenResumeTailor?: (role: RoleResult) => void;
   onSelectRefinement?: (prompt: string) => void;
   onConfirmOutreach: (editedDrafts: OutreachDraft[]) => Promise<void>;
   onCancelOutreach: () => void;
@@ -115,10 +118,13 @@ export function ResultsWorkspace({
   onTabChange,
   canBroadenRetry,
   trackedUrls,
+  newRoleUrls,
   onTrackRole,
   onOpenTracker,
   onMarkAppliedFromReceipt,
   onAskAssistant,
+  onOpenProofOfWork,
+  onOpenResumeTailor,
   onSelectRefinement,
   onConfirmOutreach,
   onCancelOutreach,
@@ -525,9 +531,12 @@ export function ResultsWorkspace({
             labels={labels.resultsTable}
             headerActions={exportActions}
             trackedUrls={trackedUrls}
+            newRoleUrls={newRoleUrls}
             onTrackRole={onTrackRole}
             onOpenTracker={onOpenTracker}
             onAskAssistant={onAskAssistant}
+            onOpenProofOfWork={onOpenProofOfWork}
+            onOpenResumeTailor={onOpenResumeTailor}
           />
         ) : agentResponse.pendingAction ? (
           isCancelled && dispatchResult === null ? (

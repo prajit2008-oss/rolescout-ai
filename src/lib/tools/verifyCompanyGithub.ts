@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { isConfiguredSecret } from "@/lib/config/models";
+import type { GithubIssueSignal, GithubRepoSignal } from "@/lib/schemas/agent";
 
 const GITHUB_API_BASE = "https://api.github.com";
 const ORG_SEARCH_TIMEOUT_MS = 6000;
 const ORG_REPOS_TIMEOUT_MS = 5000;
+const ORG_ISSUES_TIMEOUT_MS = 3500;
 
 export interface GithubVerificationResult {
   githubVerified: boolean;
@@ -12,6 +14,8 @@ export interface GithubVerificationResult {
   githubTopLanguages: string[];
   repoCount: number;
   githubActivitySummary?: string;
+  githubTopRepos?: GithubRepoSignal[];
+  githubOpenIssues?: GithubIssueSignal[];
   verificationEvidence: string;
 }
 
@@ -45,8 +49,31 @@ const GithubOrgDetailSchema = z.object({
 
 const GithubRepoListSchema = z.array(
   z.object({
+    name: z.string().optional(),
+    html_url: z.string().url().optional(),
+    description: z.string().nullable().optional(),
     language: z.string().nullable().optional(),
     pushed_at: z.string().nullable().optional(),
+    stargazers_count: z.number().int().nonnegative().optional(),
+    open_issues_count: z.number().int().nonnegative().optional(),
+    archived: z.boolean().optional(),
+  })
+);
+
+const GithubIssueListSchema = z.array(
+  z.object({
+    title: z.string().min(1),
+    html_url: z.string().url(),
+    labels: z
+      .array(
+        z.union([
+          z.string(),
+          z.object({ name: z.string().optional() }),
+        ])
+      )
+      .optional()
+      .default([]),
+    pull_request: z.unknown().optional(),
   })
 );
 
@@ -348,6 +375,62 @@ export async function verifyCompanyGithub(
       parsedRepos.data
     );
 
+    const topRepos: GithubRepoSignal[] = parsedRepos.data
+      .filter(
+        (repo) =>
+          !repo.archived &&
+          typeof repo.name === "string" &&
+          repo.name.trim().length > 0 &&
+          typeof repo.html_url === "string"
+      )
+      .sort(
+        (a, b) =>
+          (b.stargazers_count ?? 0) - (a.stargazers_count ?? 0) ||
+          (b.open_issues_count ?? 0) - (a.open_issues_count ?? 0)
+      )
+      .slice(0, 3)
+      .map((repo) => ({
+        name: repo.name ?? "repository",
+        url: repo.html_url ?? confirmedUrl,
+        description: repo.description?.slice(0, 180) ?? null,
+        language: repo.language ?? null,
+        stars: repo.stargazers_count ?? 0,
+        openIssuesCount: repo.open_issues_count ?? 0,
+        pushedAt: repo.pushed_at ?? null,
+      }));
+
+    // Best-effort fetch of up to 3 real open issues (excluding PRs) from the top repo with issues
+    let openIssues: GithubIssueSignal[] = [];
+    const issueCandidateRepo = topRepos.find((r) => r.openIssuesCount > 0);
+    if (issueCandidateRepo) {
+      try {
+        const issuesRaw = await fetchJsonWithTimeout(
+          `${GITHUB_API_BASE}/repos/${encodeURIComponent(
+            confirmedLogin
+          )}/${encodeURIComponent(issueCandidateRepo.name)}/issues?state=open&per_page=6`,
+          headers,
+          ORG_ISSUES_TIMEOUT_MS
+        );
+        const parsedIssues = GithubIssueListSchema.safeParse(issuesRaw);
+        if (parsedIssues.success) {
+          openIssues = parsedIssues.data
+            .filter((item) => item.pull_request === undefined)
+            .slice(0, 3)
+            .map((item) => ({
+              title: item.title.slice(0, 140),
+              url: item.html_url,
+              labels: item.labels
+                .map((lbl) => (typeof lbl === "string" ? lbl : (lbl.name ?? "")))
+                .filter((lbl) => lbl.length > 0)
+                .slice(0, 4),
+              repoName: issueCandidateRepo.name,
+            }));
+        }
+      } catch {
+        // Safe non-fatal enrichment failure
+      }
+    }
+
     return {
       githubVerified: true,
       githubOrg: confirmedUrl,
@@ -355,6 +438,8 @@ export async function verifyCompanyGithub(
       githubTopLanguages: topLanguages,
       repoCount: finalRepoCount,
       githubActivitySummary: activitySummary,
+      githubTopRepos: topRepos.length > 0 ? topRepos : undefined,
+      githubOpenIssues: openIssues.length > 0 ? openIssues : undefined,
       verificationEvidence:
         topLanguages.length > 0
           ? `Confirmed GitHub org @${confirmedLogin} (${topLanguages.slice(0, 3).join(", ")} • ${activitySummary ?? `${finalRepoCount} public repos`}).`

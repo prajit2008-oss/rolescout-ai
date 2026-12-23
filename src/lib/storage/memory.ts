@@ -42,9 +42,22 @@ export const PastRunSummarySchema = z.object({
 });
 export type PastRunSummary = z.infer<typeof PastRunSummarySchema>;
 
+export const WatchlistRuleSchema = z.object({
+  id: z.string(),
+  label: z.string().min(1).max(80),
+  prompt: z.string().min(5).max(1000),
+  language: LanguageCodeSchema,
+  lastRunAt: z.string().nullable().default(null),
+  lastNewCount: z.number().int().nonnegative().default(0),
+});
+export type WatchlistRule = z.infer<typeof WatchlistRuleSchema>;
+
 export const SessionMemorySchema = z.object({
   profile: UserProfileSchema,
   pastRuns: z.array(PastRunSummarySchema).max(MAX_PAST_RUNS),
+  activeResumeText: z.string().max(15000).optional(),
+  watchlist: z.array(WatchlistRuleSchema).max(8).optional(),
+  seenRoleUrls: z.array(z.string()).max(200).optional(),
 });
 export type SessionMemory = z.infer<typeof SessionMemorySchema>;
 
@@ -179,7 +192,7 @@ export function appendPastRun(
 ): SessionMemory {
   const deduped = memory.pastRuns.filter((item) => item.id !== run.id);
   const updated: SessionMemory = {
-    profile: memory.profile,
+    ...memory,
     pastRuns: [run, ...deduped].slice(0, MAX_PAST_RUNS),
   };
 
@@ -192,7 +205,7 @@ export function markPastRunDispatched(
   runId: string
 ): SessionMemory {
   const updated: SessionMemory = {
-    profile: memory.profile,
+    ...memory,
     pastRuns: memory.pastRuns.map((item) =>
       item.id === runId ? { ...item, status: "dispatched" } : item
     ),
@@ -204,10 +217,79 @@ export function markPastRunDispatched(
 
 export function clearPastRuns(memory: SessionMemory): SessionMemory {
   const updated: SessionMemory = {
-    profile: memory.profile,
+    ...memory,
     pastRuns: [],
   };
 
   saveSessionMemory(updated);
   return updated;
+}
+
+export function saveActiveResumeText(
+  memory: SessionMemory,
+  resumeText: string
+): SessionMemory {
+  const updated: SessionMemory = {
+    ...memory,
+    activeResumeText: resumeText.slice(0, 15000),
+  };
+  saveSessionMemory(updated);
+  return updated;
+}
+
+export function saveWatchlistRule(
+  memory: SessionMemory,
+  rule: WatchlistRule
+): SessionMemory {
+  const existing = memory.watchlist ?? [];
+  const filtered = existing.filter(
+    (item) =>
+      item.id !== rule.id &&
+      item.prompt.trim().toLowerCase() !== rule.prompt.trim().toLowerCase()
+  );
+  const updated: SessionMemory = {
+    ...memory,
+    watchlist: [rule, ...filtered].slice(0, 8),
+  };
+  saveSessionMemory(updated);
+  return updated;
+}
+
+export function deleteWatchlistRule(
+  memory: SessionMemory,
+  ruleId: string
+): SessionMemory {
+  const updated: SessionMemory = {
+    ...memory,
+    watchlist: (memory.watchlist ?? []).filter((item) => item.id !== ruleId),
+  };
+  saveSessionMemory(updated);
+  return updated;
+}
+
+export function recordSeenRoleUrls(
+  memory: SessionMemory,
+  urls: ReadonlyArray<string>
+): { updated: SessionMemory; newUrls: Set<string> } {
+  const previous = memory.seenRoleUrls ?? [];
+  const previousSet = new Set(previous);
+  const newUrls = new Set<string>();
+  const merged: string[] = [...previous];
+
+  for (const url of urls) {
+    const trimmed = url.trim();
+    if (!trimmed) continue;
+    if (!previousSet.has(trimmed)) {
+      newUrls.add(trimmed);
+      previousSet.add(trimmed);
+      merged.unshift(trimmed);
+    }
+  }
+
+  const updated: SessionMemory = {
+    ...memory,
+    seenRoleUrls: merged.slice(0, 200),
+  };
+  saveSessionMemory(updated);
+  return { updated, newUrls };
 }

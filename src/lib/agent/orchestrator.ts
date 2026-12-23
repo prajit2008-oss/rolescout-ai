@@ -25,6 +25,7 @@ import {
   normalizeSkillName,
   scoreRoleFit,
 } from "@/lib/tools/scoreRoleFit";
+import { assessRoleLegitimacy } from "@/lib/tools/assessLegitimacy";
 import { searchRoles, type TavilyRoleHit } from "@/lib/tools/searchRoles";
 import {
   verifyCompanyGithub,
@@ -778,6 +779,20 @@ Strict Grounding Rules:
         githubVerificationEvidence: gh.verificationEvidence,
         githubTopLanguages: gh.githubTopLanguages,
         githubVerified: gh.githubVerified,
+        githubTopRepos: gh.githubTopRepos,
+        githubOpenIssues: gh.githubOpenIssues,
+        legitimacy: assessRoleLegitimacy({
+          company: candidate.company,
+          roleTitle: candidate.roleTitle,
+          summary: candidate.summary,
+          sourceUrl: candidate.sourceUrl,
+          isTrustedSource: hit.isTrustedSource,
+          recencyScore: hit.recencyScore,
+          postedLabel: hit.postedLabel,
+          experienceRequired: candidate.experienceRequired,
+          githubVerified: gh.githubVerified,
+          githubActivitySummary: gh.githubActivitySummary,
+        }),
         tailoredBullets: buildTailoredResumeBullets({
           company: candidate.company,
           roleTitle: candidate.roleTitle,

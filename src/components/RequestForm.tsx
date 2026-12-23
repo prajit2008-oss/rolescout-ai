@@ -2,7 +2,17 @@
 
 import type React from "react";
 import { useRef, useState } from "react";
-import { Eye, FileUp, Loader2, Sparkles, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  AlertCircle,
+  Bell,
+  CheckCircle2,
+  Eye,
+  FileUp,
+  Loader2,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import type { WatchlistRule } from "@/lib/storage/memory";
 import type { UiLabels } from "@/lib/i18n/labels";
 import type {
   LanguageCode,
@@ -28,7 +38,15 @@ interface RequestFormProps {
   onApplyPreset: (presetPrompt: string, presetLanguage?: LanguageCode) => void;
   onLoadSampleProfile?: () => void;
   onOpenSampleResume?: () => void;
-  onApplyParsedResume?: (parsed: ParsedResumeProfile, fileName: string) => number;
+  onApplyParsedResume?: (
+    parsed: ParsedResumeProfile,
+    fileName: string,
+    rawText?: string
+  ) => number;
+  watchlist?: WatchlistRule[];
+  onSaveWatchlistRule?: (prompt: string) => void;
+  onRunWatchlistRule?: (rule: WatchlistRule) => void;
+  onDeleteWatchlistRule?: (ruleId: string) => void;
   profileSkillCount?: number;
   profileName?: string;
   onSubmitRequest: () => void;
@@ -72,6 +90,10 @@ export function RequestForm({
   onLoadSampleProfile,
   onOpenSampleResume,
   onApplyParsedResume,
+  watchlist = [],
+  onSaveWatchlistRule,
+  onRunWatchlistRule,
+  onDeleteWatchlistRule,
   profileSkillCount,
   profileName,
   onSubmitRequest,
@@ -96,8 +118,8 @@ export function RequestForm({
     setIsParsingResume(true);
     setResumeStatus(null);
     try {
-      const { parsed, warning } = await extractTextFromResumeFile(file);
-      const totalSkills = onApplyParsedResume(parsed, file.name);
+      const { text, parsed, warning } = await extractTextFromResumeFile(file);
+      const totalSkills = onApplyParsedResume(parsed, file.name, text);
       if (warning && parsed.skills.length === 0) {
         setResumeStatus({ kind: "warning", text: warning });
       } else if (parsed.skills.length === 0) {
@@ -235,6 +257,64 @@ export function RequestForm({
             ))}
           </div>
         </div>
+
+        {/* Auto-Scout Watchlist (Net-New Diff Tracker) */}
+        {(onSaveWatchlistRule || watchlist.length > 0) ? (
+          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                <Bell className="h-3.5 w-3.5 text-indigo-600 shrink-0" aria-hidden="true" />
+                <span>Auto-Scout Watchlist</span>
+              </span>
+              {onSaveWatchlistRule && prompt.trim().length >= 5 ? (
+                <button
+                  type="button"
+                  onClick={() => onSaveWatchlistRule(prompt.trim())}
+                  className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800"
+                >
+                  + Watch this search
+                </button>
+              ) : null}
+            </div>
+            {watchlist.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {watchlist.map((rule) => (
+                  <div
+                    key={rule.id}
+                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white pl-2.5 pr-1 py-0.5 text-[11px]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onRunWatchlistRule?.(rule)}
+                      className="font-medium text-slate-700 hover:text-indigo-700 inline-flex items-center gap-1"
+                    >
+                      <span className="max-w-[140px] truncate">{rule.label}</span>
+                      {rule.lastNewCount > 0 ? (
+                        <span className="rounded-full bg-blue-100 text-blue-800 px-1.5 py-0 text-[10px] font-bold">
+                          +{rule.lastNewCount} new
+                        </span>
+                      ) : null}
+                    </button>
+                    {onDeleteWatchlistRule ? (
+                      <button
+                        type="button"
+                        aria-label={`Remove watchlist ${rule.label}`}
+                        onClick={() => onDeleteWatchlistRule(rule.id)}
+                        className="rounded-full p-0.5 text-slate-400 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-500">
+                Save any search query to re-scout later and flag net-new roles automatically.
+              </p>
+            )}
+          </div>
+        ) : null}
 
         {/* Resume Upload & Instant Sample Persona */}
         {(onApplyParsedResume || onLoadSampleProfile || onOpenSampleResume) ? (

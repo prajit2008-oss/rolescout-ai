@@ -43,13 +43,18 @@ import {
 import {
   appendPastRun,
   clearPastRuns,
+  deleteWatchlistRule,
   getServerSessionMemorySnapshot,
   getSessionMemorySnapshot,
   markPastRunDispatched,
+  recordSeenRoleUrls,
+  saveActiveResumeText,
   saveSessionMemory,
+  saveWatchlistRule,
   setActiveMemoryNamespace,
   subscribeSessionMemory,
   type PastRunSummary,
+  type WatchlistRule,
 } from "@/lib/storage/memory";
 import { ApplicationTrackerPanel } from "@/components/ApplicationTrackerPanel";
 import type { AuthSessionSummary } from "@/components/AuthGate";
@@ -62,9 +67,12 @@ import {
 import { GuideDrawer } from "@/components/GuideDrawer";
 import { Header } from "@/components/Header";
 import { ProfileMemoryDrawer } from "@/components/ProfileMemoryDrawer";
+import { ProofOfWorkModal } from "@/components/ProofOfWorkModal";
 import { RequestForm } from "@/components/RequestForm";
+import { ResumeTailorModal } from "@/components/ResumeTailorModal";
 import { SampleResumeModal } from "@/components/SampleResumeModal";
 import {
+  SAMPLE_RESUME_TEXT,
   SAMPLE_STUDENT_PROFILE,
   type ParsedResumeProfile,
 } from "@/lib/skills/resumeParser";
@@ -192,6 +200,9 @@ export function RoleScoutShell({
     []
   );
   const [assistantRoleId, setAssistantRoleId] = useState<string | null>(null);
+  const [proofOfWorkRole, setProofOfWorkRole] = useState<RoleResult | null>(null);
+  const [resumeTailorRole, setResumeTailorRole] = useState<RoleResult | null>(null);
+  const [newRoleUrls, setNewRoleUrls] = useState<Set<string>>(() => new Set());
 
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [optimisticStep, setOptimisticStep] = useState<number>(1);
@@ -562,7 +573,25 @@ export function RoleScoutShell({
           topFitScore: topResult?.fitScore ?? null,
         };
 
-        appendPastRun(getSessionMemorySnapshot(), summary);
+        const withNewUpdated = appendPastRun(getSessionMemorySnapshot(), summary);
+        if (data.results.length > 0) {
+          const { updated: seenUpdated, newUrls } = recordSeenRoleUrls(
+            withNewUpdated,
+            data.results.map((r) => r.sourceUrl)
+          );
+          setNewRoleUrls(newUrls);
+
+          const matchingWatch = (seenUpdated.watchlist ?? []).find(
+            (w) => w.prompt.trim().toLowerCase() === effectivePrompt.trim().toLowerCase()
+          );
+          if (matchingWatch) {
+            saveWatchlistRule(seenUpdated, {
+              ...matchingWatch,
+              lastRunAt: new Date().toISOString(),
+              lastNewCount: newUrls.size,
+            });
+          }
+        }
         void refreshServerWorkspace();
       } catch {
         setAgentResponse(null);
@@ -826,12 +855,48 @@ export function RoleScoutShell({
     saveSessionMemory({
       ...latest,
       profile: updatedProfile,
+      activeResumeText: SAMPLE_RESUME_TEXT,
     });
     persistProfileToServer(updatedProfile);
   }, [persistProfileToServer]);
 
+  const handleSaveWatchlistRule = useCallback((rawPrompt: string) => {
+    const trimmed = rawPrompt.trim();
+    if (trimmed.length < 5) return;
+    const latest = getSessionMemorySnapshot();
+    const shortLabel =
+      trimmed.length <= 36 ? trimmed : `${trimmed.slice(0, 33).trimEnd()}...`;
+    saveWatchlistRule(latest, {
+      id: `watch-${Date.now()}`,
+      label: shortLabel,
+      prompt: trimmed,
+      language: latest.profile.language,
+      lastRunAt: null,
+      lastNewCount: 0,
+    });
+  }, []);
+
+  const handleRunWatchlistRule = useCallback(
+    (rule: WatchlistRule) => {
+      setPrompt(rule.prompt);
+      void executeAgentRun(false, {
+        prompt: rule.prompt,
+        language: rule.language,
+      });
+    },
+    [executeAgentRun]
+  );
+
+  const handleDeleteWatchlistRule = useCallback((ruleId: string) => {
+    deleteWatchlistRule(getSessionMemorySnapshot(), ruleId);
+  }, []);
+
+  const handleUpdateResumeText = useCallback((text: string) => {
+    saveActiveResumeText(getSessionMemorySnapshot(), text);
+  }, []);
+
   const handleApplyParsedResume = useCallback(
-    (parsed: ParsedResumeProfile): number => {
+    (parsed: ParsedResumeProfile, _fileName: string, rawText?: string): number => {
       const latest = getSessionMemorySnapshot();
       const existingLower = new Set(
         latest.profile.skills.map((s) => s.toLowerCase())
@@ -876,6 +941,10 @@ export function RoleScoutShell({
       saveSessionMemory({
         ...latest,
         profile: updatedProfile,
+        activeResumeText:
+          rawText && rawText.trim().length >= 40
+            ? rawText.slice(0, 15000)
+            : latest.activeResumeText,
       });
       persistProfileToServer(updatedProfile);
       return mergedSkills.length;
@@ -1101,6 +1170,7 @@ export function RoleScoutShell({
                 ? agentResponse.results
                 : recentOpportunities
             }
+            userSkills={memory.profile.skills}
             initialSelectedRoleId={assistantRoleId}
             onSessionExpired={onSessionExpired}
           />
@@ -1122,6 +1192,10 @@ export function RoleScoutShell({
                 onLoadSampleProfile={handleLoadSampleProfile}
                 onOpenSampleResume={() => setIsSampleResumeOpen(true)}
                 onApplyParsedResume={handleApplyParsedResume}
+                watchlist={memory.watchlist ?? []}
+                onSaveWatchlistRule={handleSaveWatchlistRule}
+                onRunWatchlistRule={handleRunWatchlistRule}
+                onDeleteWatchlistRule={handleDeleteWatchlistRule}
                 profileSkillCount={memory.profile.skills.length}
                 profileName={memory.profile.name}
                 onSubmitRequest={() => void executeAgentRun(false)}
@@ -1157,6 +1231,7 @@ export function RoleScoutShell({
                 onTabChange={setActiveWorkspaceTab}
                 canBroadenRetry={canBroadenRetry}
                 trackedUrls={trackedUrls}
+                newRoleUrls={newRoleUrls}
                 onTrackRole={handleTrackRole}
                 onOpenTracker={() => setMainTab("tracker")}
                 onMarkAppliedFromReceipt={handleMarkAppliedFromReceipt}
@@ -1164,6 +1239,8 @@ export function RoleScoutShell({
                   setAssistantRoleId(role.id);
                   setMainTab("assistant");
                 }}
+                onOpenProofOfWork={(role) => setProofOfWorkRole(role)}
+                onOpenResumeTailor={(role) => setResumeTailorRole(role)}
                 onSelectRefinement={(refinedPrompt) => {
                   setPrompt(refinedPrompt);
                   void executeAgentRun(false, { prompt: refinedPrompt });
@@ -1259,6 +1336,30 @@ export function RoleScoutShell({
         onLoadSampleProfile={handleLoadSampleProfile}
         isLoaded={memory.profile.name === SAMPLE_STUDENT_PROFILE.name}
       />
+
+      {proofOfWorkRole ? (
+        <ProofOfWorkModal
+          key={proofOfWorkRole.id}
+          role={proofOfWorkRole}
+          userSkills={memory.profile.skills}
+          language={language}
+          onClose={() => setProofOfWorkRole(null)}
+          onSessionExpired={onSessionExpired}
+        />
+      ) : null}
+
+      {resumeTailorRole ? (
+        <ResumeTailorModal
+          key={resumeTailorRole.id}
+          role={resumeTailorRole}
+          initialResumeText={memory.activeResumeText ?? SAMPLE_RESUME_TEXT}
+          userSkills={memory.profile.skills}
+          language={language}
+          onUpdateResumeText={handleUpdateResumeText}
+          onClose={() => setResumeTailorRole(null)}
+          onSessionExpired={onSessionExpired}
+        />
+      ) : null}
     </div>
   );
 }
