@@ -114,7 +114,7 @@ export function LandingPage({
               <Compass className="h-4 w-4" aria-hidden="true" />
             </span>
             <span className="text-[15px] font-semibold tracking-tight text-[#171715] whitespace-nowrap">
-              RoleScout
+              RoleScout AI
             </span>
           </a>
 

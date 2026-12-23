@@ -273,7 +273,7 @@ export function AuthGate({
                 <Compass className="w-4 h-4 text-white" aria-hidden="true" />
               </div>
               <span className="text-[15px] font-semibold tracking-tight text-[#171715] whitespace-nowrap">
-                RoleScout
+                RoleScout AI
               </span>
             </div>
 

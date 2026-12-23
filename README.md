@@ -42,18 +42,18 @@ RoleScout AI pairs structured AI language understanding with deterministic verif
 - **Target User:** Engineering undergraduates and fresh graduates (e.g., B.E. CSE students like Aarav Kumar) searching every week for genuine software, backend, or full-stack internships matching their resume skills and preferred cities.
 - **Recurring Weekly Task:** Extracting skills from a resume, searching trusted job portals, filtering out stale or spam links, checking each company's real tech stack on GitHub, calculating skill gaps, logging applications into a tracker, setting follow-up reminders, and writing tailored outreach emails.
 
-### Time Comparison: Normal Manual Workflow vs. RoleScout AI
+### Time Comparison: Manual Estimate vs. Automated Agent Run
 
-| Workflow Step | Normal Manual Process | With RoleScout AI | Time Saved |
+| Workflow Step | Estimated Manual Effort *(varies by student)* | Automated Pipeline Step *(measured)* | Notes |
 | --- | --- | --- | --- |
-| **1. Resume Skill Parsing & Profile Setup** | Manually reading resume, listing skills, and matching keywords across tabs (~10 min) | **~1 sec** (`Upload Resume .pdf / .txt` or 1-click `Use Sample Resume`) | **~99% faster** |
-| **2. Live Internship Search & Spam Filtering** | Browsing 4–5 job boards, opening links, skipping tutorials & expired posts (~40 min) | **~2–3 sec** (Live `Tavily Search` + trusted portal & freshness filtering) | **~99% faster** |
-| **3. Employer Tech Stack Verification** | Hunting down company GitHub orgs and reading repo languages by hand (~25 min) | **~1–2 sec** (`GitHub REST API` org verification + repo push activity) | **~99% faster** |
-| **4. Skill-Gap Scoring & Tracker Logging** | Comparing job descriptions against skills in a spreadsheet (~20 min) | **< 1 sec** (Deterministic `60 / 25 / 15` Fit Scorer + Supabase Tracker / CSV / `.ics`) | **~99% faster** |
-| **5. Personalized Outreach & Resume Tips** | Writing customized cold emails + tailoring resume bullet highlights (~30 min) | **~2–3 sec** (Multilingual AI drafting + Self-Check Critic + Human Approval Gate) | **~99% faster** |
-| **End-to-End Total (4–5 Roles)** | **~125 minutes (2+ hours)** per batch | **~6–10 seconds** *(live agent run, before your 1-min human review)* | **~750x speedup** |
+| **1. Resume Skill Parsing & Profile Setup** | ~5–10 min reading & listing keywords | **< 1 sec** (client-side parser) | Supports `.pdf`, `.txt`, `.md`, or sample persona |
+| **2. Live Internship Search & Spam Filtering** | ~30–40 min browsing job boards | **~2–4 sec** (`Tavily Search`) | Excludes blocked spam/tutorial domains |
+| **3. Employer Tech Stack Verification** | ~15–25 min checking GitHub orgs manually | **~1–2 sec** (`GitHub REST API`) | Public org signals only; private stacks unverified |
+| **4. Skill-Gap Scoring & Tracker Logging** | ~15–20 min comparing roles in a sheet | **< 1 sec** (deterministic `60/25/15` math) | Exports CSV, PDF, and `.ics` reminders |
+| **5. Draft Outreach & Resume Highlights** | ~25–30 min writing initial drafts | **~3–6 sec** (LLM drafting + Critic audit) | Human review & editing still required before sending |
+| **Initial Shortlist Subtotal (4–5 Roles)** | **~90–125 min (estimate)** | **~7–14 sec (automated run only)** | *Excludes human reading, verifying links, editing drafts, & interview prep* |
 
-> Measured live on `https://rolescout-ai-henna.vercel.app/` during end-to-end QA (`1.6s + 2.0s + <1s + <1s + 2.9s` across the 5 streamed execution steps).
+> **Measurement Note:** Automated step times reflect actual live runs recorded in [`eval/latest-results.md`](eval/latest-results.md) (`6.7s – 14.1s` end-to-end across tested languages, excluding human review and application submission). Manual durations are typical student estimates, not a controlled benchmark study.
 
 ---
 

@@ -25,6 +25,9 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
+  alternates: {
+    canonical: "/",
+  },
   title: {
     default: "RoleScout AI — Career Discovery & Application Intelligence",
     template: "%s | RoleScout AI",

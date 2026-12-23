@@ -500,18 +500,34 @@ export function ResultsWorkspace({
               {draftCount}
             </span>
             {dispatchResult !== null ? (
-              <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
+              <span
+                className={`hidden sm:inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  activeTab === "outreach"
+                    ? "bg-white/20 text-white"
+                    : "bg-[#ECF4F0] text-[#1B4D3E]"
+                }`}
+              >
                 <span
                   aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    activeTab === "outreach" ? "bg-white" : "bg-[#1B4D3E]"
+                  }`}
                 />
                 <span>{labels.workspace.sentBadge}</span>
               </span>
             ) : agentResponse.pendingAction && !isCancelled ? (
-              <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-600">
+              <span
+                className={`hidden sm:inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  activeTab === "outreach"
+                    ? "bg-white/20 text-white"
+                    : "bg-[#F9F3E6] text-[#7C4F0D]"
+                }`}
+              >
                 <span
                   aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-amber-500"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    activeTab === "outreach" ? "bg-amber-200" : "bg-amber-600"
+                  }`}
                 />
                 <span>{labels.workspace.approvalNeededBadge}</span>
               </span>

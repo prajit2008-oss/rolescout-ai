@@ -362,6 +362,9 @@ export function ResultsTable({
                           <li key={sIdx}>{sig}</li>
                         ))}
                       </ul>
+                      <p className="pt-1 border-t border-slate-200 text-[10px] text-slate-500">
+                        Automated indicators support human review and are not definitive fraud determinations. Always verify directly on the employer&apos;s official site.
+                      </p>
                     </div>
                   ) : null}
                 </div>
