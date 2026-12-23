@@ -139,23 +139,31 @@ body {
 [data-theme="dark"] .bg-\[\#FAF9F6\],
 [data-theme="dark"] .bg-\[\#FAF9F6\]\/95,
 [data-theme="dark"] .bg-\[\#FAF9F6\]\/92,
+[data-theme="dark"] .bg-\[\#FAF9F6\]\/60,
 [data-theme="dark"] .bg-\[\#F7F9FC\] {
   background-color: var(--rs-bg) !important;
 }
 
 [data-theme="dark"] .bg-\[\#FFFFFF\],
 [data-theme="dark"] .bg-\[\#F4F3EF\],
-[data-theme="dark"] .bg-\[\#F4F3EF\]\/60 {
+[data-theme="dark"] .bg-\[\#F4F3EF\]\/60,
+[data-theme="dark"] .bg-\[\#EEEDE7\] {
   background-color: var(--rs-surface-warm) !important;
 }
 
 [data-theme="dark"] .border-\[\#E5E4DE\],
+[data-theme="dark"] .border-\[\#ECEBE5\],
 [data-theme="dark"] .border-\[\#D4D3CC\] {
   border-color: var(--rs-border) !important;
 }
 
-[data-theme="dark"] .divide-\[\#E5E4DE\] > :not([hidden]) ~ :not([hidden]) {
+[data-theme="dark"] .divide-\[\#E5E4DE\] > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-\[\#ECEBE5\] > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--rs-border) !important;
+}
+
+[data-theme="dark"] .hover\:bg-\[\#EEEDE7\]:hover {
+  background-color: var(--rs-surface-muted) !important;
 }
 
 [data-theme="dark"] .text-\[\#171715\] {

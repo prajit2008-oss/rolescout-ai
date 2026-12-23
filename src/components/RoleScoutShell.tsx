@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { z } from "zod";
-import type { StoredSearchRun, StorageDriverMode } from "@/lib/db/repository";
+import type { StoredSearchRun } from "@/lib/db/repository";
 import { getUiLabels } from "@/lib/i18n/labels";
 import {
   AgentRunResponseSchema,
@@ -32,7 +32,6 @@ import {
   TrackedApplicationSchema,
   UserProfileSchema,
   type AgentRunResponse,
-  type AuditTrailEntry,
   type ConfirmActionResponse,
   type LanguageCode,
   type OutreachDraft,
@@ -195,11 +194,8 @@ export function RoleScoutShell({
   );
 
   // Server-backed workspace state
-  const [storageMode, setStorageMode] =
-    useState<StorageDriverMode>("local-file");
   const [applications, setApplications] = useState<TrackedApplication[]>([]);
   const [searchRuns, setSearchRuns] = useState<StoredSearchRun[]>([]);
-  const [auditLogs, setAuditLogs] = useState<AuditTrailEntry[]>([]);
   const [discoveredCount, setDiscoveredCount] = useState<number>(0);
   const [recentOpportunities, setRecentOpportunities] = useState<RoleResult[]>(
     []
@@ -250,10 +246,8 @@ export function RoleScoutShell({
         return;
       }
 
-      setStorageMode(parsed.data.storageMode);
       setApplications(parsed.data.applications);
       setSearchRuns(parsed.data.searchRuns);
-      setAuditLogs(parsed.data.auditLogs);
       setDiscoveredCount(parsed.data.discoveredCount);
       setRecentOpportunities(parsed.data.recentOpportunities);
     } catch {
@@ -288,10 +282,8 @@ export function RoleScoutShell({
           const wsJson = (await wsRes.json()) as unknown;
           const parsedWs = WorkspaceApiResponseSchema.safeParse(wsJson);
           if (parsedWs.success) {
-            setStorageMode(parsedWs.data.storageMode);
             setApplications(parsedWs.data.applications);
             setSearchRuns(parsedWs.data.searchRuns);
-            setAuditLogs(parsedWs.data.auditLogs);
             setDiscoveredCount(parsedWs.data.discoveredCount);
             setRecentOpportunities(parsedWs.data.recentOpportunities);
 
@@ -1114,85 +1106,53 @@ export function RoleScoutShell({
     { id: "assistant", label: labels.nav.assistant, icon: Sparkles },
   ];
 
-  const sidebarGroups: ReadonlyArray<{
-    heading: string;
-    items: ReadonlyArray<{
-      key: string;
-      label: string;
-      icon: typeof Compass;
-      active: boolean;
-      badge?: number;
-      onClick: () => void;
-    }>;
-  }> = [
+  const primarySidebarItems = [
     {
-      heading: "Overview",
-      items: [
-        {
-          key: "dashboard",
-          label: labels.nav.dashboard,
-          icon: LayoutDashboard,
-          active: mainTab === "dashboard",
-          onClick: () => setMainTab("dashboard"),
-        },
-      ],
+      key: "discover",
+      label: labels.nav.discover,
+      icon: Compass,
+      active: mainTab === "discover",
+      onClick: () => setMainTab("discover"),
     },
     {
-      heading: "Discover",
-      items: [
-        {
-          key: "discover",
-          label: labels.nav.discover,
-          icon: Compass,
-          active: mainTab === "discover",
-          onClick: () => setMainTab("discover"),
-        },
-      ],
+      key: "dashboard",
+      label: labels.nav.dashboard,
+      icon: LayoutDashboard,
+      active: mainTab === "dashboard",
+      onClick: () => setMainTab("dashboard"),
     },
     {
-      heading: "Intelligence",
-      items: [
-        {
-          key: "assistant",
-          label: labels.nav.assistant,
-          icon: Sparkles,
-          active: mainTab === "assistant",
-          onClick: () => setMainTab("assistant"),
-        },
-      ],
+      key: "tracker",
+      label: labels.nav.tracker,
+      icon: Briefcase,
+      active: mainTab === "tracker",
+      badge: applications.length,
+      onClick: () => setMainTab("tracker"),
     },
     {
-      heading: "Applications",
-      items: [
-        {
-          key: "tracker",
-          label: labels.nav.tracker,
-          icon: Briefcase,
-          active: mainTab === "tracker",
-          badge: applications.length,
-          onClick: () => setMainTab("tracker"),
-        },
-      ],
+      key: "assistant",
+      label: labels.nav.assistant,
+      icon: Sparkles,
+      active: mainTab === "assistant",
+      onClick: () => setMainTab("assistant"),
+    },
+  ];
+
+  const secondarySidebarItems = [
+    {
+      key: "profile",
+      label: "Profile & Skills",
+      icon: User,
+      active: isProfileOpen,
+      badge: memory.profile.skills.length,
+      onClick: () => setIsProfileOpen(true),
     },
     {
-      heading: "Personal",
-      items: [
-        {
-          key: "profile",
-          label: "Profile & Skills",
-          icon: User,
-          active: isProfileOpen,
-          badge: memory.profile.skills.length,
-          onClick: () => setIsProfileOpen(true),
-        },
-        {
-          key: "guide",
-          label: labels.header.guideButton,
-          icon: BookOpen,
-          active: isGuideOpen,
-          onClick: () => setIsGuideOpen(true),
-        },
-      ],
+      key: "guide",
+      label: labels.header.guideButton,
+      icon: BookOpen,
+      active: isGuideOpen,
+      onClick: () => setIsGuideOpen(true),
     },
   ];
 
@@ -1214,16 +1174,13 @@ export function RoleScoutShell({
     currentFingerprint !== lastRunFingerprint;
 
   return (
-    <div className="rs-workspace min-h-screen flex flex-col bg-[#FAF9F6] text-[#171715]">
+    <div className="rs-workspace min-h-screen flex flex-col bg-[var(--rs-bg)] text-[var(--rs-ink)]">
       <Header
         language={language}
         onLanguageChange={handleLanguageChange}
-        skillCount={memory.profile.skills.length}
         healthStatus={healthStatus}
         authSession={authSession}
         labels={labels.header}
-        onOpenGuide={() => setIsGuideOpen(true)}
-        onOpenProfile={() => setIsProfileOpen(true)}
         onSignOut={onSignOut}
       />
 
@@ -1283,67 +1240,76 @@ export function RoleScoutShell({
       <div className="flex-1 w-full max-w-[1440px] mx-auto flex min-w-0">
         <aside
           aria-label="Workspace navigation"
-          className="hidden lg:flex lg:flex-col w-56 shrink-0 border-r border-[#E5E4DE] bg-[#FAF9F6] px-3 py-5 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto justify-between gap-6"
+          className="hidden lg:flex lg:flex-col w-52 shrink-0 border-r border-[var(--rs-border)] bg-[var(--rs-bg)] px-3 py-5 sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto justify-between gap-6"
         >
-          <div className="space-y-5">
-            {sidebarGroups.map((group) => (
-              <div key={group.heading} className="space-y-1">
-                <p className="px-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#76746E]">
-                  {group.heading}
-                </p>
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={item.onClick}
-                      aria-current={item.active ? "page" : undefined}
-                      className={`w-full flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors text-left ${
-                        item.active
-                          ? "bg-[#ECF4F0] text-[#1B4D3E]"
-                          : "text-[#5C5B57] hover:bg-[#EEEDE7] hover:text-[#171715]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{item.label}</span>
+          <div className="space-y-4">
+            <nav className="space-y-1">
+              {primarySidebarItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={item.onClick}
+                    aria-current={item.active ? "page" : undefined}
+                    className={`w-full flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors text-left ${
+                      item.active
+                        ? "bg-[var(--rs-accent-soft)] text-[var(--rs-accent)]"
+                        : "text-[var(--rs-ink-muted)] hover:bg-[var(--rs-surface-muted)] hover:text-[var(--rs-ink)]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.badge !== undefined && item.badge > 0 ? (
+                      <span className="font-mono text-[10px] font-medium tabular-nums shrink-0 px-1.5 py-0.5 rounded bg-[var(--rs-surface-muted)] text-[var(--rs-ink-muted)]">
+                        {item.badge}
                       </span>
-                      {item.badge !== undefined && item.badge > 0 ? (
-                        <span
-                          className={`font-mono text-[10px] font-medium tabular-nums shrink-0 px-1.5 py-0.5 rounded ${
-                            item.active
-                              ? "bg-[#1B4D3E]/12 text-[#1B4D3E]"
-                              : "bg-[#EEEDE7] text-[#5C5B57]"
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
+                    ) : null}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="pt-3 border-t border-[var(--rs-border)] space-y-1">
+              {secondarySidebarItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={item.onClick}
+                    className={`w-full flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors text-left ${
+                      item.active
+                        ? "bg-[var(--rs-accent-soft)] text-[var(--rs-accent)]"
+                        : "text-[var(--rs-ink-muted)] hover:bg-[var(--rs-surface-muted)] hover:text-[var(--rs-ink)]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.badge !== undefined && item.badge > 0 ? (
+                      <span className="font-mono text-[10px] font-medium tabular-nums shrink-0 px-1.5 py-0.5 rounded bg-[var(--rs-surface-muted)] text-[var(--rs-ink-muted)]">
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {authSession.isAnonymous ? (
-            <div className="rounded-lg border border-[#BDD6CA] bg-[#ECF4F0] p-3 space-y-2">
-              <p className="text-[11px] font-semibold text-[#1B4D3E]">
-                Guest / Demo Session
-              </p>
-              <p className="text-[11px] text-[#3A5A4E] leading-relaxed">
-                Isolated to this browser. Upgrade anytime to keep data across devices.
-              </p>
-              <button
-                type="button"
-                onClick={onOpenUpgradeAccount}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1B4D3E] hover:bg-[#143B2F] px-2.5 py-1.5 text-[11px] font-medium text-white transition-colors"
-              >
-                <UserPlus className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>Create Free Account</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onOpenUpgradeAccount}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--rs-accent)] hover:bg-[var(--rs-accent-hover)] px-3 py-2 text-xs font-medium text-white transition-colors"
+            >
+              <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Save Account</span>
+            </button>
           ) : null}
         </aside>
 
@@ -1374,9 +1340,7 @@ export function RoleScoutShell({
             authSession={authSession}
             applications={applications}
             searchRuns={searchRuns}
-            auditLogs={auditLogs}
             discoveredCount={discoveredCount}
-            storageMode={storageMode}
             onStartSearch={() => setMainTab("discover")}
             onOpenTracker={() => setMainTab("tracker")}
             onOpenAssistant={() => setMainTab("assistant")}
@@ -1413,8 +1377,8 @@ export function RoleScoutShell({
           />
           </PanelErrorBoundary>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-5 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-4 space-y-4">
               <RequestForm
                 prompt={prompt}
                 onPromptChange={handlePromptChange}
@@ -1452,7 +1416,7 @@ export function RoleScoutShell({
               />
             </div>
 
-            <div className="lg:col-span-7">
+            <div className="lg:col-span-8 min-w-0">
               <PanelErrorBoundary title="Results panel encountered a display error">
               <ResultsWorkspace
                 viewState={workspaceViewState}

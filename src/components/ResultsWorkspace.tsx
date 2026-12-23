@@ -8,6 +8,7 @@ import {
   CalendarPlus,
   Check,
   CheckCircle2,
+  ChevronDown,
   ClipboardCopy,
   Download,
   Edit3,
@@ -136,6 +137,7 @@ export function ResultsWorkspace({
   onEditPrompt,
 }: ResultsWorkspaceProps) {
   const [copiedBrief, setCopiedBrief] = useState<boolean>(false);
+  const [exportOpen, setExportOpen] = useState<boolean>(false);
   const copyBriefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -394,78 +396,104 @@ export function ResultsWorkspace({
     const draftCount = agentResponse.pendingAction?.drafts.length ?? 0;
 
     const exportActions = (
-      <>
+      <div className="flex items-center gap-2">
         {agentResponse.pendingAction && !isCancelled && dispatchResult === null ? (
           <button
             type="button"
             onClick={() => onTabChange("outreach")}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--rs-accent)] hover:bg-[var(--rs-accent-hover)] px-3 py-1.5 text-xs font-medium text-white transition-colors whitespace-nowrap"
           >
             <Send className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{labels.resultsTable.reviewOutreachButton}</span>
+            <span>Review Drafts</span>
           </button>
         ) : null}
 
-        <button
-          type="button"
-          onClick={() => void handleCopyBrief()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-        >
-          {copiedBrief ? (
-            <>
-              <Check
-                className="h-3.5 w-3.5 text-emerald-600 shrink-0"
-                aria-hidden="true"
-              />
-              <span>{labels.resultsTable.copiedBriefButton}</span>
-            </>
-          ) : (
-            <>
-              <ClipboardCopy
-                className="h-3.5 w-3.5 shrink-0"
-                aria-hidden="true"
-              />
-              <span>{labels.resultsTable.copyBriefButton}</span>
-            </>
-          )}
-        </button>
+        <div className="relative">
+          <button
+            type="button"
+            aria-expanded={exportOpen}
+            aria-haspopup="menu"
+            onClick={() => setExportOpen((prev) => !prev)}
+            className="inline-flex items-center gap-1 rounded-md border border-[var(--rs-border-strong)] bg-[var(--rs-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--rs-ink)] hover:bg-[var(--rs-surface-warm)] transition-colors whitespace-nowrap"
+          >
+            <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Export</span>
+            <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
+          </button>
 
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-        >
-          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{labels.resultsTable.exportCsvButton}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleExportPdf}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-        >
-          <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{labels.resultsTable.exportPdfButton}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleExportMarkdown}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-        >
-          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Markdown (.md)</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleExportIcs}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-        >
-          <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{labels.resultsTable.exportIcsButton}</span>
-        </button>
-      </>
+          {exportOpen ? (
+            <div
+              role="menu"
+              className="absolute right-0 mt-1.5 w-44 rounded-lg border border-[var(--rs-border)] bg-[var(--rs-surface)] shadow-lg py-1 z-20"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setExportOpen(false);
+                  void handleCopyBrief();
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[var(--rs-ink)] hover:bg-[var(--rs-surface-warm)] text-left"
+              >
+                {copiedBrief ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--rs-accent)] shrink-0" aria-hidden="true" />
+                ) : (
+                  <ClipboardCopy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{copiedBrief ? labels.resultsTable.copiedBriefButton : labels.resultsTable.copyBriefButton}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setExportOpen(false);
+                  handleExportCsv();
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[var(--rs-ink)] hover:bg-[var(--rs-surface-warm)] text-left"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{labels.resultsTable.exportCsvButton}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setExportOpen(false);
+                  handleExportPdf();
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[var(--rs-ink)] hover:bg-[var(--rs-surface-warm)] text-left"
+              >
+                <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{labels.resultsTable.exportPdfButton}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setExportOpen(false);
+                  handleExportMarkdown();
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[var(--rs-ink)] hover:bg-[var(--rs-surface-warm)] text-left"
+              >
+                <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Markdown (.md)</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setExportOpen(false);
+                  handleExportIcs();
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[var(--rs-ink)] hover:bg-[var(--rs-surface-warm)] text-left"
+              >
+                <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{labels.resultsTable.exportIcsButton}</span>
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
     );
 
     return (

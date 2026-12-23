@@ -5,28 +5,19 @@ import {
   Bookmark,
   Briefcase,
   CalendarClock,
-  CheckCircle2,
   Compass,
-  Database,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import type { AuthSessionSummary } from "@/components/AuthGate";
-import type {
-  AuditTrailEntry,
-  TrackedApplication,
-  UserProfile,
-} from "@/lib/schemas/agent";
-import type { StoredSearchRun, StorageDriverMode } from "@/lib/db/repository";
+import type { StoredSearchRun } from "@/lib/db/repository";
+import type { TrackedApplication, UserProfile } from "@/lib/schemas/agent";
 
 interface DashboardPanelProps {
   profile: UserProfile;
   authSession: AuthSessionSummary;
   applications: TrackedApplication[];
   searchRuns: StoredSearchRun[];
-  auditLogs: AuditTrailEntry[];
   discoveredCount: number;
-  storageMode: StorageDriverMode;
   onStartSearch: () => void;
   onOpenTracker: () => void;
   onOpenAssistant: () => void;
@@ -40,9 +31,7 @@ export function DashboardPanel({
   authSession,
   applications,
   searchRuns,
-  auditLogs,
   discoveredCount,
-  storageMode,
   onStartSearch,
   onOpenTracker,
   onOpenAssistant,
@@ -50,264 +39,240 @@ export function DashboardPanel({
   onOpenUpgradeAccount,
   onQuickPrompt,
 }: DashboardPanelProps) {
-  const savedOrInterested = applications.filter(
+  const savedCount = applications.filter(
     (app) => app.status === "saved" || app.status === "interested"
   ).length;
-  const activePipeline = applications.filter((app) =>
+  const activeCount = applications.filter((app) =>
     ["applied", "assessment", "interview", "offer"].includes(app.status)
   ).length;
-  const upcomingFollowUps = applications.filter(
-    (app) => Boolean(app.followUpDate) && app.status !== "rejected"
-  );
+  const followUps = applications
+    .filter((app) => Boolean(app.followUpDate) && app.status !== "rejected")
+    .sort((a, b) => (a.followUpDate ?? "").localeCompare(b.followUpDate ?? ""));
 
-  const recommendations: Array<{ title: string; actionLabel: string; onClick: () => void }> = [];
-  if (profile.name.trim().length === 0 || profile.education.trim().length === 0) {
-    recommendations.push({
-      title: "Complete your name, degree, and skills to improve fit-score accuracy and outreach tone.",
-      actionLabel: "Edit Profile",
-      onClick: onOpenProfile,
-    });
-  }
-  if (discoveredCount === 0) {
-    recommendations.push({
-      title: "Run your first natural-language career search to discover verified roles.",
-      actionLabel: "Search Roles",
-      onClick: () =>
-        onQuickPrompt(
-          "Find 4 Python backend internships in Bengaluru, verify their tech stack, score my fit, and draft outreach emails."
-        ),
-    });
-  }
-  if (savedOrInterested > 0) {
-    recommendations.push({
-      title: `You have ${savedOrInterested} saved opportunity${savedOrInterested === 1 ? "" : "s"} waiting for status updates or follow-up dates.`,
-      actionLabel: "Open Tracker",
+  const kpis = [
+    {
+      label: "Roles Found",
+      value: discoveredCount,
+      hint: `${searchRuns.length} ${searchRuns.length === 1 ? "search" : "searches"}`,
+      icon: Sparkles,
+      onClick: onStartSearch,
+    },
+    {
+      label: "Saved",
+      value: savedCount,
+      hint: "Shortlisted",
+      icon: Bookmark,
       onClick: onOpenTracker,
-    });
-  }
-  if (applications.length > 0) {
-    recommendations.push({
-      title: "Use the AI Career Assistant to prioritize skill gaps and practice interview questions.",
-      actionLabel: "Ask Assistant",
-      onClick: onOpenAssistant,
-    });
-  }
+    },
+    {
+      label: "Active",
+      value: activeCount,
+      hint: "Applied & beyond",
+      icon: Briefcase,
+      onClick: onOpenTracker,
+    },
+    {
+      label: "Follow-Ups",
+      value: followUps.length,
+      hint: "Scheduled dates",
+      icon: CalendarClock,
+      onClick: onOpenTracker,
+    },
+  ] as const;
+
+  const greeting = authSession.isAnonymous
+    ? "Guest Workspace"
+    : profile.name.trim()
+      ? `Welcome back, ${profile.name.trim()}`
+      : "Overview";
 
   return (
-    <div className="space-y-6">
-      {/* Welcome Banner */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
-                <Database className="h-3 w-3 text-teal-600 shrink-0" aria-hidden="true" />
-                <span>
-                  {storageMode === "supabase"
-                    ? authSession.isAnonymous
-                      ? "Supabase RLS • Guest Demo Session"
-                      : "Supabase RLS • Permanent Account"
-                    : storageMode === "postgres"
-                      ? "PostgreSQL Workspace Connected"
-                      : "Workspace Session Persistence Active"}
-                </span>
-              </span>
-              {authSession.isAnonymous && (
-                <button
-                  type="button"
-                  onClick={onOpenUpgradeAccount}
-                  className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
-                >
-                  Create Your Free Account
-                </button>
-              )}
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold text-[#172033] tracking-tight">
-              {authSession.isAnonymous
-                ? "Welcome, Guest / Judge Explorer"
-                : profile.name.trim()
-                  ? `Welcome back, ${profile.name.trim()}`
-                  : "Career Workspace Overview"}
-            </h2>
-            <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
-              {profile.role}
-              {profile.education ? ` • ${profile.education}` : ""}
-              {profile.skills.length > 0
-                ? ` • Core stack: ${profile.skills.slice(0, 5).join(", ")}`
-                : ""}
-            </p>
-          </div>
+    <div className="space-y-6 max-w-5xl">
+      {/* Compact Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[var(--rs-border)]">
+        <div className="space-y-1 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--rs-ink)]">
+            {greeting}
+          </h1>
+          <p className="text-xs sm:text-sm text-[var(--rs-ink-muted)] truncate">
+            {profile.role}
+            {profile.skills.length > 0 ? ` · ${profile.skills.length} skills active` : ""}
+          </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          {authSession.isAnonymous ? (
+            <button
+              type="button"
+              onClick={onOpenUpgradeAccount}
+              className="rounded-md border border-[var(--rs-border-strong)] bg-[var(--rs-surface)] px-3 py-2 text-xs font-medium text-[var(--rs-ink)] hover:bg-[var(--rs-surface-warm)] transition-colors whitespace-nowrap"
+            >
+              Save Account
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onStartSearch}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--rs-accent)] hover:bg-[var(--rs-accent-hover)] px-3.5 py-2 text-xs sm:text-sm font-medium text-white transition-colors whitespace-nowrap"
+          >
+            <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>New Search</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* Balanced 4-Card Bento Metrics */}
+      <section
+        aria-label="Workspace metrics"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+      >
+        {kpis.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.label}
+              type="button"
+              onClick={item.onClick}
+              className="text-left rounded-xl border border-[var(--rs-border)] bg-[var(--rs-surface)] p-4 sm:p-5 hover:border-[var(--rs-border-strong)] transition-colors flex flex-col justify-between min-h-[112px]"
+            >
+              <div className="flex items-center justify-between gap-2 w-full">
+                <span className="text-xs font-medium text-[var(--rs-ink-muted)]">
+                  {item.label}
+                </span>
+                <Icon
+                  className="h-4 w-4 text-[var(--rs-ink-subtle)] shrink-0"
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="mt-3">
+                <p className="font-mono text-2xl sm:text-3xl font-semibold text-[var(--rs-ink)] tabular-nums leading-none">
+                  {item.value}
+                </p>
+                <p className="text-[11px] text-[var(--rs-ink-subtle)] mt-1.5">
+                  {item.hint}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </section>
+
+      {/* Two Clean Balanced Panels */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+        {/* Recent Searches */}
+        <section className="rounded-xl border border-[var(--rs-border)] bg-[var(--rs-surface)] p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[var(--rs-ink)]">
+              Recent Searches
+            </h2>
             <button
               type="button"
               onClick={onStartSearch}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              className="text-xs font-medium text-[var(--rs-accent)] hover:underline"
             >
-              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Discover Opportunities</span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Discover →
             </button>
           </div>
-        </div>
-      </section>
 
-      {/* Real Workspace Stats (100% derived from persisted store) */}
-      <section aria-label="Workspace metrics" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500">Discovered Roles</span>
-            <Sparkles className="h-4 w-4 text-blue-600 shrink-0" aria-hidden="true" />
-          </div>
-          <p className="text-2xl font-bold text-[#172033] tabular-nums mt-2">
-            {discoveredCount}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1">
-            From {searchRuns.length} completed {searchRuns.length === 1 ? "search" : "searches"}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500">Saved Opportunities</span>
-            <Bookmark className="h-4 w-4 text-teal-600 shrink-0" aria-hidden="true" />
-          </div>
-          <p className="text-2xl font-bold text-[#172033] tabular-nums mt-2">
-            {savedOrInterested}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1">Saved &amp; interested roles</p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500">Active Applications</span>
-            <Briefcase className="h-4 w-4 text-indigo-600 shrink-0" aria-hidden="true" />
-          </div>
-          <p className="text-2xl font-bold text-[#172033] tabular-nums mt-2">
-            {activePipeline}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1">Applied through interview</p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500">Follow-Ups Scheduled</span>
-            <CalendarClock className="h-4 w-4 text-amber-600 shrink-0" aria-hidden="true" />
-          </div>
-          <p className="text-2xl font-bold text-[#172033] tabular-nums mt-2">
-            {upcomingFollowUps.length}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1">Tracked reminder dates</p>
-        </div>
-      </section>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Recommended Next Steps + Follow-ups */}
-        <section className="lg:col-span-6 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-          <h3 className="text-base font-semibold text-[#172033]">
-            Recommended Next Steps
-          </h3>
-          <div className="space-y-3">
-            {recommendations.map((rec) => (
-              <div
-                key={rec.title}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5"
+          {searchRuns.length === 0 ? (
+            <div className="flex-1 flex flex-col items-start justify-center rounded-lg border border-dashed border-[var(--rs-border-strong)] bg-[var(--rs-surface-warm)] p-5 gap-3">
+              <p className="text-xs text-[var(--rs-ink-muted)] leading-relaxed">
+                No searches yet. Run a quick Python internship search to populate your shortlist.
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  onQuickPrompt(
+                    "Find 4 Python backend internships in Bengaluru, verify their GitHub tech stack, score my fit, and draft outreach emails."
+                  )
+                }
+                className="rounded-md bg-[var(--rs-accent)] hover:bg-[var(--rs-accent-hover)] px-3 py-1.5 text-xs font-medium text-white transition-colors"
               >
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                  {rec.title}
-                </p>
-                <button
-                  type="button"
-                  onClick={rec.onClick}
-                  className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100 transition-colors shrink-0"
-                >
-                  {rec.actionLabel}
-                </button>
-              </div>
-            ))}
-          </div>
-
-          {upcomingFollowUps.length > 0 ? (
-            <div className="pt-3 border-t border-slate-200 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Upcoming Follow-Ups
-              </h4>
-              {upcomingFollowUps.slice(0, 4).map((app) => (
-                <div
-                  key={app.id}
-                  className="flex items-center justify-between gap-2 text-xs rounded-lg border border-slate-200 px-3 py-2"
-                >
-                  <span className="font-medium text-slate-800 truncate">
-                    {app.company} — {app.roleTitle}
-                  </span>
-                  <span className="font-mono text-slate-600 shrink-0">
-                    {app.followUpDate}
-                  </span>
-                </div>
-              ))}
+                Run Sample Search
+              </button>
             </div>
-          ) : null}
+          ) : (
+            <ul className="divide-y divide-[var(--rs-border)]">
+              {searchRuns.slice(0, 4).map((run) => (
+                <li key={run.id} className="py-3 first:pt-1 last:pb-0">
+                  <button
+                    type="button"
+                    onClick={() => onQuickPrompt(run.prompt)}
+                    className="w-full text-left group space-y-1"
+                  >
+                    <p className="text-xs sm:text-sm font-medium text-[var(--rs-ink)] group-hover:text-[var(--rs-accent)] transition-colors line-clamp-1">
+                      {run.prompt}
+                    </p>
+                    <p className="text-[11px] font-mono text-[var(--rs-ink-subtle)]">
+                      {run.resultCount} roles · {run.language.toUpperCase()}
+                      {run.topCompany ? ` · Top: ${run.topCompany}` : ""}
+                    </p>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
-        {/* Right: Recent Activity & Confirmation Audit Log */}
-        <section className="lg:col-span-6 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-          <h3 className="text-base font-semibold text-[#172033]">
-            Recent Searches &amp; Security Audit Trail
-          </h3>
+        {/* Follow-Ups & Quick Actions */}
+        <section className="rounded-xl border border-[var(--rs-border)] bg-[var(--rs-surface)] p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[var(--rs-ink)]">
+              Upcoming Follow-Ups
+            </h2>
+            <button
+              type="button"
+              onClick={onOpenTracker}
+              className="text-xs font-medium text-[var(--rs-accent)] hover:underline"
+            >
+              Tracker →
+            </button>
+          </div>
 
-          {searchRuns.length === 0 && auditLogs.length === 0 ? (
-            <p className="text-xs sm:text-sm text-slate-500 rounded-lg border border-dashed border-slate-200 p-4">
-              No searches or approved outreach dispatches recorded yet in this workspace.
-            </p>
-          ) : (
-            <div className="space-y-2.5">
-              {searchRuns.slice(0, 4).map((run) => (
-                <div
-                  key={run.id}
-                  className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-1"
+          {followUps.length === 0 ? (
+            <div className="flex-1 flex flex-col items-start justify-center rounded-lg border border-dashed border-[var(--rs-border-strong)] bg-[var(--rs-surface-warm)] p-5 gap-3">
+              <p className="text-xs text-[var(--rs-ink-muted)] leading-relaxed">
+                No follow-ups scheduled yet. Save a role or send a draft to track reminders here.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenProfile}
+                  className="rounded-md border border-[var(--rs-border-strong)] bg-[var(--rs-surface)] px-3 py-1.5 text-xs font-medium text-[var(--rs-ink)] hover:bg-[var(--rs-surface-warm)] transition-colors"
                 >
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                    <span className="font-medium text-slate-700 uppercase">
-                      Search • {run.language}
-                    </span>
-                    <span>{run.resultCount} verified results</span>
-                  </div>
-                  <p className="text-xs font-medium text-slate-900 line-clamp-1">
-                    {run.prompt}
-                  </p>
-                </div>
-              ))}
-
-              {auditLogs.slice(0, 4).map((log) => (
-                <div
-                  key={log.id}
-                  className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-xs"
+                  Edit Profile
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenAssistant}
+                  className="rounded-md border border-[var(--rs-border-strong)] bg-[var(--rs-surface)] px-3 py-1.5 text-xs font-medium text-[var(--rs-ink)] hover:bg-[var(--rs-surface-warm)] transition-colors"
                 >
-                  {log.status === "executed" ? (
-                    <CheckCircle2
-                      className="h-4 w-4 text-teal-600 mt-0.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <ShieldCheck
-                      className="h-4 w-4 text-amber-600 mt-0.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-slate-900 uppercase text-[11px]">
-                        {log.status.replace("_", " ")}
-                      </span>
-                      <span className="text-[11px] font-mono text-slate-500">
-                        {log.createdAt.slice(0, 10)}
-                      </span>
-                    </div>
-                    <p className="text-slate-600 mt-0.5">{log.detail}</p>
-                  </div>
-                </div>
-              ))}
+                  Ask Coach
+                </button>
+              </div>
             </div>
+          ) : (
+            <ul className="divide-y divide-[var(--rs-border)]">
+              {followUps.slice(0, 4).map((app) => (
+                <li
+                  key={app.id}
+                  className="py-3 first:pt-1 last:pb-0 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-medium text-[var(--rs-ink)] truncate">
+                      {app.company}
+                    </p>
+                    <p className="text-[11px] text-[var(--rs-ink-muted)] truncate">
+                      {app.roleTitle}
+                    </p>
+                  </div>
+                  <span className="font-mono text-[11px] text-[var(--rs-ink-subtle)] bg-[var(--rs-surface-warm)] border border-[var(--rs-border)] rounded px-2 py-0.5 shrink-0 tabular-nums">
+                    {app.followUpDate}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       </div>
