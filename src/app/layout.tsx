@@ -5,40 +5,39 @@ import "./globals.css";
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-plus-jakarta",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains-mono",
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
 const APP_URL = "https://rolescout-ai-henna.vercel.app";
 
 export const viewport: Viewport = {
-  themeColor: "#080C14",
-  colorScheme: "dark",
+  themeColor: "#FAF9F6",
+  colorScheme: "light",
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: "RoleScout AI — Intelligent Career Discovery & Application Platform",
+    default: "RoleScout AI — Career Discovery & Application Intelligence",
     template: "%s | RoleScout AI",
   },
   description:
-    "Discover relevant engineering opportunities, verify public employer GitHub technology signals, understand explainable 60/25/15 fit scores, tailor truth-checked resumes, practice mock interviews, and track applications across English, Tamil, and Hindi.",
+    "Discover relevant engineering opportunities, understand explainable 60/25/15 fit scores, verify public employer GitHub signals, tailor truth-checked resumes, and manage your application journey in English, Tamil, and Hindi.",
   keywords: [
     "RoleScout AI",
-    "AI career intelligence",
+    "career intelligence",
     "engineering internship discovery",
     "GitHub employer verification",
-    "explainable job fit score",
-    "resume truth audit",
-    "mock technical interview",
+    "explainable job matching",
+    "resume diff",
     "application tracker",
     "multilingual AI",
   ],
@@ -46,16 +45,16 @@ export const metadata: Metadata = {
     type: "website",
     url: APP_URL,
     siteName: "RoleScout AI",
-    title: "RoleScout AI — Intelligent Career Discovery & Application Platform",
+    title: "RoleScout AI — Find opportunities that move your career forward",
     description:
-      "Your next opportunity shouldn't be hidden behind hundreds of job listings. Discover, verify, score, tailor, and track intelligently.",
+      "Discover relevant jobs, understand your professional fit, explore employer technology, and manage your application journey with intelligent career tools.",
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "RoleScout AI — Intelligent Career Discovery & Application Platform",
+    title: "RoleScout AI — Career Discovery & Application Intelligence",
     description:
-      "Multilingual AI career discovery, GitHub employer evidence, explainable 60/25/15 scoring, and human-approved outreach.",
+      "Editorial AI career workspace with GitHub verification, explainable 60/25/15 matching, and human-approved outreach.",
   },
   robots: {
     index: true,
@@ -71,9 +70,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} dark scroll-smooth`}
+      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} scroll-smooth`}
     >
-      <body className="min-h-screen flex flex-col bg-[#080C14] text-slate-100 antialiased font-sans selection:bg-emerald-500/30 selection:text-emerald-100">
+      <body className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#171715] antialiased font-sans selection:bg-[#1B4D3E]/15 selection:text-[#171715]">
         {children}
       </body>
     </html>

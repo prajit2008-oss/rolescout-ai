@@ -4,83 +4,89 @@
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-canvas: #080c14;
-  --color-surface: #0f1623;
-  --color-surface-raised: #151e30;
-  --color-border-subtle: #1e293b;
-  --color-brand-emerald: #10b981;
-  --color-brand-blue: #3b82f6;
+  --color-canvas: #faf9f6;
+  --color-surface: #ffffff;
+  --color-surface-warm: #f4f3ef;
+  --color-border-hairline: #e5e4de;
+  --color-border-strong: #d4d3cc;
+  --color-ink: #171715;
+  --color-ink-muted: #5c5b57;
+  --color-ink-subtle: #76746e;
+  --color-forest: #1b4d3e;
+  --color-forest-hover: #143b2f;
+  --color-forest-soft: #ecf4f0;
+  --color-slate-accent: #3b526b;
 }
 
 :root {
-  --rs-bg: #080c14;
-  --rs-surface: #0f1623;
-  --rs-surface-raised: #151e30;
-  --rs-surface-muted: #0b111c;
-  --rs-border: #1e293b;
-  --rs-border-strong: #334155;
-  --rs-text-primary: #f8fafc;
-  --rs-text-secondary: #cbd5e1;
-  --rs-text-muted: #94a3b8;
-  --rs-emerald: #10b981;
-  --rs-emerald-soft: rgba(16, 185, 129, 0.14);
-  --rs-blue: #3b82f6;
-  --rs-blue-soft: rgba(59, 130, 246, 0.14);
-  color-scheme: dark;
+  --rs-bg: #faf9f6;
+  --rs-surface: #ffffff;
+  --rs-surface-warm: #f4f3ef;
+  --rs-border: #e5e4de;
+  --rs-border-strong: #d4d3cc;
+  --rs-ink: #171715;
+  --rs-ink-muted: #5c5b57;
+  --rs-ink-subtle: #76746e;
+  --rs-accent: #1b4d3e;
+  --rs-accent-hover: #143b2f;
+  --rs-accent-soft: #ecf4f0;
+  --rs-accent-border: #bdd6ca;
+  --rs-blue-muted: #3b526b;
+  color-scheme: light;
 }
 
 html,
 body {
   background-color: var(--rs-bg);
-  color: var(--rs-text-primary);
+  color: var(--rs-ink);
 }
 
-/* Crisp custom scrollbars for dark layered surfaces */
+/* Subtle editorial scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #080c14;
+  background: #faf9f6;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #243044;
+  background: #d4d3cc;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #b8b6ad;
 }
 
 /* Accessible focus rings */
 :focus-visible {
-  outline: 2px solid #10b981;
+  outline: 2px solid #1b4d3e;
   outline-offset: 2px;
 }
 
-/* Subtle architectural dot/grid backdrop for hero */
-.rs-hero-grid {
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
-  background-size: 48px 48px;
-}
-
-/* Unified Dark SaaS Surface System for Workspace & Modals
-   Keeps all interactive logic intact while rendering layered dark charcoal/slate
-   surfaces, crisp borders, and emerald/blue accents consistently across every screen. */
+/* =====================================================================
+   Minimalist Editorial SaaS Theme System (.rs-workspace)
+   Unifies every workspace panel, table, drawer, and modal under one
+   restrained palette: Warm Off-White (#FAF9F6), Crisp White (#FFFFFF),
+   Soft Neutral Hairlines (#E5E4DE), Deep Charcoal (#171715), and
+   Deep Forest Green (#1B4D3E).
+   ===================================================================== */
 .rs-workspace {
   background-color: var(--rs-bg);
-  color: var(--rs-text-primary);
+  color: var(--rs-ink);
 }
 
-/* Neutral surface mapping */
+/* Surface hierarchy */
+.rs-workspace .bg-\[\#F7F9FC\] {
+  background-color: var(--rs-bg) !important;
+}
+
 .rs-workspace .bg-white,
 .rs-workspace .bg-white\/95,
 .rs-workspace .bg-white\/90 {
-  background-color: #0f1623 !important;
+  background-color: #ffffff !important;
 }
 
 .rs-workspace .bg-slate-50,
@@ -89,112 +95,97 @@ body {
 .rs-workspace .bg-slate-50\/70,
 .rs-workspace .bg-slate-50\/50,
 .rs-workspace .bg-slate-50\/40,
-.rs-workspace .bg-slate-50\/20,
-.rs-workspace .bg-\[\#F7F9FC\] {
-  background-color: #0b111c !important;
+.rs-workspace .bg-slate-50\/20 {
+  background-color: #f4f3ef !important;
 }
 
 .rs-workspace .bg-slate-100 {
-  background-color: #162033 !important;
+  background-color: #eeede7 !important;
 }
 
 .rs-workspace .bg-slate-200 {
-  background-color: #1e293b !important;
+  background-color: #e5e4de !important;
 }
 
-.rs-workspace .bg-slate-900,
-.rs-workspace .bg-\[\#0B1530\] {
-  background-color: #10b981 !important;
-  color: #04130d !important;
+/* Borders — warm neutral hairlines */
+.rs-workspace .border-slate-100 {
+  border-color: #ecebe5 !important;
 }
 
-/* Borders */
-.rs-workspace .border-slate-100,
 .rs-workspace .border-slate-200 {
-  border-color: #1e293b !important;
+  border-color: #e5e4de !important;
 }
 
 .rs-workspace .border-slate-300 {
-  border-color: #334155 !important;
+  border-color: #d4d3cc !important;
 }
 
 .rs-workspace .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #1e293b !important;
+  border-color: #e5e4de !important;
 }
 
-/* High-contrast Typography */
+/* Typography — deep charcoal + muted slate */
 .rs-workspace .text-slate-900,
 .rs-workspace .text-slate-800,
 .rs-workspace .text-\[\#172033\],
 .rs-workspace .text-\[\#0F172A\] {
-  color: #f8fafc !important;
-}
-
-.rs-workspace .hover\:text-\[\#0F172A\]:hover {
-  color: #f8fafc !important;
-}
-
-.rs-workspace .bg-\[\#0F172A\] {
-  background-color: #10b981 !important;
-  color: #04130d !important;
+  color: #171715 !important;
 }
 
 .rs-workspace .text-slate-700 {
-  color: #cbd5e1 !important;
+  color: #3a3936 !important;
 }
 
 .rs-workspace .text-slate-600 {
-  color: #94a3b8 !important;
+  color: #5c5b57 !important;
 }
 
 .rs-workspace .text-slate-500 {
-  color: #8494ad !important;
+  color: #6e6c66 !important;
 }
 
 .rs-workspace .text-slate-400 {
-  color: #64748b !important;
+  color: #8a8880 !important;
 }
 
-.rs-workspace .bg-slate-900 .text-white,
-.rs-workspace .bg-\[\#0B1530\] .text-white,
-.rs-workspace button.bg-slate-900,
-.rs-workspace button.bg-\[\#0B1530\],
-.rs-workspace button.bg-\[\#0F172A\],
-.rs-workspace a.bg-slate-900 {
-  color: #04130d !important;
-}
-
-.rs-workspace [role="tab"][aria-selected="true"] {
-  background-color: #10b981 !important;
-  color: #04130d !important;
-}
-
-/* Primary Brand: Emerald + Sophisticated Blue Accents */
+/* Primary Action Unification — Deep Forest Green (#1B4D3E) */
 .rs-workspace .bg-indigo-600,
-.rs-workspace .bg-blue-600 {
-  background-color: #10b981 !important;
-  color: #04130d !important;
+.rs-workspace .bg-blue-600,
+.rs-workspace .bg-\[\#0B1530\],
+.rs-workspace .bg-\[\#0F172A\],
+.rs-workspace .bg-slate-900 {
+  background-color: #1b4d3e !important;
+  color: #ffffff !important;
 }
 
 .rs-workspace .hover\:bg-indigo-700:hover,
-.rs-workspace .hover\:bg-blue-700:hover {
-  background-color: #34d399 !important;
+.rs-workspace .hover\:bg-blue-700:hover,
+.rs-workspace .hover\:bg-slate-800:hover {
+  background-color: #143b2f !important;
 }
 
+/* Soft Sage Tints (replaces bright indigo/blue/emerald backgrounds) */
 .rs-workspace .bg-indigo-50,
 .rs-workspace .bg-indigo-50\/80,
 .rs-workspace .bg-indigo-50\/70,
 .rs-workspace .bg-indigo-50\/50,
 .rs-workspace .bg-indigo-50\/45,
 .rs-workspace .bg-blue-50,
-.rs-workspace .bg-blue-50\/70 {
-  background-color: rgba(16, 185, 129, 0.12) !important;
+.rs-workspace .bg-blue-50\/70,
+.rs-workspace .bg-emerald-50,
+.rs-workspace .bg-emerald-50\/70,
+.rs-workspace .bg-emerald-50\/55,
+.rs-workspace .bg-teal-50 {
+  background-color: #ecf4f0 !important;
 }
 
 .rs-workspace .border-indigo-100,
 .rs-workspace .border-indigo-200,
-.rs-workspace .border-blue-200 {
-  border-color: rgba(16, 185, 129, 0.32) !important;
+.rs-workspace .border-blue-200,
+.rs-workspace .border-emerald-200,
+.rs-workspace .border-teal-200,
+.rs-workspace .border-teal-300 {
+  border-color: #bdd6ca !important;
 }
 
 .rs-workspace .text-indigo-600,
@@ -207,95 +198,95 @@ body {
 .rs-workspace .text-blue-600,
 .rs-workspace .text-blue-700,
 .rs-workspace .text-blue-800,
-.rs-workspace .text-blue-900 {
-  color: #6ee7b7 !important;
-}
-
-/* Accessible Emerald / Teal Success Tokens */
-.rs-workspace .bg-emerald-50,
-.rs-workspace .bg-emerald-50\/70,
-.rs-workspace .bg-emerald-50\/55,
-.rs-workspace .bg-teal-50 {
-  background-color: rgba(16, 185, 129, 0.14) !important;
-}
-
-.rs-workspace .border-emerald-200,
-.rs-workspace .border-teal-200,
-.rs-workspace .border-teal-300 {
-  border-color: rgba(16, 185, 129, 0.35) !important;
-}
-
+.rs-workspace .text-blue-900,
+.rs-workspace .text-emerald-600,
 .rs-workspace .text-emerald-700,
 .rs-workspace .text-emerald-800,
 .rs-workspace .text-emerald-900,
 .rs-workspace .text-teal-800 {
-  color: #6ee7b7 !important;
+  color: #1b4d3e !important;
 }
 
-/* Accessible Amber Warning Tokens */
+.rs-workspace .bg-indigo-500,
+.rs-workspace .bg-emerald-500,
+.rs-workspace .bg-emerald-600 {
+  background-color: #1b4d3e !important;
+}
+
+/* Muted Amber Warning */
 .rs-workspace .bg-amber-50 {
-  background-color: rgba(245, 158, 11, 0.14) !important;
+  background-color: #f9f3e6 !important;
 }
 
-.rs-workspace .border-amber-200 {
-  border-color: rgba(245, 158, 11, 0.35) !important;
+.rs-workspace .border-amber-200,
+.rs-workspace .border-amber-300 {
+  border-color: #e3cfa3 !important;
 }
 
+.rs-workspace .text-amber-600,
+.rs-workspace .text-amber-700,
 .rs-workspace .text-amber-800,
 .rs-workspace .text-amber-900 {
-  color: #fcd34d !important;
+  color: #7c4f0d !important;
 }
 
-/* Restrained Rose Error Tokens */
+/* Restrained Red Error */
 .rs-workspace .bg-rose-50,
 .rs-workspace .bg-rose-50\/50 {
-  background-color: rgba(244, 63, 94, 0.12) !important;
+  background-color: #faf0f0 !important;
 }
 
 .rs-workspace .border-rose-200,
 .rs-workspace .border-rose-300 {
-  border-color: rgba(244, 63, 94, 0.35) !important;
+  border-color: #e5c3c3 !important;
 }
 
 .rs-workspace .text-rose-600,
 .rs-workspace .text-rose-700,
 .rs-workspace .text-rose-800 {
-  color: #fda4af !important;
+  color: #8f2828 !important;
 }
 
-/* Inputs, Selects & Textareas */
+/* Refined Inputs & Selects */
 .rs-workspace input:not([type="checkbox"]),
 .rs-workspace textarea,
 .rs-workspace select {
-  background-color: #0b111c !important;
-  color: #f8fafc !important;
-  border-color: #273549 !important;
+  background-color: #ffffff !important;
+  color: #171715 !important;
+  border-color: #d4d3cc !important;
+  border-radius: 0.5rem;
 }
 
 .rs-workspace input::placeholder,
 .rs-workspace textarea::placeholder {
-  color: #64748b !important;
+  color: #8a8880 !important;
 }
 
 .rs-workspace input:focus,
 .rs-workspace textarea:focus,
 .rs-workspace select:focus {
-  border-color: #10b981 !important;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16) !important;
+  border-color: #1b4d3e !important;
+  box-shadow: 0 0 0 3px rgba(27, 77, 62, 0.12) !important;
 }
 
-/* Hover refinements */
+/* Subtle Hover States */
 .rs-workspace .hover\:bg-slate-50:hover,
 .rs-workspace .hover\:bg-slate-100:hover,
 .rs-workspace .hover\:bg-slate-200:hover {
-  background-color: #1b263b !important;
+  background-color: #eeede7 !important;
 }
 
 .rs-workspace .hover\:bg-indigo-50:hover,
 .rs-workspace .hover\:bg-indigo-100:hover,
 .rs-workspace .hover\:bg-blue-50:hover,
 .rs-workspace .hover\:bg-emerald-100:hover {
-  background-color: rgba(16, 185, 129, 0.2) !important;
+  background-color: #e0eee7 !important;
+}
+
+/* Active tabs cleanly highlighted */
+.rs-workspace [role="tab"][aria-selected="true"] {
+  background-color: #1b4d3e !important;
+  color: #ffffff !important;
 }
 
 /* Respect reduced motion preferences */

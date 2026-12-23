@@ -3,20 +3,10 @@
 import { useState } from "react";
 import {
   ArrowRight,
+  ArrowUpRight,
   ChevronDown,
-  Code2,
   Compass,
-  FileCheck2,
-  GitBranch,
-  Globe2,
-  Kanban,
-  Lock,
   Menu,
-  Mic,
-  SearchCheck,
-  ShieldCheck,
-  Sparkles,
-  UserCheck,
   X,
 } from "lucide-react";
 import { AuthGate, type AuthSessionSummary } from "@/components/AuthGate";
@@ -27,119 +17,73 @@ interface LandingPageProps {
   onAuthenticated: (session: AuthSessionSummary) => void;
 }
 
-const CAPABILITIES = [
-  {
-    icon: SearchCheck,
-    title: "Grounded Opportunity Discovery",
-    description:
-      "Queries recognized career portals and ATS platforms via Tavily, blocks spam/tutorial domains, and checks every URL through a Self-Check Critic.",
-  },
-  {
-    icon: Code2,
-    title: "Employer GitHub Verification",
-    description:
-      "Confirms public GitHub organizations using strict name/domain equality, surfacing primary languages, active repos, push freshness, and open issues.",
-  },
-  {
-    icon: Sparkles,
-    title: "Explainable 60 / 25 / 15 Fit Score",
-    description:
-      "Deterministic TypeScript math scores listing skill overlap (60), verified GitHub stack match (25), and location/work-mode fit (15) — never an AI guess.",
-  },
-  {
-    icon: GitBranch,
-    title: "48-Hour Proof-of-Work Sprints",
-    description:
-      "Turns verified employer repositories and open issues into time-boxed mini-project plans, deliverables, and <300-character LinkedIn connection notes.",
-  },
-  {
-    icon: FileCheck2,
-    title: "Truth-Checked Resume Diff",
-    description:
-      "Rewrites existing resume bullets side-by-side while running a deterministic Truth Guard that blocks invented skills or fabricated numeric metrics.",
-  },
-  {
-    icon: Mic,
-    title: "3-Round Live Mock Interviewer",
-    description:
-      "Runs a stateful stack-specific interview grounded in your target role and skill gaps, with optional browser voice dictation and a rubric scorecard.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Ghost-Job & Scam Reality Check",
-    description:
-      "Flags upfront fee language, informal Telegram/WhatsApp channels, unpaid terms, intern/senior mismatches, and stale listings with clear evidence.",
-  },
-  {
-    icon: Kanban,
-    title: "Kanban Tracker & Watchlist",
-    description:
-      "Tracks roles across 7 stages in List or Kanban view with follow-up drafts, auto-scout net-new badges, and CSV, PDF, and .ics calendar exports.",
-  },
+const NAV_LINKS = [
+  { href: "#how-it-works", label: "How it works" },
+  { href: "#matching", label: "Matching" },
+  { href: "#research", label: "Research" },
+  { href: "#trust", label: "Trust" },
+  { href: "#faq", label: "FAQ" },
 ] as const;
 
-const WORKFLOW_STAGES = [
+const WORKFLOW_STEPS = [
   {
-    step: "01",
-    title: "Intent Planning",
-    tool: "Gemini / Groq Failover",
-    desc: "Extracts role, city, work mode, skills, and language. Rejects fictional requests and asks clarifying questions on vague prompts.",
+    index: "01",
+    title: "Understand the request",
+    meta: "Planner · Gemini / Groq failover",
+    summary:
+      "Extracts target role, location, work arrangement, skills, and language (English, Tamil, or Hindi). Rejects fictional queries and asks clarifying questions when intent is underspecified.",
   },
   {
-    step: "02",
-    title: "Live Discovery",
-    tool: "Tavily Search API",
-    desc: "Retrieves recent openings from trusted job boards and ATS endpoints while stripping spam farms and isolating untrusted text.",
+    index: "02",
+    title: "Discover real openings",
+    meta: "Tavily Search · Portal filtering",
+    summary:
+      "Queries recognized career portals and ATS platforms while filtering spam farms and tutorials. Retrieved snippets are fenced strictly as untrusted data.",
   },
   {
-    step: "03",
-    title: "Tech Verification",
-    tool: "GitHub Public REST",
-    desc: "Matches real employer GitHub organizations, ranks active languages, checks push activity, and captures top repos and open issues.",
+    index: "03",
+    title: "Verify employer signals",
+    meta: "GitHub Public REST API",
+    summary:
+      "Confirms public GitHub organizations using exact handle, display-name, or website domain equality, recording languages, recent push activity, top repositories, and open issues.",
   },
   {
-    step: "04",
-    title: "Fit & Risk Scoring",
-    tool: "Deterministic Math",
-    desc: "Computes explainable 60/25/15 compatibility breakdowns plus Ghost-Job and Scam Reality Check risk scores.",
+    index: "04",
+    title: "Score fit deterministically",
+    meta: "Pure TypeScript · 60 / 25 / 15",
+    summary:
+      "Computes reproducible compatibility across listing skill overlap (60), verified GitHub stack match (25), and location/mode fit (15), alongside Ghost-Job & Scam Reality Check signals.",
   },
   {
-    step: "05",
-    title: "Audit & Approval Gate",
-    tool: "Critic + HMAC Lock",
-    desc: "Grounds every URL, strips leaked AI placeholders, and pauses outreach behind a one-time human confirmation signature.",
+    index: "05",
+    title: "Audit & gate outreach",
+    meta: "Critic · HMAC-SHA256 lock",
+    summary:
+      "Confirms every source URL against retrieved results, strips leaked placeholders, and pauses outreach behind an explicit human confirmation gate.",
   },
 ] as const;
 
 const FAQ_ITEMS = [
   {
     q: "Does RoleScout AI send emails automatically to employers?",
-    a: "Never. Every outreach draft stops at an awaiting confirmation stage signed with HMAC-SHA256. Automated dispatch routes strictly to .example.com sandbox test previews, and real outreach uses copyable text or pre-filled Gmail links that you explicitly send yourself.",
+    a: "Never. All drafts pause at awaiting confirmation behind a one-time HMAC-SHA256 signature. Automated sandbox dispatch routes strictly to .example.com test previews, while real outreach uses copyable text or pre-filled Gmail links that you send yourself.",
   },
   {
-    q: "How can judges evaluate the live app quickly without creating an account?",
-    a: "Click Continue as Guest / Judge below. It launches an isolated Supabase Anonymous session protected by PostgreSQL Row Level Security — no password or registration required.",
+    q: "How do judges explore the live product without registering?",
+    a: "Scroll to Get Started below and select Continue as Guest / Judge. It starts an isolated Supabase Anonymous session protected by PostgreSQL Row Level Security — no password or email required.",
   },
   {
-    q: "Are GitHub signals guaranteed to reflect a company's private internal codebase?",
-    a: "No. Verification inspects public GitHub organizations only. When a company keeps repositories private or has no public org match, RoleScout marks it clearly as unverified instead of guessing.",
+    q: "Does public GitHub activity prove a company's full internal stack?",
+    a: "No. RoleScout inspects public GitHub organizations only. When a company uses private repositories or has no exact org match, it is marked clearly as unverified rather than inferred.",
   },
   {
-    q: "Can the Resume Rewriter invent experience or fake metrics?",
-    a: "No. A deterministic server-side Truth Guard inspects every rewritten bullet against your original resume text and saved skills, automatically blocking and reverting unverified skills or numeric additions.",
+    q: "Can the Resume Rewriter add unverified skills or metrics?",
+    a: "No. A deterministic server-side Truth Guard audits every rewritten bullet against your original resume text and saved skills, blocking and reverting invented metrics or skills automatically.",
   },
   {
     q: "Which languages are supported?",
-    a: "English (EN), Tamil (தமிழ்), and Hindi (हिंदी) are supported across the UI, search understanding, outreach drafts, Proof-of-Work plans, resume tailoring, and mock interviews.",
+    a: "English (EN), Tamil (தமிழ்), and Hindi (हिंदी) are supported across the interface, query understanding, outreach drafts, Proof-of-Work plans, resume tailoring, and mock interviews.",
   },
-] as const;
-
-const NAV_LINKS = [
-  { href: "#features", label: "Features" },
-  { href: "#how-it-works", label: "How It Works" },
-  { href: "#technology", label: "Technology" },
-  { href: "#security", label: "Trust & Privacy" },
-  { href: "#faq", label: "FAQ" },
 ] as const;
 
 export function LandingPage({
@@ -158,31 +102,31 @@ export function LandingPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#080C14] text-slate-100 flex flex-col">
-      {/* A. Sticky Top Navigation */}
-      <header className="sticky top-0 z-40 h-16 border-b border-slate-800/80 bg-[#080C14]/85 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#FAF9F6] text-[#171715] flex flex-col">
+      {/* Minimal Sticky Navigation */}
+      <header className="sticky top-0 z-40 h-15 border-b border-[#E5E4DE] bg-[#FAF9F6]/92 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-6">
           <a
             href="#top"
-            className="flex items-center gap-2.5 shrink-0 focus-visible:outline-emerald-400"
+            className="flex items-center gap-2.5 shrink-0"
           >
-            <div className="h-8 w-8 rounded-lg bg-emerald-500 text-[#04130D] flex items-center justify-center shadow-sm shrink-0">
+            <span className="h-7 w-7 rounded-md bg-[#1B4D3E] text-white flex items-center justify-center shrink-0">
               <Compass className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <span className="text-sm sm:text-base font-bold tracking-tight text-slate-50 whitespace-nowrap">
-              RoleScout AI
+            </span>
+            <span className="text-[15px] font-semibold tracking-tight text-[#171715] whitespace-nowrap">
+              RoleScout
             </span>
           </a>
 
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-6 text-xs font-medium text-slate-300"
+            className="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#5C5B57]"
           >
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className="hover:text-emerald-400 transition-colors whitespace-nowrap"
+                className="hover:text-[#171715] transition-colors whitespace-nowrap"
               >
                 {link.label}
               </a>
@@ -191,27 +135,27 @@ export function LandingPage({
               href="https://github.com/prajit2008-oss/rolescout-ai"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-slate-50 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 hover:text-[#171715] transition-colors whitespace-nowrap"
             >
-              GitHub
+              <span>GitHub</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#8A8880]" aria-hidden="true" />
             </a>
           </nav>
 
-          <div className="hidden sm:flex items-center gap-2.5 shrink-0">
+          <div className="hidden sm:flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={scrollToAuth}
-              className="rounded-lg border border-slate-700 bg-transparent hover:bg-slate-800/70 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition-colors whitespace-nowrap"
+              className="text-[13px] font-medium text-[#5C5B57] hover:text-[#171715] transition-colors whitespace-nowrap"
             >
-              Sign In
+              Sign in
             </button>
             <button
               type="button"
               onClick={scrollToAuth}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3.5 py-1.5 text-xs font-semibold text-[#04130D] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1B4D3E] hover:bg-[#143B2F] px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors whitespace-nowrap"
             >
-              <span>Get Started</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Get started</span>
             </button>
           </div>
 
@@ -220,7 +164,7 @@ export function LandingPage({
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileMenuOpen}
-            className="lg:hidden h-9 w-9 rounded-lg border border-slate-700 bg-slate-900/70 text-slate-200 flex items-center justify-center shrink-0"
+            className="md:hidden h-8 w-8 rounded-md border border-[#D4D3CC] bg-white text-[#171715] flex items-center justify-center shrink-0"
           >
             {mobileMenuOpen ? (
               <X className="h-4 w-4" aria-hidden="true" />
@@ -230,16 +174,15 @@ export function LandingPage({
           </button>
         </div>
 
-        {/* Mobile Menu */}
         {mobileMenuOpen ? (
-          <div className="lg:hidden border-b border-slate-800 bg-[#0F1623] px-4 py-4 space-y-3">
+          <div className="md:hidden border-b border-[#E5E4DE] bg-[#FAF9F6] px-5 py-4 space-y-3">
             <nav aria-label="Mobile navigation" className="flex flex-col gap-2.5">
               {NAV_LINKS.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-sm font-medium text-slate-200 hover:text-emerald-400 py-1"
+                  className="text-sm font-medium text-[#171715] py-1"
                 >
                   {link.label}
                 </a>
@@ -248,25 +191,25 @@ export function LandingPage({
                 href="https://github.com/prajit2008-oss/rolescout-ai"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm font-medium text-slate-200 hover:text-emerald-400 py-1"
+                className="text-sm font-medium text-[#171715] py-1"
               >
                 GitHub
               </a>
             </nav>
-            <div className="pt-2 border-t border-slate-800 flex gap-2">
+            <div className="pt-3 border-t border-[#E5E4DE] flex gap-2.5">
               <button
                 type="button"
                 onClick={scrollToAuth}
-                className="flex-1 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-100"
+                className="flex-1 rounded-md border border-[#D4D3CC] bg-white px-3 py-2 text-xs font-medium text-[#171715]"
               >
-                Sign In
+                Sign in
               </button>
               <button
                 type="button"
                 onClick={scrollToAuth}
-                className="flex-1 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-[#04130D]"
+                className="flex-1 rounded-md bg-[#1B4D3E] px-3 py-2 text-xs font-medium text-white"
               >
-                Get Started
+                Get started
               </button>
             </div>
           </div>
@@ -274,232 +217,190 @@ export function LandingPage({
       </header>
 
       <main id="top" className="flex-1">
-        {/* B. Hero Section */}
-        <section className="relative overflow-hidden border-b border-slate-800/80 rs-hero-grid">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 h-[420px] w-[820px] rounded-full bg-emerald-500/12 blur-[120px]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-24 right-[-120px] h-[300px] w-[420px] rounded-full bg-blue-500/10 blur-[110px]"
-          />
+        {/* 1. Editorial Hero */}
+        <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-16 sm:pb-24">
+          <div className="max-w-2xl space-y-6">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#1B4D3E]">
+              Career intelligence · English, Tamil, Hindi
+            </p>
+            <h1 className="text-[34px] sm:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-[#171715]">
+              Find opportunities that move your career forward.
+            </h1>
+            <p className="text-base sm:text-[17px] text-[#5C5B57] leading-[1.6] max-w-xl">
+              Discover relevant jobs, understand your professional fit, explore employer technology, and manage your application journey with intelligent career tools.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={scrollToAuth}
+                className="inline-flex items-center gap-2 rounded-md bg-[#1B4D3E] hover:bg-[#143B2F] px-5 py-2.5 text-sm font-medium text-white transition-colors"
+              >
+                <span>Open workspace</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={scrollToAuth}
+                className="inline-flex items-center gap-2 rounded-md border border-[#D4D3CC] bg-white hover:bg-[#F4F3EF] px-5 py-2.5 text-sm font-medium text-[#171715] transition-colors"
+              >
+                <span>Continue as Guest / Judge</span>
+              </button>
+            </div>
+            <p className="text-xs text-[#76746E]">
+              No registration needed to evaluate. Guest sessions run inside isolated Supabase Row Level Security.
+            </p>
+          </div>
 
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-16 sm:pb-24 space-y-12">
-            <div className="max-w-3xl mx-auto text-center space-y-6">
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-medium text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                <span>Multilingual Career Intelligence • EN / தமிழ் / हिंदी</span>
+          {/* Minimal Product Interface Preview */}
+          <div className="mt-14 sm:mt-16 rounded-lg border border-[#E5E4DE] bg-white overflow-hidden">
+            <div className="px-4 sm:px-5 py-2.5 border-b border-[#E5E4DE] bg-[#F4F3EF] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-mono text-[#5C5B57]">
+                rolescout / discover · match report
               </span>
-
-              <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-slate-50 leading-[1.12]">
-                Your next opportunity shouldn&apos;t be hidden behind hundreds of job listings.
-              </h1>
-
-              <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-                Discover relevant opportunities, verify employer technology signals, understand your fit, and manage your career journey — intelligently.
-              </p>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={scrollToAuth}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-5 py-3 text-sm font-semibold text-[#04130D] shadow-lg shadow-emerald-950/50 transition-colors"
-                >
-                  <span>Get Started</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-[#0F1623]/90 hover:bg-slate-800/80 px-5 py-3 text-sm font-medium text-slate-200 transition-colors"
-                >
-                  <span>How It Works</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={scrollToAuth}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-500/35 bg-blue-500/12 hover:bg-blue-500/20 px-5 py-3 text-sm font-semibold text-blue-200 transition-colors"
-                >
-                  <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Continue as Guest / Judge</span>
-                </button>
-              </div>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#7C4F0D] bg-[#F9F3E6] border border-[#E3CFA3] px-2 py-0.5 rounded">
+                Sample preview data
+              </span>
             </div>
 
-            {/* C. Product Demonstration Preview (Clearly Labeled Sample Data) */}
-            <div className="rounded-2xl border border-slate-800 bg-[#0F1623] shadow-2xl shadow-black/50 overflow-hidden max-w-5xl mx-auto">
-              <div className="px-4 py-2.5 border-b border-slate-800 bg-[#0B111C] flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-700" aria-hidden="true" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-700" aria-hidden="true" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-700" aria-hidden="true" />
-                  <span className="ml-2 font-mono text-[11px] text-slate-400">
-                    rolescout-ai / workspace
-                  </span>
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">
-                  Sample Workflow Preview (Non-Live Data)
-                </span>
-              </div>
-
-              <div className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
-                {/* Left Mini Trace */}
-                <div className="lg:col-span-4 rounded-xl border border-slate-800 bg-[#0B111C] p-4 space-y-2.5">
-                  <p className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
-                    5-Stage Execution Trace
-                  </p>
-                  {WORKFLOW_STAGES.map((stage) => (
-                    <div
-                      key={stage.step}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-[#0F1623] px-3 py-2 text-xs"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono text-[10px] text-emerald-400 font-semibold">
-                          {stage.step}
+            <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#E5E4DE]">
+              {/* Left Trace Column */}
+              <div className="lg:col-span-4 p-5 space-y-3 bg-[#FAF9F6]/60">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[#76746E]">
+                  Execution trace
+                </p>
+                <ol className="divide-y divide-[#ECEBE5] text-xs">
+                  {WORKFLOW_STEPS.map((s) => (
+                    <li key={s.index} className="py-2.5 flex items-baseline justify-between gap-3">
+                      <span className="flex items-baseline gap-2.5 min-w-0">
+                        <span className="font-mono text-[11px] text-[#76746E] tabular-nums shrink-0">
+                          {s.index}
                         </span>
-                        <span className="text-slate-200 truncate">{stage.title}</span>
-                      </div>
-                      <span className="text-[10px] font-mono text-emerald-300 shrink-0">
-                        OK
+                        <span className="text-[#171715] font-medium truncate">
+                          {s.title}
+                        </span>
                       </span>
-                    </div>
+                      <span className="font-mono text-[10px] text-[#1B4D3E] shrink-0">
+                        done
+                      </span>
+                    </li>
                   ))}
+                </ol>
+              </div>
+
+              {/* Right Match Sheet Column */}
+              <div className="lg:col-span-8 p-5 sm:p-6 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#ECEBE5]">
+                  <div className="space-y-1">
+                    <p className="font-mono text-[11px] text-[#76746E]">
+                      #1 ranked · Bengaluru · Hybrid
+                    </p>
+                    <h2 className="text-lg font-semibold tracking-tight text-[#171715]">
+                      Python Backend Intern — Example Engineering Co.
+                    </h2>
+                    <p className="text-xs text-[#5C5B57]">
+                      Recognized career portal · Verified active signal · Public GitHub org matched
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-mono text-[10px] uppercase tracking-wider text-[#76746E]">
+                      Fit score
+                    </p>
+                    <p className="font-mono text-2xl font-semibold text-[#1B4D3E] tabular-nums leading-tight">
+                      80<span className="text-sm text-[#76746E]">/100</span>
+                    </p>
+                  </div>
                 </div>
 
-                {/* Right Sample Role Card */}
-                <div className="lg:col-span-8 rounded-xl border border-slate-800 bg-[#0B111C] p-4 sm:p-5 space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-                          #1 SAMPLE MATCH
-                        </span>
-                        <span className="text-base font-semibold text-slate-50">
-                          Example Cloud Engineering Co.
-                        </span>
-                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300">
-                          Verified Active Signal
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-400">
-                        Python Backend Intern • Bengaluru (Hybrid) • Sample Listing Demonstration
-                      </p>
+                <div className="grid grid-cols-3 gap-4 text-xs">
+                  <div>
+                    <div className="flex justify-between mb-1.5">
+                      <span className="text-[#5C5B57]">Skills</span>
+                      <span className="font-mono text-[#171715] tabular-nums">50/60</span>
                     </div>
-                    <div className="rounded-lg border border-slate-700 bg-[#0F1623] px-3 py-2 min-w-[118px]">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-[10px] font-mono uppercase text-slate-400">
-                          Fit
-                        </span>
-                        <span className="text-sm font-mono font-bold text-emerald-400">
-                          80/100
-                        </span>
-                      </div>
-                      <div className="mt-1.5 h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                        <div className="h-full w-[80%] rounded-full bg-emerald-500" />
-                      </div>
+                    <div className="h-1 bg-[#E5E4DE] rounded-full overflow-hidden">
+                      <div className="h-full w-[83%] bg-[#1B4D3E]" />
                     </div>
                   </div>
+                  <div>
+                    <div className="flex justify-between mb-1.5">
+                      <span className="text-[#5C5B57]">GitHub</span>
+                      <span className="font-mono text-[#171715] tabular-nums">15/25</span>
+                    </div>
+                    <div className="h-1 bg-[#E5E4DE] rounded-full overflow-hidden">
+                      <div className="h-full w-[60%] bg-[#3B526B]" />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between mb-1.5">
+                      <span className="text-[#5C5B57]">Location</span>
+                      <span className="font-mono text-[#171715] tabular-nums">15/15</span>
+                    </div>
+                    <div className="h-1 bg-[#E5E4DE] rounded-full overflow-hidden">
+                      <div className="h-full w-full bg-[#1B4D3E]" />
+                    </div>
+                  </div>
+                </div>
 
-                  <div className="grid grid-cols-3 gap-2 text-xs font-mono">
-                    <div className="rounded-lg border border-slate-800 bg-[#0F1623] px-3 py-2 flex justify-between">
-                      <span className="text-slate-400">Skills</span>
-                      <span className="text-slate-100">50/60</span>
-                    </div>
-                    <div className="rounded-lg border border-slate-800 bg-[#0F1623] px-3 py-2 flex justify-between">
-                      <span className="text-slate-400">GitHub</span>
-                      <span className="text-blue-300">15/25</span>
-                    </div>
-                    <div className="rounded-lg border border-slate-800 bg-[#0F1623] px-3 py-2 flex justify-between">
-                      <span className="text-slate-400">Location</span>
-                      <span className="text-emerald-300">15/15</span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 text-[11px]">
-                    <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300 font-medium">
-                      48h Proof-of-Work Sprint
-                    </span>
-                    <span className="rounded-md border border-slate-700 bg-[#0F1623] px-2.5 py-1 text-slate-200 font-medium">
-                      Truth-Checked Resume Diff
-                    </span>
-                    <span className="rounded-md border border-blue-500/30 bg-blue-500/10 px-2.5 py-1 text-blue-300 font-medium">
-                      Human-Approved Outreach Gate
-                    </span>
-                  </div>
+                <div className="flex flex-wrap gap-x-5 gap-y-2 pt-2 text-xs text-[#5C5B57] border-t border-[#ECEBE5]">
+                  <span>48h Proof-of-Work sprint</span>
+                  <span>·</span>
+                  <span>Truth-checked resume diff</span>
+                  <span>·</span>
+                  <span>Human-approved outreach gate</span>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* D. Core Capabilities */}
-        <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 space-y-10">
-          <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-mono uppercase tracking-wider text-emerald-400">
-              Core Capabilities
-            </p>
-            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-50">
-              Built to verify, prepare, and track — not just summarize links.
-            </h2>
-            <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-              Every module below runs in production with real API integrations, deterministic guardrails, and user-scoped Supabase storage.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {CAPABILITIES.map((cap) => {
-              const Icon = cap.icon;
-              return (
-                <article
-                  key={cap.title}
-                  className="rounded-xl border border-slate-800 bg-[#0F1623] hover:border-emerald-500/40 p-5 space-y-3 transition-colors"
-                >
-                  <div className="h-9 w-9 rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                  <h3 className="text-sm font-semibold text-slate-50">
-                    {cap.title}
-                  </h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    {cap.description}
-                  </p>
-                </article>
-              );
-            })}
+        {/* 2. Product Introduction — Editorial Statement */}
+        <section className="border-t border-[#E5E4DE]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20 grid grid-cols-1 md:grid-cols-12 gap-8">
+            <div className="md:col-span-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#76746E]">
+                The shift
+              </p>
+            </div>
+            <div className="md:col-span-8 space-y-4">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] leading-[1.2] text-[#171715]">
+                Job search shouldn&apos;t mean two hours of tab-switching, guesswork, and dead links every week.
+              </h2>
+              <p className="text-[15px] text-[#5C5B57] leading-[1.7] max-w-2xl">
+                Most AI career tools behave like passive chatbots. RoleScout structures the entire workflow into one calm workspace: discovering live openings from recognized portals, checking public engineering signals, explaining every point of your compatibility score, preparing tailored proof-of-work, and keeping every outreach message under explicit human review.
+              </p>
+            </div>
           </div>
         </section>
 
-        {/* E. How It Works (5-Stage Pipeline) */}
-        <section id="how-it-works" className="border-y border-slate-800/80 bg-[#0B111C]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 space-y-10">
-            <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-mono uppercase tracking-wider text-blue-400">
-                How It Works
+        {/* 3. How RoleScout Works */}
+        <section id="how-it-works" className="border-t border-[#E5E4DE] bg-[#F4F3EF]/60">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-24 space-y-12">
+            <div className="max-w-xl space-y-2.5">
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#1B4D3E]">
+                How it works
               </p>
-              <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-50">
-                Five transparent stages from plain-language request to tracked application.
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#171715]">
+                Five transparent stages, streamed live as they run.
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-              {WORKFLOW_STAGES.map((stage) => (
+            <div className="divide-y divide-[#DDDCD5] border-y border-[#DDDCD5]">
+              {WORKFLOW_STEPS.map((stage) => (
                 <div
-                  key={stage.step}
-                  className="rounded-xl border border-slate-800 bg-[#0F1623] p-4 space-y-2.5"
+                  key={stage.index}
+                  className="py-6 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-baseline"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-emerald-400">
-                      {stage.step}
-                    </span>
-                    <span className="rounded-full border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-[10px] font-mono text-slate-300 truncate">
-                      {stage.tool}
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-semibold text-slate-50">
+                  <span className="md:col-span-1 font-mono text-xs text-[#76746E] tabular-nums">
+                    {stage.index}
+                  </span>
+                  <h3 className="md:col-span-3 text-[15px] font-semibold text-[#171715]">
                     {stage.title}
                   </h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    {stage.desc}
+                  <p className="md:col-span-5 text-sm text-[#5C5B57] leading-relaxed">
+                    {stage.summary}
+                  </p>
+                  <p className="md:col-span-3 md:text-right font-mono text-[11px] text-[#76746E]">
+                    {stage.meta}
                   </p>
                 </div>
               ))}
@@ -507,218 +408,193 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* F, G, H, I: Technology Deep Dive Grid */}
-        <section id="technology" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* F. Explainable Matching */}
-            <div className="rounded-2xl border border-slate-800 bg-[#0F1623] p-6 space-y-5">
-              <div className="space-y-2">
-                <p className="text-xs font-mono uppercase tracking-wider text-emerald-400">
-                  Explainable Job Matching
+        {/* 4 & 5. Explainable Matching + Employer Research */}
+        <section id="matching" className="border-t border-[#E5E4DE]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-24 space-y-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+              <div className="lg:col-span-5 space-y-3">
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#1B4D3E]">
+                  Explainable job matching
                 </p>
-                <h3 className="text-xl font-bold text-slate-50">
-                  Reproducible 60 / 25 / 15 scoring — zero black-box math.
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#171715]">
+                  Deterministic scoring you can inspect point by point.
+                </h2>
+                <p className="text-sm text-[#5C5B57] leading-[1.7]">
+                  Compatibility is calculated strictly in TypeScript with separate data sources to avoid double-counting. Identical inputs always produce identical scores.
+                </p>
+              </div>
+
+              <div className="lg:col-span-7 divide-y divide-[#E5E4DE] border-y border-[#E5E4DE]">
+                <div className="py-5 flex items-baseline justify-between gap-6">
+                  <div>
+                    <p className="text-sm font-semibold text-[#171715]">Listing skill overlap</p>
+                    <p className="text-xs text-[#5C5B57] mt-1">
+                      Ratio of matched canonical skills extracted strictly from the job posting description.
+                    </p>
+                  </div>
+                  <span className="font-mono text-sm font-semibold text-[#1B4D3E] tabular-nums shrink-0">
+                    60 pts
+                  </span>
+                </div>
+                <div className="py-5 flex items-baseline justify-between gap-6">
+                  <div>
+                    <p className="text-sm font-semibold text-[#171715]">Employer technology alignment</p>
+                    <p className="text-xs text-[#5C5B57] mt-1">
+                      Awarded from verified public GitHub organization repositories and primary languages.
+                    </p>
+                  </div>
+                  <span className="font-mono text-sm font-semibold text-[#3B526B] tabular-nums shrink-0">
+                    25 pts
+                  </span>
+                </div>
+                <div className="py-5 flex items-baseline justify-between gap-6">
+                  <div>
+                    <p className="text-sm font-semibold text-[#171715]">Location &amp; work-mode fit</p>
+                    <p className="text-xs text-[#5C5B57] mt-1">
+                      Reflects direct city, remote, hybrid, or country alignment with your stated preferences.
+                    </p>
+                  </div>
+                  <span className="font-mono text-sm font-semibold text-[#171715] tabular-nums shrink-0">
+                    15 pts
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* 6. Employer Technology Research & 7. Resume/Skill Intelligence */}
+            <div id="research" className="grid grid-cols-1 md:grid-cols-2 gap-12 pt-4">
+              <div className="space-y-3 border-t border-[#E5E4DE] pt-6">
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#76746E]">
+                  Employer research
+                </p>
+                <h3 className="text-xl font-semibold tracking-tight text-[#171715]">
+                  Public GitHub signals, honestly bounded.
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                  Skills, verified public GitHub languages, and location preferences are scored in pure TypeScript so identical inputs always yield identical results.
+                <p className="text-sm text-[#5C5B57] leading-[1.7]">
+                  Organizations match only on exact handle, display name, or website domain equality. RoleScout displays top languages, repository stars, push recency, and open issues — and explicitly labels private-only companies as unverified rather than claiming visibility into internal codebases.
                 </p>
               </div>
-              <div className="space-y-3 text-xs">
-                <div>
-                  <div className="flex justify-between font-mono mb-1">
-                    <span className="text-slate-300">Listing Skill Overlap</span>
-                    <span className="text-emerald-400">60 pts</span>
-                  </div>
-                  <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
-                    <div className="h-full w-[60%] bg-emerald-500 rounded-full" />
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between font-mono mb-1">
-                    <span className="text-slate-300">GitHub Stack Alignment</span>
-                    <span className="text-blue-400">25 pts</span>
-                  </div>
-                  <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
-                    <div className="h-full w-[25%] bg-blue-500 rounded-full" />
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between font-mono mb-1">
-                    <span className="text-slate-300">Location &amp; Work Mode Fit</span>
-                    <span className="text-slate-200">15 pts</span>
-                  </div>
-                  <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
-                    <div className="h-full w-[15%] bg-slate-300 rounded-full" />
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            {/* G. Employer Verification */}
-            <div className="rounded-2xl border border-slate-800 bg-[#0F1623] p-6 space-y-4">
-              <p className="text-xs font-mono uppercase tracking-wider text-blue-400">
-                Employer Technology Verification
-              </p>
-              <h3 className="text-xl font-bold text-slate-50">
-                Honest public GitHub evidence, never guessed.
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Organizations are verified strictly via exact handle, display-name, or primary website domain equality. Aggregators and fuzzy prefix matches are rejected, and private-only employers are labeled transparently as unverified.
-              </p>
-              <ul className="space-y-2 text-xs text-slate-300 pt-1">
-                <li className="flex items-center gap-2">
-                  <Code2 className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
-                  <span>Top languages ranked by recent public repository frequency</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <GitBranch className="h-4 w-4 text-blue-400 shrink-0" aria-hidden="true" />
-                  <span>Repository stars, push activity recency &amp; real open issues</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
-                  <span>Clearly distinguishes public GitHub signals from internal company stacks</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* H. Application Tracker */}
-            <div className="rounded-2xl border border-slate-800 bg-[#0F1623] p-6 space-y-4">
-              <p className="text-xs font-mono uppercase tracking-wider text-emerald-400">
-                Career Application Tracker
-              </p>
-              <h3 className="text-xl font-bold text-slate-50">
-                List &amp; Kanban pipeline with follow-up reminders.
-              </h3>
-              <div className="flex flex-wrap gap-2 text-[11px] font-medium">
-                {["Saved", "Interested", "Applied", "Assessment", "Interview", "Offer", "Rejected"].map(
-                  (stage) => (
-                    <span
-                      key={stage}
-                      className="rounded-full border border-slate-700 bg-[#0B111C] px-3 py-1 text-slate-300"
-                    >
-                      {stage}
-                    </span>
-                  )
-                )}
-              </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Persisted per user in Supabase PostgreSQL with status history timeline, notes, follow-up dates, copyable bump drafts, RFC-4180 CSV export, printable PDF reports, and <code className="font-mono text-emerald-300">.ics</code> calendar files.
-              </p>
-            </div>
-
-            {/* I. Multilingual Intelligence */}
-            <div className="rounded-2xl border border-slate-800 bg-[#0F1623] p-6 space-y-4">
-              <div className="flex items-center gap-2">
-                <Globe2 className="h-4 w-4 text-blue-400" aria-hidden="true" />
-                <p className="text-xs font-mono uppercase tracking-wider text-blue-400">
-                  Multilingual Intelligence
+              <div className="space-y-3 border-t border-[#E5E4DE] pt-6">
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#76746E]">
+                  Resume &amp; interview intelligence
+                </p>
+                <h3 className="text-xl font-semibold tracking-tight text-[#171715]">
+                  Prepare with evidence, not exaggeration.
+                </h3>
+                <p className="text-sm text-[#5C5B57] leading-[1.7]">
+                  Parse PDF or text resumes in your browser, generate 48-hour Proof-of-Work sprints tied to real repositories, inspect truth-checked side-by-side bullet diffs that block invented metrics, and practice three stateful mock interview rounds with rubric feedback.
                 </p>
               </div>
-              <h3 className="text-xl font-bold text-slate-50">
-                Search, coach, tailor &amp; draft across three languages.
-              </h3>
-              <div className="grid grid-cols-3 gap-2.5 text-center">
-                <div className="rounded-xl border border-slate-800 bg-[#0B111C] p-3">
-                  <p className="font-mono text-xs text-emerald-400 font-bold">EN</p>
-                  <p className="text-xs text-slate-300 mt-1">English</p>
-                </div>
-                <div className="rounded-xl border border-slate-800 bg-[#0B111C] p-3">
-                  <p className="font-mono text-xs text-emerald-400 font-bold">TA</p>
-                  <p className="text-xs text-slate-300 mt-1">தமிழ்</p>
-                </div>
-                <div className="rounded-xl border border-slate-800 bg-[#0B111C] p-3">
-                  <p className="font-mono text-xs text-emerald-400 font-bold">HI</p>
-                  <p className="text-xs text-slate-300 mt-1">हिंदी</p>
-                </div>
+            </div>
+
+            {/* 8. Application Management & 9. Multilingual Support */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+              <div className="space-y-3 border-t border-[#E5E4DE] pt-6">
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#76746E]">
+                  Application management
+                </p>
+                <h3 className="text-xl font-semibold tracking-tight text-[#171715]">
+                  Track every stage, note, and follow-up.
+                </h3>
+                <p className="text-sm text-[#5C5B57] leading-[1.7]">
+                  Manage opportunities in List or Kanban view across Saved, Interested, Applied, Assessment, Interview, Offer, and Rejected. Export formula-safe CSV trackers, printable PDF summaries, and <code className="font-mono text-xs text-[#1B4D3E]">.ics</code> calendar reminders.
+                </p>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Preserves technical terms (Python, React, FastAPI) and company names accurately while localizing UI labels, outreach messages, and AI guidance.
-              </p>
+
+              <div className="space-y-3 border-t border-[#E5E4DE] pt-6">
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#76746E]">
+                  Multilingual support
+                </p>
+                <h3 className="text-xl font-semibold tracking-tight text-[#171715]">
+                  English, தமிழ், and हिंदी throughout.
+                </h3>
+                <p className="text-sm text-[#5C5B57] leading-[1.7]">
+                  Switch seamlessly across English, Tamil, and Hindi for interface labels, search understanding, outreach drafts, resume tailoring, and coaching while preserving exact company names and technical terms.
+                </p>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* J. Security & Privacy */}
-        <section id="security" className="border-y border-slate-800/80 bg-[#0B111C]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 space-y-8">
-            <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-mono uppercase tracking-wider text-emerald-400">
-                Security &amp; Privacy
+        {/* 10. Privacy and Trust */}
+        <section id="trust" className="border-t border-[#E5E4DE] bg-[#F4F3EF]/60">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20 space-y-10">
+            <div className="max-w-xl space-y-2.5">
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#1B4D3E]">
+                Privacy &amp; trust
               </p>
-              <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-50">
-                Engineered for trust, isolation, and explicit human control.
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#171715]">
+                Designed with explicit boundaries and human control.
               </h2>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-5 space-y-2">
-                <Lock className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-                <h3 className="text-sm font-semibold text-slate-50">
-                  Supabase FORCE RLS Isolation
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold text-[#171715]">
+                  Row-level data isolation
                 </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Every user table enforces <code className="font-mono text-emerald-300">auth.uid() = user_id</code>. Guests and permanent accounts are strictly isolated and cannot view one another&apos;s data.
+                <p className="text-sm text-[#5C5B57] leading-relaxed">
+                  All user-owned Supabase tables enforce <code className="font-mono text-xs text-[#1B4D3E]">auth.uid() = user_id</code> under FORCE RLS. Guest sessions and permanent accounts never share records.
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-5 space-y-2">
-                <ShieldCheck className="h-5 w-5 text-blue-400" aria-hidden="true" />
-                <h3 className="text-sm font-semibold text-slate-50">
-                  One-Time HMAC Confirmation Lock
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold text-[#171715]">
+                  Human-approved outreach
                 </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Outreach dispatch cannot execute automatically. Drafts require explicit human review, expire after 15 minutes, reject replay attempts, and route only to <code className="font-mono text-emerald-300">.example.com</code> sandbox previews.
+                <p className="text-sm text-[#5C5B57] leading-relaxed">
+                  Drafts lock behind a one-time HMAC-SHA256 signature, expire in 15 minutes, and dispatch automated previews strictly to <code className="font-mono text-xs text-[#1B4D3E]">.example.com</code> test inboxes.
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-5 space-y-2">
-                <FileCheck2 className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-                <h3 className="text-sm font-semibold text-slate-50">
-                  Server-Only Secrets &amp; Truth Guard
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold text-[#171715]">
+                  Server-only keys &amp; no-store APIs
                 </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  LLM and search keys stay strictly on the server, web content is fenced against prompt injection, CSV exports neutralize formula injection, and private API responses set <code className="font-mono text-emerald-300">no-store</code> headers.
+                <p className="text-sm text-[#5C5B57] leading-relaxed">
+                  LLM and search credentials stay exclusively server-side, exports neutralize formula injection, and private API responses send <code className="font-mono text-xs text-[#1B4D3E]">no-store</code> headers.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* K. FAQ */}
-        <section id="faq" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 space-y-8">
-          <div className="text-center space-y-2">
-            <p className="text-xs font-mono uppercase tracking-wider text-emerald-400">
-              Frequently Asked Questions
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-50">
-              Clear answers, zero hype.
-            </h2>
-          </div>
+        {/* 11. FAQ */}
+        <section id="faq" className="border-t border-[#E5E4DE]">
+          <div className="max-w-3xl mx-auto px-5 sm:px-8 py-16 sm:py-24 space-y-8">
+            <div className="space-y-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#76746E]">
+                FAQ
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#171715]">
+                Common questions
+              </h2>
+            </div>
 
-          <div className="space-y-3">
-            {FAQ_ITEMS.map((item) => (
-              <details
-                key={item.q}
-                className="group rounded-xl border border-slate-800 bg-[#0F1623] px-5 py-4"
-              >
-                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none text-sm font-semibold text-slate-100">
-                  <span>{item.q}</span>
-                  <ChevronDown
-                    className="h-4 w-4 text-slate-400 shrink-0 transition-transform group-open:rotate-180"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <p className="mt-3 text-xs sm:text-sm text-slate-400 leading-relaxed">
-                  {item.a}
-                </p>
-              </details>
-            ))}
+            <div className="divide-y divide-[#E5E4DE] border-y border-[#E5E4DE]">
+              {FAQ_ITEMS.map((item) => (
+                <details key={item.q} className="group py-5">
+                  <summary className="flex items-center justify-between gap-4 cursor-pointer list-none text-[15px] font-medium text-[#171715]">
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className="h-4 w-4 text-[#76746E] shrink-0 transition-transform group-open:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <p className="mt-3 text-sm text-[#5C5B57] leading-[1.7] max-w-2xl">
+                    {item.a}
+                  </p>
+                </details>
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* L. Integrated Access / Final CTA Section */}
+        {/* 12. Final CTA & Embedded Workspace Access */}
         <section
           id="auth"
-          className="border-t border-slate-800/80 bg-[#0B111C] scroll-mt-16"
+          className="border-t border-[#E5E4DE] bg-[#F4F3EF]/70 scroll-mt-16"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
             <AuthGate
               supabaseConfigured={supabaseConfigured}
               initialNotice={initialNotice}
@@ -729,30 +605,30 @@ export function LandingPage({
         </section>
       </main>
 
-      {/* M. Premium Footer */}
-      <footer className="border-t border-slate-800 bg-[#080C14]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <div className="flex items-center gap-2.5">
-            <div className="h-6 w-6 rounded-md bg-emerald-500 text-[#04130D] flex items-center justify-center">
-              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-            </div>
-            <span className="font-semibold text-slate-200">RoleScout AI</span>
-            <span className="text-slate-600">•</span>
-            <span>Intelligent Career Discovery &amp; Application Platform</span>
+      {/* Minimal Footer */}
+      <footer className="border-t border-[#E5E4DE] bg-[#FAF9F6]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#5C5B57]">
+          <div className="flex items-center gap-2">
+            <span className="h-5 w-5 rounded bg-[#1B4D3E] text-white flex items-center justify-center">
+              <Compass className="h-3 w-3" aria-hidden="true" />
+            </span>
+            <span className="font-semibold text-[#171715]">RoleScout AI</span>
+            <span className="text-[#C8C6BE]">·</span>
+            <span>Career Discovery &amp; Application Intelligence</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <a href="#features" className="hover:text-emerald-400 transition-colors">
-              Features
+          <div className="flex flex-wrap items-center gap-5">
+            <a href="#how-it-works" className="hover:text-[#171715] transition-colors">
+              How it works
             </a>
-            <a href="#security" className="hover:text-emerald-400 transition-colors">
-              Security
+            <a href="#trust" className="hover:text-[#171715] transition-colors">
+              Privacy
             </a>
             <a
               href="https://github.com/prajit2008-oss/rolescout-ai"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-emerald-400 transition-colors"
+              className="hover:text-[#171715] transition-colors"
             >
               GitHub
             </a>
@@ -760,7 +636,7 @@ export function LandingPage({
               href="https://youtu.be/wX3ZONW31cU"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-emerald-400 transition-colors"
+              className="hover:text-[#171715] transition-colors"
             >
               Demo Video
             </a>

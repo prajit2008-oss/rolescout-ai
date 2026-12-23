@@ -119,7 +119,7 @@ export function AppEntryCoordinator({
   }
 
   return (
-    <div className="rs-workspace min-h-screen bg-[#080C14] text-slate-100">
+    <div className="rs-workspace min-h-screen bg-[#FAF9F6] text-[#171715]">
       <RoleScoutShell
         key={authSession.userId ?? "workspace"}
         authSession={authSession}

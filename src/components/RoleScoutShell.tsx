@@ -9,10 +9,12 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  BookOpen,
   Briefcase,
   Compass,
   LayoutDashboard,
   Sparkles,
+  User,
   UserPlus,
 } from "lucide-react";
 import { z } from "zod";
@@ -1060,8 +1062,90 @@ export function RoleScoutShell({
     { id: "assistant", label: labels.nav.assistant, icon: Sparkles },
   ];
 
+  const sidebarGroups: ReadonlyArray<{
+    heading: string;
+    items: ReadonlyArray<{
+      key: string;
+      label: string;
+      icon: typeof Compass;
+      active: boolean;
+      badge?: number;
+      onClick: () => void;
+    }>;
+  }> = [
+    {
+      heading: "Overview",
+      items: [
+        {
+          key: "dashboard",
+          label: labels.nav.dashboard,
+          icon: LayoutDashboard,
+          active: mainTab === "dashboard",
+          onClick: () => setMainTab("dashboard"),
+        },
+      ],
+    },
+    {
+      heading: "Discover",
+      items: [
+        {
+          key: "discover",
+          label: labels.nav.discover,
+          icon: Compass,
+          active: mainTab === "discover",
+          onClick: () => setMainTab("discover"),
+        },
+      ],
+    },
+    {
+      heading: "Intelligence",
+      items: [
+        {
+          key: "assistant",
+          label: labels.nav.assistant,
+          icon: Sparkles,
+          active: mainTab === "assistant",
+          onClick: () => setMainTab("assistant"),
+        },
+      ],
+    },
+    {
+      heading: "Applications",
+      items: [
+        {
+          key: "tracker",
+          label: labels.nav.tracker,
+          icon: Briefcase,
+          active: mainTab === "tracker",
+          badge: applications.length,
+          onClick: () => setMainTab("tracker"),
+        },
+      ],
+    },
+    {
+      heading: "Personal",
+      items: [
+        {
+          key: "profile",
+          label: "Profile & Skills",
+          icon: User,
+          active: isProfileOpen,
+          badge: memory.profile.skills.length,
+          onClick: () => setIsProfileOpen(true),
+        },
+        {
+          key: "guide",
+          label: labels.header.guideButton,
+          icon: BookOpen,
+          active: isGuideOpen,
+          onClick: () => setIsGuideOpen(true),
+        },
+      ],
+    },
+  ];
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F9FC] text-[#172033]">
+    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#171715]">
       <Header
         language={language}
         onLanguageChange={handleLanguageChange}
@@ -1074,13 +1158,13 @@ export function RoleScoutShell({
         onSignOut={onSignOut}
       />
 
-      {/* Primary Workspace Sub-Navigation */}
+      {/* Mobile / Tablet Compact Workspace Navigation (< lg) */}
       <nav
-        aria-label="Primary workspace navigation"
-        className="border-b border-slate-200 bg-white"
+        aria-label="Mobile workspace navigation"
+        className="lg:hidden border-b border-[#E5E4DE] bg-[#FAF9F6]"
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto max-w-full">
+        <div className="px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1 overflow-x-auto max-w-full">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = mainTab === item.id;
@@ -1089,10 +1173,10 @@ export function RoleScoutShell({
                   key={item.id}
                   type="button"
                   onClick={() => setMainTab(item.id)}
-                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors shrink-0 ${
                     active
-                      ? "bg-[#0B1530] text-white shadow-xs"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-[#172033]"
+                      ? "bg-[#1B4D3E] text-white"
+                      : "text-[#5C5B57] hover:bg-[#EEEDE7] hover:text-[#171715]"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1102,7 +1186,7 @@ export function RoleScoutShell({
                       className={`inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
                         active
                           ? "bg-white/20 text-white"
-                          : "bg-slate-200 text-slate-700"
+                          : "bg-[#E5E4DE] text-[#171715]"
                       }`}
                     >
                       {item.badge}
@@ -1114,27 +1198,87 @@ export function RoleScoutShell({
           </div>
 
           {authSession.isAnonymous ? (
-            <div className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 py-1 shrink-0">
-              <span
-                className="text-[11px] font-semibold text-indigo-800 whitespace-nowrap"
-                title="Guest activity persists in this browser session; create an account to keep across devices."
-              >
-                Guest / Demo Session
-              </span>
-              <button
-                type="button"
-                onClick={onOpenUpgradeAccount}
-                className="inline-flex items-center gap-1 rounded-md bg-indigo-600 hover:bg-indigo-700 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors whitespace-nowrap shrink-0"
-              >
-                <UserPlus className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>Create Your Free Account</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onOpenUpgradeAccount}
+              className="inline-flex items-center gap-1 rounded-md bg-[#1B4D3E] hover:bg-[#143B2F] px-2.5 py-1 text-[11px] font-medium text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              <UserPlus className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Save Account</span>
+            </button>
           ) : null}
         </div>
       </nav>
 
-      <main className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+      {/* Desktop Sidebar + Main Editorial Content Canvas */}
+      <div className="flex-1 w-full max-w-[1440px] mx-auto flex min-w-0">
+        <aside
+          aria-label="Workspace navigation"
+          className="hidden lg:flex lg:flex-col w-56 shrink-0 border-r border-[#E5E4DE] bg-[#FAF9F6] px-3 py-5 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto justify-between gap-6"
+        >
+          <div className="space-y-5">
+            {sidebarGroups.map((group) => (
+              <div key={group.heading} className="space-y-1">
+                <p className="px-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#76746E]">
+                  {group.heading}
+                </p>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={item.onClick}
+                      aria-current={item.active ? "page" : undefined}
+                      className={`w-full flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors text-left ${
+                        item.active
+                          ? "bg-[#ECF4F0] text-[#1B4D3E]"
+                          : "text-[#5C5B57] hover:bg-[#EEEDE7] hover:text-[#171715]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.badge !== undefined && item.badge > 0 ? (
+                        <span
+                          className={`font-mono text-[10px] font-medium tabular-nums shrink-0 px-1.5 py-0.5 rounded ${
+                            item.active
+                              ? "bg-[#1B4D3E]/12 text-[#1B4D3E]"
+                              : "bg-[#EEEDE7] text-[#5C5B57]"
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+
+          {authSession.isAnonymous ? (
+            <div className="rounded-lg border border-[#BDD6CA] bg-[#ECF4F0] p-3 space-y-2">
+              <p className="text-[11px] font-semibold text-[#1B4D3E]">
+                Guest / Demo Session
+              </p>
+              <p className="text-[11px] text-[#3A5A4E] leading-relaxed">
+                Isolated to this browser. Upgrade anytime to keep data across devices.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenUpgradeAccount}
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1B4D3E] hover:bg-[#143B2F] px-2.5 py-1.5 text-[11px] font-medium text-white transition-colors"
+              >
+                <UserPlus className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>Create Free Account</span>
+              </button>
+            </div>
+          ) : null}
+        </aside>
+
+        <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-6 space-y-6">
         {mainTab === "dashboard" ? (
           <DashboardPanel
             profile={memory.profile}
@@ -1254,9 +1398,10 @@ export function RoleScoutShell({
             </div>
           </div>
         )}
-      </main>
+        </main>
+      </div>
 
-      <footer className="border-t border-slate-200 bg-white">
+      <footer className="border-t border-[#E5E4DE] bg-[#FAF9F6]">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <span className="inline-flex items-center gap-1.5 font-medium text-[#172033]">

@@ -260,32 +260,27 @@ export function AuthGate({
     <div
       className={
         embedded
-          ? "rs-workspace text-slate-100"
-          : "rs-workspace min-h-screen bg-[#080C14] text-slate-100 flex flex-col"
+          ? "rs-workspace text-[#171715]"
+          : "rs-workspace min-h-screen bg-[#FAF9F6] text-[#171715] flex flex-col"
       }
     >
       {/* Top Brand Header */}
       {!embedded ? (
-        <header className="h-16 bg-[#0F1623]/95 backdrop-blur-md border-b border-slate-800">
-          <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-emerald-500 flex items-center justify-center shadow-sm shrink-0">
-                <Compass className="w-4 h-4 sm:w-5 sm:h-5 text-[#04130D]" aria-hidden="true" />
+        <header className="h-15 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-[#E5E4DE]">
+          <div className="max-w-6xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-7 h-7 rounded-md bg-[#1B4D3E] flex items-center justify-center shrink-0">
+                <Compass className="w-4 h-4 text-white" aria-hidden="true" />
               </div>
-              <div className="min-w-0">
-                <span className="text-sm sm:text-base font-bold tracking-tight text-slate-50 block leading-tight whitespace-nowrap">
-                  RoleScout AI
-                </span>
-                <span className="text-xs text-slate-400 hidden sm:block leading-tight truncate">
-                  Autonomous Career &amp; Internship Workspace
-                </span>
-              </div>
+              <span className="text-[15px] font-semibold tracking-tight text-[#171715] whitespace-nowrap">
+                RoleScout
+              </span>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300 shrink-0">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#BDD6CA] bg-[#ECF4F0] px-3 py-1 text-xs font-medium text-[#1B4D3E] shrink-0">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">
-                Supabase RLS &bull; Isolated Workspaces
+                Supabase RLS · Isolated Workspaces
               </span>
               <span className="sm:hidden">RLS Protected</span>
             </div>
@@ -298,16 +293,16 @@ export function AuthGate({
         className={
           embedded
             ? "w-full"
-            : "flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12"
+            : "flex-1 flex items-center justify-center px-5 sm:px-8 py-10 sm:py-14"
         }
       >
         <div className="w-full max-w-5xl mx-auto space-y-6">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-50">
-              {embedded ? "Start exploring in seconds" : "Welcome to RoleScout AI"}
+          <div className="text-center max-w-xl mx-auto space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#171715]">
+              {embedded ? "Enter your workspace" : "Welcome to RoleScout AI"}
             </h2>
-            <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-              Sign in for permanent cross-device history, or launch an isolated Guest / Judge workspace in one click.
+            <p className="text-sm text-[#5C5B57] leading-relaxed">
+              Sign in for permanent cross-device history, or launch an isolated Guest / Judge session in one click.
             </p>
           </div>
 
