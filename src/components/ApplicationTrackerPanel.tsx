@@ -201,7 +201,7 @@ export function ApplicationTrackerPanel({
     <div className="space-y-5">
       {/* Header & Controls */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-[#172033]">
               Application Pipeline Tracker

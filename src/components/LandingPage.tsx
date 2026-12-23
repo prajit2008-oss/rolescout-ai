@@ -602,7 +602,7 @@ export function LandingPage({
                 )}
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Persisted per user in Supabase PostgreSQL with status history timeline, notes, follow-up dates, copyable bump drafts, RFC-4180 CSV export, printable PDF reports, and `.ics` calendar files.
+                Persisted per user in Supabase PostgreSQL with status history timeline, notes, follow-up dates, copyable bump drafts, RFC-4180 CSV export, printable PDF reports, and <code className="font-mono text-emerald-300">.ics</code> calendar files.
               </p>
             </div>
 
@@ -656,7 +656,7 @@ export function LandingPage({
                   Supabase FORCE RLS Isolation
                 </h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Every user table enforces `auth.uid() = user_id`. Guests and permanent accounts are strictly isolated and cannot view one another&apos;s data.
+                  Every user table enforces <code className="font-mono text-emerald-300">auth.uid() = user_id</code>. Guests and permanent accounts are strictly isolated and cannot view one another&apos;s data.
                 </p>
               </div>
               <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-5 space-y-2">
@@ -665,7 +665,7 @@ export function LandingPage({
                   One-Time HMAC Confirmation Lock
                 </h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Outreach dispatch cannot execute automatically. Drafts require explicit human review, expire after 15 minutes, reject replay attempts, and route only to `.example.com` sandbox previews.
+                  Outreach dispatch cannot execute automatically. Drafts require explicit human review, expire after 15 minutes, reject replay attempts, and route only to <code className="font-mono text-emerald-300">.example.com</code> sandbox previews.
                 </p>
               </div>
               <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-5 space-y-2">
@@ -674,7 +674,7 @@ export function LandingPage({
                   Server-Only Secrets &amp; Truth Guard
                 </h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  LLM and search keys stay strictly on the server, web content is fenced against prompt injection, CSV exports neutralize formula injection, and private API responses set `no-store` headers.
+                  LLM and search keys stay strictly on the server, web content is fenced against prompt injection, CSV exports neutralize formula injection, and private API responses set <code className="font-mono text-emerald-300">no-store</code> headers.
                 </p>
               </div>
             </div>

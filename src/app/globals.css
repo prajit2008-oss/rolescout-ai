@@ -125,8 +125,18 @@ body {
 /* High-contrast Typography */
 .rs-workspace .text-slate-900,
 .rs-workspace .text-slate-800,
-.rs-workspace .text-\[\#172033\] {
+.rs-workspace .text-\[\#172033\],
+.rs-workspace .text-\[\#0F172A\] {
   color: #f8fafc !important;
+}
+
+.rs-workspace .hover\:text-\[\#0F172A\]:hover {
+  color: #f8fafc !important;
+}
+
+.rs-workspace .bg-\[\#0F172A\] {
+  background-color: #10b981 !important;
+  color: #04130d !important;
 }
 
 .rs-workspace .text-slate-700 {
@@ -149,7 +159,13 @@ body {
 .rs-workspace .bg-\[\#0B1530\] .text-white,
 .rs-workspace button.bg-slate-900,
 .rs-workspace button.bg-\[\#0B1530\],
+.rs-workspace button.bg-\[\#0F172A\],
 .rs-workspace a.bg-slate-900 {
+  color: #04130d !important;
+}
+
+.rs-workspace [role="tab"][aria-selected="true"] {
+  background-color: #10b981 !important;
   color: #04130d !important;
 }
 
@@ -167,9 +183,11 @@ body {
 
 .rs-workspace .bg-indigo-50,
 .rs-workspace .bg-indigo-50\/80,
+.rs-workspace .bg-indigo-50\/70,
 .rs-workspace .bg-indigo-50\/50,
 .rs-workspace .bg-indigo-50\/45,
-.rs-workspace .bg-blue-50 {
+.rs-workspace .bg-blue-50,
+.rs-workspace .bg-blue-50\/70 {
   background-color: rgba(16, 185, 129, 0.12) !important;
 }
 
@@ -182,10 +200,12 @@ body {
 .rs-workspace .text-indigo-600,
 .rs-workspace .text-indigo-700,
 .rs-workspace .text-indigo-800,
+.rs-workspace .text-indigo-900,
 .rs-workspace .text-indigo-950,
 .rs-workspace .text-blue-600,
 .rs-workspace .text-blue-700,
-.rs-workspace .text-blue-800 {
+.rs-workspace .text-blue-800,
+.rs-workspace .text-blue-900 {
   color: #6ee7b7 !important;
 }
 
