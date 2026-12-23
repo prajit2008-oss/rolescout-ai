@@ -18,9 +18,14 @@ const jetbrainsMono = JetBrains_Mono({
 
 const APP_URL = "https://rolescout-ai-henna.vercel.app";
 
+const THEME_INIT_SCRIPT = `(function(){try{var k="rolescout_theme_v1";var s=localStorage.getItem(k);var t=(s==="dark"||s==="light")?s:(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
+
 export const viewport: Viewport = {
-  themeColor: "#FAF9F6",
-  colorScheme: "light",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FAF9F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#111312" },
+  ],
+  colorScheme: "light dark",
 };
 
 export const metadata: Metadata = {
@@ -73,9 +78,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} scroll-smooth`}
     >
-      <body className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#171715] antialiased font-sans selection:bg-[#1B4D3E]/15 selection:text-[#171715]">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen flex flex-col bg-[var(--rs-bg)] text-[var(--rs-ink)] antialiased font-sans selection:bg-[var(--rs-accent)]/20 selection:text-[var(--rs-ink)] transition-colors duration-200">
         {children}
       </body>
     </html>

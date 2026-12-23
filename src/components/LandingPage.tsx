@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { AuthGate, type AuthSessionSummary } from "@/components/AuthGate";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 interface LandingPageProps {
@@ -73,7 +74,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "How do judges explore the live product without registering?",
-    a: "Scroll to Get Started below and select Continue as Guest / Judge. It starts an isolated Supabase Anonymous session protected by PostgreSQL Row Level Security — no password or email required.",
+    a: "Click Continue as Guest / Judge right in the hero above (or below in Get Started). It launches an isolated Supabase Anonymous session protected by PostgreSQL Row Level Security — no password or email required.",
   },
   {
     q: "Does public GitHub activity prove a company's full internal stack?",
@@ -176,7 +177,7 @@ export function LandingPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#171715] flex flex-col">
+    <div className="rs-themed-root min-h-screen bg-[#FAF9F6] text-[#171715] flex flex-col">
       {/* Minimal Sticky Navigation */}
       <header className="sticky top-0 z-40 h-15 border-b border-[#E5E4DE] bg-[#FAF9F6]/92 backdrop-blur-md">
         <div className="max-w-6xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-6">
@@ -216,7 +217,8 @@ export function LandingPage({
             </a>
           </nav>
 
-          <div className="hidden sm:flex items-center gap-3 shrink-0">
+          <div className="hidden sm:flex items-center gap-2.5 shrink-0">
+            <ThemeToggle compact />
             <button
               type="button"
               onClick={() => scrollToAuth("signin")}
@@ -233,19 +235,22 @@ export function LandingPage({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileMenuOpen}
-            className="md:hidden h-8 w-8 rounded-md border border-[#D4D3CC] bg-white text-[#171715] flex items-center justify-center shrink-0"
-          >
-            {mobileMenuOpen ? (
-              <X className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Menu className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
+          <div className="flex md:hidden items-center gap-2 shrink-0">
+            <ThemeToggle compact />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              className="h-8 w-8 rounded-md border border-[#D4D3CC] bg-white text-[#171715] flex items-center justify-center shrink-0"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Menu className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
 
         {mobileMenuOpen ? (

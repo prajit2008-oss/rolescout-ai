@@ -192,12 +192,25 @@ export function RequestForm({
         noValidate
       >
         <div>
-          <label
-            htmlFor="agent-prompt"
-            className="block text-xs font-medium text-slate-700 mb-1.5"
-          >
-            {labels.inputLabel}
-          </label>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <label
+              htmlFor="agent-prompt"
+              className="block text-xs font-medium text-slate-700"
+            >
+              {labels.inputLabel}
+            </label>
+            <span
+              className={`text-[11px] font-mono tabular-nums ${
+                prompt.length >= 950
+                  ? "text-rose-600 font-semibold"
+                  : prompt.length >= 800
+                    ? "text-amber-700"
+                    : "text-slate-400"
+              }`}
+            >
+              {prompt.length}/1000
+            </span>
+          </div>
           <textarea
             ref={textareaRef}
             id="agent-prompt"
@@ -222,9 +235,14 @@ export function RequestForm({
                 : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20"
             }`}
           />
-          <p id="prompt-hint" className="sr-only">
-            Enter between 5 and 1000 characters describing the internships or roles you want to scout.
+          <p id="prompt-hint" className="mt-1 text-[11px] text-slate-500">
+            Include a target role, preferred city or remote preference, and any stack keywords (5–1,000 chars).
           </p>
+          {prompt.length >= 950 ? (
+            <p className="mt-1 text-[11px] font-medium text-amber-700">
+              Approaching the 1,000-character limit — keep your query focused on role, location, and skills.
+            </p>
+          ) : null}
           {validationError ? (
             <p
               id="prompt-error"
@@ -255,6 +273,27 @@ export function RequestForm({
                 {labels.presets[chip.labelKey]}
               </button>
             ))}
+            {onLoadSampleProfile ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setValidationError(null);
+                  onLoadSampleProfile();
+                  onApplyPreset(
+                    "Find 4 Python backend internships in Bengaluru, verify their GitHub tech stack, score my fit, and draft outreach emails.",
+                    "en"
+                  );
+                  setResumeStatus({
+                    kind: "success",
+                    text: "Sample Profile loaded (Aarav Kumar · B.E. CSE demo data) — ready to scout.",
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 transition-colors"
+              >
+                <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>Try Sample Profile (Demo)</span>
+              </button>
+            ) : null}
           </div>
         </div>
 

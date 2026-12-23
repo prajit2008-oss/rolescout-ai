@@ -58,7 +58,7 @@ export function buildTrackerCsv(results: RoleResult[]): string {
       String(role.scoreBreakdown?.skillScore ?? ""),
       String(role.scoreBreakdown?.githubScore ?? ""),
       String(role.scoreBreakdown?.locationScore ?? ""),
-      role.postedLabel ?? "Recent (30d)",
+      role.postedLabel ?? "Date Undated",
       role.sourceBadge ?? role.sourceDomain ?? "Verified Link",
       role.confidence,
       role.matchedSkills.join("; "),
@@ -76,6 +76,53 @@ export function buildTrackerCsv(results: RoleResult[]): string {
     .join("\r\n");
 
   return `\uFEFF${csvBody}\r\n`;
+}
+
+export function buildMarkdownSummary(
+  results: RoleResult[],
+  userName = ""
+): string {
+  const headerName = userName.trim() ? ` for ${userName.trim()}` : "";
+  const generated = new Date().toISOString().slice(0, 10);
+  const lines: string[] = [
+    `# RoleScout AI — Verified Shortlist${headerName}`,
+    "",
+    `_Generated on ${generated} · ${results.length} verified ${results.length === 1 ? "role" : "roles"}_`,
+    "",
+    "---",
+    "",
+  ];
+
+  results.forEach((role, index) => {
+    const rank = role.priorityRank ?? index + 1;
+    const ghStatus = role.githubVerified
+      ? `Verified ([GitHub Org](${role.githubOrg ?? "#"})) — ${role.githubTopLanguages.slice(0, 4).join(", ") || "Public repos"}`
+      : "Unverified (no exact public org match)";
+    const breakdown = role.scoreBreakdown
+      ? `Skills ${role.scoreBreakdown.skillScore}/60 · GitHub ${role.scoreBreakdown.githubScore}/25 · Location ${role.scoreBreakdown.locationScore}/15`
+      : `Overall ${role.fitScore}/100`;
+
+    lines.push(
+      `## #${rank} ${role.company} — ${role.roleTitle}`,
+      `- **Location:** ${role.location} (${role.workArrangement ?? "unspecified"})`,
+      `- **Posted:** ${role.postedLabel ?? "Date Undated"}`,
+      `- **Fit Score:** **${role.fitScore}/100** (${breakdown})`,
+      `- **Confidence:** ${role.confidence.toUpperCase()}`,
+      `- **Matched Skills (Extracted Fact):** ${role.matchedSkills.length > 0 ? role.matchedSkills.join(", ") : "None detected"}`,
+      `- **Skill Gaps (Extracted Fact):** ${role.missingSkills.length > 0 ? role.missingSkills.join(", ") : "None detected"}`,
+      `- **GitHub Verification (Extracted Fact):** ${ghStatus}`,
+      `- **Source Link:** [Open verified posting](${role.sourceUrl})`,
+      `- **Audit Note:** ${role.criticNote}`,
+      ""
+    );
+  });
+
+  lines.push(
+    "---",
+    "_Note: Automated legitimacy indicators and AI-generated outreach drafts support human review; always verify postings directly on the employer's official portal._"
+  );
+
+  return lines.join("\n");
 }
 
 export function buildApplicationsTrackerCsv(

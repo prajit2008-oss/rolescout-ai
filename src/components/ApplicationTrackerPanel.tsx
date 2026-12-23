@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarPlus,
   Check,
@@ -102,6 +102,18 @@ export function ApplicationTrackerPanel({
   const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
   const [copiedFollowUpId, setCopiedFollowUpId] = useState<string | null>(null);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyFollowUpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current !== null) {
+        clearTimeout(savedTimerRef.current);
+      }
+      if (copyFollowUpTimerRef.current !== null) {
+        clearTimeout(copyFollowUpTimerRef.current);
+      }
+    };
+  }, []);
 
   const buildFollowUpBumpMessage = (app: TrackedApplication): string => {
     const sender = userName.trim() || "Applicant";
@@ -112,7 +124,10 @@ export function ApplicationTrackerPanel({
     try {
       await navigator.clipboard.writeText(buildFollowUpBumpMessage(app));
       setCopiedFollowUpId(app.id);
-      setTimeout(() => setCopiedFollowUpId(null), 2000);
+      if (copyFollowUpTimerRef.current !== null) {
+        clearTimeout(copyFollowUpTimerRef.current);
+      }
+      copyFollowUpTimerRef.current = setTimeout(() => setCopiedFollowUpId(null), 2000);
     } catch {
       // ignore clipboard errors
     }

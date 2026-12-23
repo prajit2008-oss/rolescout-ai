@@ -54,8 +54,15 @@ function stripMarkdownCodeFence(text: string): string {
   return withoutOpening.slice(0, lastFence).trim();
 }
 
+function repairCommonJsonGlitches(text: string): string {
+  // Strip ASCII control chars except tab/newline/carriage return and remove trailing commas before } or ]
+  return text
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .replace(/,\s*([}\]])/g, "$1");
+}
+
 export function parseJsonSafely(rawText: string): unknown {
-  const cleaned = stripMarkdownCodeFence(rawText);
+  const cleaned = repairCommonJsonGlitches(stripMarkdownCodeFence(rawText));
 
   try {
     return JSON.parse(cleaned) as unknown;
@@ -64,14 +71,18 @@ export function parseJsonSafely(rawText: string): unknown {
     const lastBrace = cleaned.lastIndexOf("}");
 
     if (firstBrace !== -1 && lastBrace > firstBrace) {
-      const candidate = cleaned.slice(firstBrace, lastBrace + 1);
+      const candidate = repairCommonJsonGlitches(
+        cleaned.slice(firstBrace, lastBrace + 1)
+      );
       return JSON.parse(candidate) as unknown;
     }
 
     const firstBracket = cleaned.indexOf("[");
     const lastBracket = cleaned.lastIndexOf("]");
     if (firstBracket !== -1 && lastBracket > firstBracket) {
-      const candidate = cleaned.slice(firstBracket, lastBracket + 1);
+      const candidate = repairCommonJsonGlitches(
+        cleaned.slice(firstBracket, lastBracket + 1)
+      );
       return JSON.parse(candidate) as unknown;
     }
 

@@ -67,7 +67,8 @@ RoleScout AI pairs structured AI language understanding with deterministic verif
 - **7-Stage Application Tracker & Dashboard:** Persists opportunities across `Saved`, `Interested`, `Applied`, `Assessment`, `Interview`, `Offer`, and `Rejected` with notes, follow-up dates, history timeline, and live workspace metrics.
 - **Human-Gated Outreach & Rendered Sandbox Preview Cards:** Stages editable EN/TA/HI outreach drafts behind a one-time `HMAC-SHA256` confirmation lock and renders full From/To/Subject/Word-Count Sandbox receipt cards.
 - **AI Career Coach Assistant:** Explains fit scores, builds 1-week learning plans for missing skills, and suggests interview prep grounded in the user profile.
-- **Usable Exports:** Exports UTF-8 BOM RFC-4180 `.csv` trackers (formula-injection protected), A4 landscape printable PDF reports, and RFC-5545 `.ics` follow-up calendar reminders.
+- **Usable Exports:** Exports UTF-8 BOM RFC-4180 `.csv` trackers (formula-injection protected), A4 landscape printable PDF reports, clean `.md` Markdown shortlist summaries, and RFC-5545 `.ics` follow-up calendar reminders.
+- **2026 Editorial Design System (Light & Dark Modes):** Semantic CSS custom properties (`--rs-*`) power cohesive Light (warm off-white `#FAF9F6` + deep forest green `#1B4D3E`) and Dark (`#111312` + accessible sage-emerald) modes with pre-paint initialization (zero hydration mismatch), `prefers-reduced-motion` compliance, crisp role filtering (`search`, `work mode`, `GitHub Verified`), stale-results alerts, and isolated React error boundaries (`global-error.tsx`, `not-found.tsx`, `PanelErrorBoundary.tsx`).
 
 ---
 
@@ -177,18 +178,21 @@ Applied in Supabase project `mnumewlkikupvdyccnhw` via [`db/migrations/002_supab
 │   │   │   ├── profile/                    # User profile & preference updates
 │   │   │   └── workspace/                  # Snapshot loader (profile, apps, runs, audit)
 │   │   ├── auth/callback/route.ts          # PKCE code exchange handler
-│   │   ├── error.tsx                       # Client error boundary
-│   │   ├── layout.tsx                      # Root layout & OpenGraph SEO metadata
+│   │   ├── error.tsx                       # Segment client error boundary
+│   │   ├── global-error.tsx                # Root app-shell error boundary
+│   │   ├── not-found.tsx                   # Branded 404 recovery page
+│   │   ├── layout.tsx                      # Root layout, theme pre-paint script & SEO metadata
 │   │   └── page.tsx                        # Dynamic SSR auth session check
 │   ├── components/                         # AuthGate, AppEntryCoordinator, RoleScoutShell,
-│   │                                       # Header, RequestForm, ExecutionTrace, ResultsTable,
+│   │                                       # Header, ThemeToggle, PanelErrorBoundary,
+│   │                                       # RequestForm, ExecutionTrace, ResultsTable,
 │   │                                       # ConfirmationPanel, ApplicationTrackerPanel,
-│   │                                       # CareerAssistantPanel, DashboardPanel, drawers & modal
+│   │                                       # CareerAssistantPanel, DashboardPanel, drawers & modals
 │   └── lib/
 │       ├── agent/                          # planner, orchestrator, critic, confirmationStore
 │       ├── config/models.ts                # Gemini/Groq failover chains & env helpers
 │       ├── db/                             # repository & RLS-scoped supabaseRepository
-│       ├── export/artifacts.ts             # CSV (RFC-4180), landscape PDF & ICS exporters
+│       ├── export/artifacts.ts             # CSV (RFC-4180), landscape PDF, Markdown (.md) & ICS exporters
 │       ├── i18n/labels.ts                  # EN / TA / HI UI dictionaries
 │       ├── llm/client.ts                   # Multi-key Gemini + Groq JSON failover client
 │       ├── schemas/agent.ts                # Strict Zod schemas & shared TypeScript types
@@ -271,14 +275,14 @@ npx tsc --noEmit
 # ESLint check
 npm run lint
 
-# Automated Vitest suite (51 tests across 10 files: unit, auth, RLS, security, API routes)
+# Automated Vitest suite (53 tests across 10 files: unit, auth, RLS, security, API routes)
 npm test
 
 # Production build
 npm run build
 ```
 
-Latest verified test run (`2026-12-23`): **51 / 51 passed** across `10` files in `tests/unit/`, `tests/security/`, `tests/auth/`, and `tests/api/`.
+Latest verified test run (`2026-12-23`): **53 / 53 passed** across `10` files in `tests/unit/`, `tests/security/`, `tests/auth/`, and `tests/api/`.
 
 ---
 

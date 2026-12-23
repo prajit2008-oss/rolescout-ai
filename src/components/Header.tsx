@@ -8,6 +8,7 @@ import {
   User,
 } from "lucide-react";
 import type { AuthSessionSummary } from "@/components/AuthGate";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { UiLabels } from "@/lib/i18n/labels";
 import type { LanguageCode } from "@/lib/schemas/agent";
 
@@ -139,6 +140,8 @@ export function Header({
               </option>
             ))}
           </select>
+
+          <ThemeToggle />
 
           <button
             type="button"

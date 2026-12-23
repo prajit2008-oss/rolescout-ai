@@ -12,9 +12,11 @@ import {
   GitBranch,
   MapPin,
   MessageSquareText,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  X,
 } from "lucide-react";
 import type { UiLabels } from "@/lib/i18n/labels";
 import type { ConfidenceLevel, RoleResult } from "@/lib/schemas/agent";
@@ -86,6 +88,9 @@ export function ResultsTable({
   onOpenResumeTailor,
 }: ResultsTableProps) {
   const [sortMode, setSortMode] = useState<SortMode>("priority");
+  const [filterQuery, setFilterQuery] = useState<string>("");
+  const [githubOnly, setGithubOnly] = useState<boolean>(false);
+  const [modeFilter, setModeFilter] = useState<"all" | "remote" | "hybrid" | "onsite">("all");
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
   const [savedOnly, setSavedOnly] = useState<boolean>(false);
   const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
@@ -122,10 +127,34 @@ export function ResultsTable({
   );
 
   const displayedResults = useMemo(() => {
-    const filtered =
-      savedOnly && savedIds.size > 0
-        ? results.filter((role) => savedIds.has(role.id))
-        : results;
+    const q = filterQuery.trim().toLowerCase();
+    const filtered = results.filter((role) => {
+      if (savedOnly && savedIds.size > 0 && !savedIds.has(role.id)) {
+        return false;
+      }
+      if (githubOnly && !role.githubVerified) {
+        return false;
+      }
+      if (modeFilter !== "all" && role.workArrangement !== modeFilter) {
+        return false;
+      }
+      if (q.length > 0) {
+        const haystack = [
+          role.company,
+          role.roleTitle,
+          role.location,
+          ...role.matchedSkills,
+          ...role.missingSkills,
+          ...role.githubTopLanguages,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
 
     return [...filtered].sort((a, b) => {
       if (sortMode === "fit") {
@@ -142,7 +171,7 @@ export function ResultsTable({
       }
       return (b.priorityScore ?? b.fitScore) - (a.priorityScore ?? a.fitScore);
     });
-  }, [results, sortMode, savedOnly, savedIds]);
+  }, [results, sortMode, savedOnly, savedIds, filterQuery, githubOnly, modeFilter]);
 
   const sortOptions: ReadonlyArray<{ mode: SortMode; label: string }> = [
     { mode: "priority", label: labels.sortPriority },
@@ -252,10 +281,92 @@ export function ResultsTable({
             {headerActions}
           </div>
         ) : null}
+
+        {/* Filter & Search Toolbar */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-3 border-t border-slate-100">
+          <div className="relative flex-1 min-w-0">
+            <Search
+              className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={filterQuery}
+              onChange={(event) => setFilterQuery(event.target.value)}
+              placeholder="Filter by company, role, skill, or city..."
+              aria-label="Filter scouted roles"
+              className="w-full rounded-lg border border-slate-200 bg-white pl-8 pr-7 py-1.5 text-xs text-slate-900 placeholder:text-slate-400"
+            />
+            {filterQuery ? (
+              <button
+                type="button"
+                aria-label="Clear role filter"
+                onClick={() => setFilterQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <select
+              aria-label="Filter by work mode"
+              value={modeFilter}
+              onChange={(event) =>
+                setModeFilter(
+                  event.target.value as "all" | "remote" | "hybrid" | "onsite"
+                )
+              }
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+            >
+              <option value="all">All modes</option>
+              <option value="remote">Remote</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="onsite">Onsite</option>
+            </select>
+
+            <button
+              type="button"
+              aria-pressed={githubOnly}
+              onClick={() => setGithubOnly((prev) => !prev)}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                githubOnly
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>GitHub Verified</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Role Cards Stack */}
       <div className="space-y-4">
+        {displayedResults.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center space-y-2">
+            <p className="text-sm font-medium text-slate-900">
+              No roles match your current filter
+            </p>
+            <p className="text-xs text-slate-500">
+              Try clearing the search query, work mode filter, or GitHub toggle.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setFilterQuery("");
+                setGithubOnly(false);
+                setModeFilter("all");
+                setSavedOnly(false);
+              }}
+              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50"
+            >
+              Reset filters
+            </button>
+          </div>
+        ) : null}
         {displayedResults.map((role, index) => {
           const scoreBarClass = getScoreBarClass(role.fitScore);
           const confidencePill = getConfidencePill(role.confidence, labels);
@@ -636,10 +747,15 @@ export function ResultsTable({
               {/* Tailored Resume Bullets */}
               {role.tailoredBullets && role.tailoredBullets.length > 0 ? (
                 <div className="rounded-lg border border-indigo-100 bg-indigo-50/45 p-3 space-y-1.5">
-                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-800">
-                    <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>Resume Highlight Tips</span>
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-800">
+                      <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>Resume Highlight Tips</span>
+                    </p>
+                    <span className="rounded border border-indigo-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-indigo-700">
+                      AI Suggestion
+                    </span>
+                  </div>
                   <ul className="space-y-1 text-xs text-slate-700 leading-relaxed list-disc pl-4">
                     {role.tailoredBullets.map((bullet, bulletIdx) => (
                       <li key={bulletIdx}>{bullet}</li>
@@ -648,9 +764,21 @@ export function ResultsTable({
                 </div>
               ) : null}
 
-              {/* Footer Critic Note */}
-              <div className="pt-3 border-t border-slate-100 text-xs text-slate-500 leading-relaxed">
-                {role.criticNote}
+              {/* Evidence-Backed Footer Audit Note */}
+              <div className="pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-500 leading-relaxed">
+                {(role.verificationEvidence || role.githubVerificationEvidence) ? (
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+                    <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-800 shrink-0">
+                      Extracted Fact
+                    </span>
+                    <span className="text-slate-600">
+                      {[role.verificationEvidence, role.githubVerificationEvidence]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </div>
+                ) : null}
+                <p>{role.criticNote}</p>
               </div>
             </article>
           );

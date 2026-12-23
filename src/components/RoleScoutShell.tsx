@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  AlertCircle,
   BookOpen,
   Briefcase,
   Compass,
@@ -16,6 +17,7 @@ import {
   Sparkles,
   User,
   UserPlus,
+  X,
 } from "lucide-react";
 import { z } from "zod";
 import type { StoredSearchRun, StorageDriverMode } from "@/lib/db/repository";
@@ -68,6 +70,7 @@ import {
 } from "@/components/ExecutionTrace";
 import { GuideDrawer } from "@/components/GuideDrawer";
 import { Header } from "@/components/Header";
+import { PanelErrorBoundary } from "@/components/PanelErrorBoundary";
 import { ProfileMemoryDrawer } from "@/components/ProfileMemoryDrawer";
 import { ProofOfWorkModal } from "@/components/ProofOfWorkModal";
 import { RequestForm } from "@/components/RequestForm";
@@ -220,6 +223,8 @@ export function RoleScoutShell({
   const [isAutoTracked, setIsAutoTracked] = useState<boolean>(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [lastRunFingerprint, setLastRunFingerprint] = useState<string | null>(null);
 
   const refreshServerWorkspace = useCallback(async () => {
     const fetchOnce = async (): Promise<Response> => fetch("/api/workspace");
@@ -358,9 +363,19 @@ export function RoleScoutShell({
         .then((res) => {
           if (res.status === 401) {
             onSessionExpired();
+            return;
+          }
+          if (!res.ok) {
+            setActionError(
+              "Could not sync your profile update to the server. Changes remain saved locally in this browser."
+            );
           }
         })
-        .catch(() => undefined);
+        .catch(() => {
+          setActionError(
+            "Network issue while saving your profile. Changes remain saved locally in this browser."
+          );
+        });
     },
     [onSessionExpired]
   );
@@ -419,14 +434,21 @@ export function RoleScoutShell({
       setActiveWorkspaceTab("roles");
       setRunError(null);
       setConfirmError(null);
+      setActionError(null);
       setDispatchResult(null);
       setIsAutoTracked(false);
       setIsCancelled(false);
       setActiveRunId(null);
 
+      const abortController = new AbortController();
+      const timeoutId = setTimeout(() => {
+        abortController.abort();
+      }, 65000);
+
       try {
         const response = await fetch("/api/agent/run", {
           method: "POST",
+          signal: abortController.signal,
           headers: {
             "Content-Type": "application/json",
             Accept: "text/event-stream, application/json",
@@ -551,6 +573,14 @@ export function RoleScoutShell({
 
         const data = parsedResult.data;
         setAgentResponse(data);
+        setLastRunFingerprint(
+          JSON.stringify({
+            p: effectivePrompt.trim(),
+            w: workArrangement,
+            e: experienceLevel,
+            s: [...latestMemory.profile.skills].sort(),
+          })
+        );
 
         const detectedDraftLanguage = data.pendingAction?.drafts[0]?.language;
         if (
@@ -603,12 +633,17 @@ export function RoleScoutShell({
           }
         }
         void refreshServerWorkspace();
-      } catch {
+      } catch (err: unknown) {
         setAgentResponse(null);
+        const isTimeoutAbort =
+          err instanceof Error && err.name === "AbortError";
         setRunError(
-          "Network error while contacting RoleScout AI. Please retry."
+          isTimeoutAbort
+            ? "The search request timed out after 65 seconds. Please retry with a slightly narrower query."
+            : "Network error while contacting RoleScout AI. Please retry."
         );
       } finally {
+        clearTimeout(timeoutId);
         setIsRunning(false);
         setLiveStreamPlan(null);
       }
@@ -793,17 +828,20 @@ export function RoleScoutShell({
       onSessionExpired();
       return;
     }
-    if (res.ok) {
-      const json = (await res.json()) as unknown;
-      const parsed = SingleApplicationResponseSchema.safeParse(json);
-      if (parsed.success) {
-        setApplications((prev) => {
-          const filtered = prev.filter(
-            (item) => item.id !== parsed.data.application.id
-          );
-          return [parsed.data.application, ...filtered];
-        });
-      }
+    if (!res.ok) {
+      setActionError("Could not save this role to your Application Tracker. Please try again.");
+      return;
+    }
+    setActionError(null);
+    const json = (await res.json()) as unknown;
+    const parsed = SingleApplicationResponseSchema.safeParse(json);
+    if (parsed.success) {
+      setApplications((prev) => {
+        const filtered = prev.filter(
+          (item) => item.id !== parsed.data.application.id
+        );
+        return [parsed.data.application, ...filtered];
+      });
     }
   };
 
@@ -820,16 +858,19 @@ export function RoleScoutShell({
       onSessionExpired();
       return;
     }
-    if (res.ok) {
-      const json = (await res.json()) as unknown;
-      const parsed = SingleApplicationResponseSchema.safeParse(json);
-      if (parsed.success) {
-        setApplications((prev) =>
-          prev.map((item) =>
-            item.id === id ? parsed.data.application : item
-          )
-        );
-      }
+    if (!res.ok) {
+      setActionError("Could not update this application. Please retry.");
+      return;
+    }
+    setActionError(null);
+    const json = (await res.json()) as unknown;
+    const parsed = SingleApplicationResponseSchema.safeParse(json);
+    if (parsed.success) {
+      setApplications((prev) =>
+        prev.map((item) =>
+          item.id === id ? parsed.data.application : item
+        )
+      );
     }
   };
 
@@ -841,9 +882,12 @@ export function RoleScoutShell({
       onSessionExpired();
       return;
     }
-    if (res.ok) {
-      setApplications((prev) => prev.filter((item) => item.id !== id));
+    if (!res.ok) {
+      setActionError("Could not delete this application right now. Please retry.");
+      return;
     }
+    setActionError(null);
+    setApplications((prev) => prev.filter((item) => item.id !== id));
   };
 
   const handleSaveProfile = (updatedProfile: UserProfile) => {
@@ -1152,8 +1196,25 @@ export function RoleScoutShell({
     },
   ];
 
+  const currentFingerprint = useMemo(
+    () =>
+      JSON.stringify({
+        p: prompt.trim(),
+        w: workArrangement,
+        e: experienceLevel,
+        s: [...memory.profile.skills].sort(),
+      }),
+    [prompt, workArrangement, experienceLevel, memory.profile.skills]
+  );
+
+  const isStaleResults =
+    !isRunning &&
+    agentResponse?.status === "awaiting_confirmation" &&
+    lastRunFingerprint !== null &&
+    currentFingerprint !== lastRunFingerprint;
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#171715]">
+    <div className="rs-workspace min-h-screen flex flex-col bg-[#FAF9F6] text-[#171715]">
       <Header
         language={language}
         onLanguageChange={handleLanguageChange}
@@ -1287,7 +1348,27 @@ export function RoleScoutShell({
         </aside>
 
         <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-6 space-y-6">
+        {actionError ? (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm text-rose-800"
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{actionError}</span>
+            </div>
+            <button
+              type="button"
+              aria-label="Dismiss alert"
+              onClick={() => setActionError(null)}
+              className="rounded p-0.5 hover:bg-rose-100 shrink-0"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
         {mainTab === "dashboard" ? (
+          <PanelErrorBoundary title="Dashboard encountered a display error">
           <DashboardPanel
             profile={memory.profile}
             authSession={authSession}
@@ -1306,7 +1387,9 @@ export function RoleScoutShell({
               void executeAgentRun(false, { prompt: q });
             }}
           />
+          </PanelErrorBoundary>
         ) : mainTab === "tracker" ? (
+          <PanelErrorBoundary title="Application Tracker encountered a display error">
           <ApplicationTrackerPanel
             applications={applications}
             userName={memory.profile.name}
@@ -1314,7 +1397,9 @@ export function RoleScoutShell({
             onDeleteApplication={handleDeleteApplication}
             onGoToSearch={() => setMainTab("discover")}
           />
+          </PanelErrorBoundary>
         ) : mainTab === "assistant" ? (
+          <PanelErrorBoundary title="Career Assistant encountered a display error">
           <CareerAssistantPanel
             language={language}
             availableRoles={
@@ -1326,6 +1411,7 @@ export function RoleScoutShell({
             initialSelectedRoleId={assistantRoleId}
             onSessionExpired={onSessionExpired}
           />
+          </PanelErrorBoundary>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-5 space-y-6">
@@ -1367,6 +1453,7 @@ export function RoleScoutShell({
             </div>
 
             <div className="lg:col-span-7">
+              <PanelErrorBoundary title="Results panel encountered a display error">
               <ResultsWorkspace
                 viewState={workspaceViewState}
                 agentResponse={agentResponse}
@@ -1376,6 +1463,7 @@ export function RoleScoutShell({
                 isCancelled={isCancelled}
                 isConfirming={isConfirming}
                 isAutoTracked={isAutoTracked}
+                isStaleResults={isStaleResults}
                 confirmError={confirmError}
                 userName={memory.profile.name}
                 labels={labels}
@@ -1403,6 +1491,7 @@ export function RoleScoutShell({
                 onRetryBroadened={() => void executeAgentRun(true)}
                 onEditPrompt={handleEditPrompt}
               />
+              </PanelErrorBoundary>
             </div>
           </div>
         )}

@@ -3,9 +3,11 @@ import {
   buildApplicationsPdfDocumentHtml,
   buildApplicationsTrackerCsv,
   buildFollowUpIcs,
+  buildMarkdownSummary,
   buildRolesPdfDocumentHtml,
   buildTrackerCsv,
 } from "@/lib/export/artifacts";
+import { parseJsonSafely } from "@/lib/llm/client";
 import type { RoleResult, TrackedApplication } from "@/lib/schemas/agent";
 
 const SAMPLE_ROLE: RoleResult = {
@@ -104,5 +106,26 @@ describe("CSV, PDF & ICS Export Alignment and Safety", () => {
     const ics = buildFollowUpIcs([SAMPLE_ROLE], "Aarav");
     expect(ics).toContain("Applicant: Aarav");
     expect(ics).toContain("BEGIN:VCALENDAR");
+  });
+
+  it("builds Markdown shortlist summary separating extracted facts and honest undated fallback", () => {
+    const undatedRole: RoleResult = { ...SAMPLE_ROLE, postedLabel: undefined };
+    const csv = buildTrackerCsv([undatedRole]);
+    expect(csv).toContain("Date Undated");
+    expect(csv).not.toContain("Recent (30d)");
+
+    const md = buildMarkdownSummary([undatedRole], "Aarav");
+    expect(md).toContain("# RoleScout AI — Verified Shortlist for Aarav");
+    expect(md).toContain("Extracted Fact");
+    expect(md).toContain("Date Undated");
+    expect(md).toContain("https://careers.zohocorp.com/jobs/python-intern");
+  });
+
+  it("repairs trailing commas and control chars in parseJsonSafely", () => {
+    const parsed = parseJsonSafely(
+      '```json\n{"ok": true, "items": ["a", "b",],}\n```'
+    ) as { ok: boolean; items: string[] };
+    expect(parsed.ok).toBe(true);
+    expect(parsed.items).toEqual(["a", "b"]);
   });
 });

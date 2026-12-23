@@ -4,41 +4,99 @@
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-canvas: #faf9f6;
-  --color-surface: #ffffff;
-  --color-surface-warm: #f4f3ef;
-  --color-border-hairline: #e5e4de;
-  --color-border-strong: #d4d3cc;
-  --color-ink: #171715;
-  --color-ink-muted: #5c5b57;
-  --color-ink-subtle: #76746e;
-  --color-forest: #1b4d3e;
-  --color-forest-hover: #143b2f;
-  --color-forest-soft: #ecf4f0;
-  --color-slate-accent: #3b526b;
+  --color-canvas: var(--rs-bg);
+  --color-surface: var(--rs-surface);
+  --color-surface-warm: var(--rs-surface-warm);
+  --color-border-hairline: var(--rs-border);
+  --color-border-strong: var(--rs-border-strong);
+  --color-ink: var(--rs-ink);
+  --color-ink-muted: var(--rs-ink-muted);
+  --color-ink-subtle: var(--rs-ink-subtle);
+  --color-forest: var(--rs-accent);
+  --color-forest-hover: var(--rs-accent-hover);
+  --color-forest-soft: var(--rs-accent-soft);
+  --color-slate-accent: var(--rs-blue-muted);
 }
 
-:root {
+/* =====================================================================
+   2026 Editorial Design Tokens — Light (Default) & Dark Themes
+   Restrained single accent (Deep Forest Green / Accessible Sage-Emerald)
+   Tuned for high WCAG AA contrast on anti-glare IPS displays.
+   ===================================================================== */
+:root,
+[data-theme="light"] {
   --rs-bg: #faf9f6;
   --rs-surface: #ffffff;
   --rs-surface-warm: #f4f3ef;
+  --rs-surface-muted: #eeede7;
   --rs-border: #e5e4de;
+  --rs-border-subtle: #ecebe5;
   --rs-border-strong: #d4d3cc;
   --rs-ink: #171715;
+  --rs-ink-body: #3a3936;
   --rs-ink-muted: #5c5b57;
-  --rs-ink-subtle: #76746e;
+  --rs-ink-subtle: #6e6c66;
   --rs-accent: #1b4d3e;
   --rs-accent-hover: #143b2f;
+  --rs-accent-ink: #ffffff;
   --rs-accent-soft: #ecf4f0;
+  --rs-accent-soft-hover: #e0eee7;
   --rs-accent-border: #bdd6ca;
+  --rs-warning-bg: #f9f3e6;
+  --rs-warning-border: #e3cfa3;
+  --rs-warning-ink: #7c4f0d;
+  --rs-error-bg: #faf0f0;
+  --rs-error-border: #e5c3c3;
+  --rs-error-ink: #8f2828;
+  --rs-info-bg: #eef3f7;
+  --rs-info-border: #c5d4e2;
+  --rs-info-ink: #2a4762;
   --rs-blue-muted: #3b526b;
+  --rs-focus-ring: rgba(27, 77, 62, 0.14);
+  --rs-scroll-thumb: #d4d3cc;
+  --rs-scroll-thumb-hover: #b8b6ad;
   color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --rs-bg: #111312;
+  --rs-surface: #181b19;
+  --rs-surface-warm: #202421;
+  --rs-surface-muted: #272c29;
+  --rs-border: #2e3430;
+  --rs-border-subtle: #252a27;
+  --rs-border-strong: #3d4540;
+  --rs-ink: #f1f0ec;
+  --rs-ink-body: #d3d2cb;
+  --rs-ink-muted: #a6a59e;
+  --rs-ink-subtle: #8b8a82;
+  --rs-accent: #2f7d63;
+  --rs-accent-hover: #3b9678;
+  --rs-accent-ink: #ffffff;
+  --rs-accent-soft: #1a2d26;
+  --rs-accent-soft-hover: #213830;
+  --rs-accent-border: #2f5c4b;
+  --rs-warning-bg: #2c2416;
+  --rs-warning-border: #634d24;
+  --rs-warning-ink: #f1c97a;
+  --rs-error-bg: #2e1a1a;
+  --rs-error-border: #693636;
+  --rs-error-ink: #f29d9d;
+  --rs-info-bg: #19242e;
+  --rs-info-border: #334d63;
+  --rs-info-ink: #9cc2e3;
+  --rs-blue-muted: #8cb2d4;
+  --rs-focus-ring: rgba(79, 166, 134, 0.28);
+  --rs-scroll-thumb: #363d39;
+  --rs-scroll-thumb-hover: #49524c;
+  color-scheme: dark;
 }
 
 html,
 body {
   background-color: var(--rs-bg);
   color: var(--rs-ink);
+  overflow-x: clip;
 }
 
 /* Subtle editorial scrollbars */
@@ -48,37 +106,104 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #faf9f6;
+  background: var(--rs-bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d4d3cc;
+  background: var(--rs-scroll-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #b8b6ad;
+  background: var(--rs-scroll-thumb-hover);
 }
 
 /* Accessible focus rings */
 :focus-visible {
-  outline: 2px solid #1b4d3e;
+  outline: 2px solid var(--rs-accent);
   outline-offset: 2px;
 }
 
 /* =====================================================================
-   Minimalist Editorial SaaS Theme System (.rs-workspace)
-   Unifies every workspace panel, table, drawer, and modal under one
-   restrained palette: Warm Off-White (#FAF9F6), Crisp White (#FFFFFF),
-   Soft Neutral Hairlines (#E5E4DE), Deep Charcoal (#171715), and
-   Deep Forest Green (#1B4D3E).
+   Unified Token Mapping for Workspace & Landing Utility Classes
+   Maps legacy palette classes cleanly to semantic --rs-* tokens so both
+   Light and Dark modes stay cohesive with zero contrast regressions.
    ===================================================================== */
-.rs-workspace {
+.rs-workspace,
+.rs-themed-root {
   background-color: var(--rs-bg);
   color: var(--rs-ink);
 }
 
-/* Surface hierarchy */
+/* Explicit hardcoded light hex backgrounds adapt smoothly in dark mode */
+[data-theme="dark"] .bg-\[\#FAF9F6\],
+[data-theme="dark"] .bg-\[\#FAF9F6\]\/95,
+[data-theme="dark"] .bg-\[\#FAF9F6\]\/92,
+[data-theme="dark"] .bg-\[\#F7F9FC\] {
+  background-color: var(--rs-bg) !important;
+}
+
+[data-theme="dark"] .bg-\[\#FFFFFF\],
+[data-theme="dark"] .bg-\[\#F4F3EF\],
+[data-theme="dark"] .bg-\[\#F4F3EF\]\/60 {
+  background-color: var(--rs-surface-warm) !important;
+}
+
+[data-theme="dark"] .border-\[\#E5E4DE\],
+[data-theme="dark"] .border-\[\#D4D3CC\] {
+  border-color: var(--rs-border) !important;
+}
+
+[data-theme="dark"] .divide-\[\#E5E4DE\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--rs-border) !important;
+}
+
+[data-theme="dark"] .text-\[\#171715\] {
+  color: var(--rs-ink) !important;
+}
+
+[data-theme="dark"] .text-\[\#5C5B57\],
+[data-theme="dark"] .text-\[\#3A5A4E\] {
+  color: var(--rs-ink-muted) !important;
+}
+
+[data-theme="dark"] .text-\[\#76746E\] {
+  color: var(--rs-ink-subtle) !important;
+}
+
+[data-theme="dark"] .bg-\[\#ECF4F0\] {
+  background-color: var(--rs-accent-soft) !important;
+}
+
+[data-theme="dark"] .border-\[\#BDD6CA\] {
+  border-color: var(--rs-accent-border) !important;
+}
+
+[data-theme="dark"] .text-\[\#1B4D3E\] {
+  color: #6bc6a5 !important;
+}
+
+[data-theme="dark"] .bg-\[\#F9F3E6\] {
+  background-color: var(--rs-warning-bg) !important;
+}
+
+[data-theme="dark"] .text-\[\#7C4F0D\] {
+  color: var(--rs-warning-ink) !important;
+}
+
+[data-theme="dark"] .bg-\[\#FAF0F0\] {
+  background-color: var(--rs-error-bg) !important;
+}
+
+[data-theme="dark"] .border-\[\#E5C3C3\] {
+  border-color: var(--rs-error-border) !important;
+}
+
+[data-theme="dark"] .text-\[\#8F2828\] {
+  color: var(--rs-error-ink) !important;
+}
+
+/* Workspace Surface Hierarchy (Token-driven for both Light & Dark) */
 .rs-workspace .bg-\[\#F7F9FC\] {
   background-color: var(--rs-bg) !important;
 }
@@ -86,7 +211,7 @@ body {
 .rs-workspace .bg-white,
 .rs-workspace .bg-white\/95,
 .rs-workspace .bg-white\/90 {
-  background-color: #ffffff !important;
+  background-color: var(--rs-surface) !important;
 }
 
 .rs-workspace .bg-slate-50,
@@ -96,75 +221,72 @@ body {
 .rs-workspace .bg-slate-50\/50,
 .rs-workspace .bg-slate-50\/40,
 .rs-workspace .bg-slate-50\/20 {
-  background-color: #f4f3ef !important;
+  background-color: var(--rs-surface-warm) !important;
 }
 
 .rs-workspace .bg-slate-100 {
-  background-color: #eeede7 !important;
+  background-color: var(--rs-surface-muted) !important;
 }
 
 .rs-workspace .bg-slate-200 {
-  background-color: #e5e4de !important;
+  background-color: var(--rs-border) !important;
 }
 
-/* Borders — warm neutral hairlines */
+/* Borders */
 .rs-workspace .border-slate-100 {
-  border-color: #ecebe5 !important;
+  border-color: var(--rs-border-subtle) !important;
 }
 
 .rs-workspace .border-slate-200 {
-  border-color: #e5e4de !important;
+  border-color: var(--rs-border) !important;
 }
 
 .rs-workspace .border-slate-300 {
-  border-color: #d4d3cc !important;
+  border-color: var(--rs-border-strong) !important;
 }
 
 .rs-workspace .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #e5e4de !important;
+  border-color: var(--rs-border) !important;
 }
 
-/* Typography — deep charcoal + muted slate */
+/* Typography */
 .rs-workspace .text-slate-900,
 .rs-workspace .text-slate-800,
 .rs-workspace .text-\[\#172033\],
 .rs-workspace .text-\[\#0F172A\] {
-  color: #171715 !important;
+  color: var(--rs-ink) !important;
 }
 
 .rs-workspace .text-slate-700 {
-  color: #3a3936 !important;
+  color: var(--rs-ink-body) !important;
 }
 
 .rs-workspace .text-slate-600 {
-  color: #5c5b57 !important;
+  color: var(--rs-ink-muted) !important;
 }
 
-.rs-workspace .text-slate-500 {
-  color: #6e6c66 !important;
-}
-
+.rs-workspace .text-slate-500,
 .rs-workspace .text-slate-400 {
-  color: #8a8880 !important;
+  color: var(--rs-ink-subtle) !important;
 }
 
-/* Primary Action Unification — Deep Forest Green (#1B4D3E) */
+/* Primary Action Unification */
 .rs-workspace .bg-indigo-600,
 .rs-workspace .bg-blue-600,
 .rs-workspace .bg-\[\#0B1530\],
 .rs-workspace .bg-\[\#0F172A\],
 .rs-workspace .bg-slate-900 {
-  background-color: #1b4d3e !important;
-  color: #ffffff !important;
+  background-color: var(--rs-accent) !important;
+  color: var(--rs-accent-ink) !important;
 }
 
 .rs-workspace .hover\:bg-indigo-700:hover,
 .rs-workspace .hover\:bg-blue-700:hover,
 .rs-workspace .hover\:bg-slate-800:hover {
-  background-color: #143b2f !important;
+  background-color: var(--rs-accent-hover) !important;
 }
 
-/* Soft Sage Tints (replaces bright indigo/blue/emerald backgrounds) */
+/* Soft Accent Tints */
 .rs-workspace .bg-indigo-50,
 .rs-workspace .bg-indigo-50\/80,
 .rs-workspace .bg-indigo-50\/70,
@@ -176,7 +298,7 @@ body {
 .rs-workspace .bg-emerald-50\/70,
 .rs-workspace .bg-emerald-50\/55,
 .rs-workspace .bg-teal-50 {
-  background-color: #ecf4f0 !important;
+  background-color: var(--rs-accent-soft) !important;
 }
 
 .rs-workspace .border-indigo-100,
@@ -185,7 +307,7 @@ body {
 .rs-workspace .border-emerald-200,
 .rs-workspace .border-teal-200,
 .rs-workspace .border-teal-300 {
-  border-color: #bdd6ca !important;
+  border-color: var(--rs-accent-border) !important;
 }
 
 .rs-workspace .text-indigo-600,
@@ -204,89 +326,126 @@ body {
 .rs-workspace .text-emerald-800,
 .rs-workspace .text-emerald-900,
 .rs-workspace .text-teal-800 {
-  color: #1b4d3e !important;
+  color: var(--rs-accent) !important;
+}
+
+[data-theme="dark"] .rs-workspace .text-indigo-600,
+[data-theme="dark"] .rs-workspace .text-indigo-700,
+[data-theme="dark"] .rs-workspace .text-indigo-800,
+[data-theme="dark"] .rs-workspace .text-indigo-900,
+[data-theme="dark"] .rs-workspace .text-indigo-900\/90,
+[data-theme="dark"] .rs-workspace .text-indigo-900\/80,
+[data-theme="dark"] .rs-workspace .text-indigo-950,
+[data-theme="dark"] .rs-workspace .text-blue-600,
+[data-theme="dark"] .rs-workspace .text-blue-700,
+[data-theme="dark"] .rs-workspace .text-blue-800,
+[data-theme="dark"] .rs-workspace .text-blue-900,
+[data-theme="dark"] .rs-workspace .text-emerald-600,
+[data-theme="dark"] .rs-workspace .text-emerald-700,
+[data-theme="dark"] .rs-workspace .text-emerald-800,
+[data-theme="dark"] .rs-workspace .text-emerald-900,
+[data-theme="dark"] .rs-workspace .text-teal-800 {
+  color: #6bc6a5 !important;
 }
 
 .rs-workspace .bg-indigo-500,
 .rs-workspace .bg-emerald-500,
 .rs-workspace .bg-emerald-600 {
-  background-color: #1b4d3e !important;
+  background-color: var(--rs-accent) !important;
 }
 
 /* Muted Amber Warning */
 .rs-workspace .bg-amber-50 {
-  background-color: #f9f3e6 !important;
+  background-color: var(--rs-warning-bg) !important;
 }
 
 .rs-workspace .border-amber-200,
 .rs-workspace .border-amber-300 {
-  border-color: #e3cfa3 !important;
+  border-color: var(--rs-warning-border) !important;
 }
 
 .rs-workspace .text-amber-600,
 .rs-workspace .text-amber-700,
 .rs-workspace .text-amber-800,
 .rs-workspace .text-amber-900 {
-  color: #7c4f0d !important;
+  color: var(--rs-warning-ink) !important;
 }
 
 /* Restrained Red Error */
 .rs-workspace .bg-rose-50,
 .rs-workspace .bg-rose-50\/50 {
-  background-color: #faf0f0 !important;
+  background-color: var(--rs-error-bg) !important;
 }
 
 .rs-workspace .border-rose-200,
 .rs-workspace .border-rose-300 {
-  border-color: #e5c3c3 !important;
+  border-color: var(--rs-error-border) !important;
 }
 
 .rs-workspace .text-rose-600,
 .rs-workspace .text-rose-700,
 .rs-workspace .text-rose-800 {
-  color: #8f2828 !important;
+  color: var(--rs-error-ink) !important;
 }
 
 /* Refined Inputs & Selects */
 .rs-workspace input:not([type="checkbox"]),
 .rs-workspace textarea,
-.rs-workspace select {
-  background-color: #ffffff !important;
-  color: #171715 !important;
-  border-color: #d4d3cc !important;
+.rs-workspace select,
+[data-theme="dark"] input:not([type="checkbox"]),
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  background-color: var(--rs-surface) !important;
+  color: var(--rs-ink) !important;
+  border-color: var(--rs-border-strong) !important;
   border-radius: 0.5rem;
 }
 
 .rs-workspace input::placeholder,
-.rs-workspace textarea::placeholder {
-  color: #8a8880 !important;
+.rs-workspace textarea::placeholder,
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: var(--rs-ink-subtle) !important;
 }
 
 .rs-workspace input:focus,
 .rs-workspace textarea:focus,
 .rs-workspace select:focus {
-  border-color: #1b4d3e !important;
-  box-shadow: 0 0 0 3px rgba(27, 77, 62, 0.12) !important;
+  border-color: var(--rs-accent) !important;
+  box-shadow: 0 0 0 3px var(--rs-focus-ring) !important;
 }
 
 /* Subtle Hover States */
 .rs-workspace .hover\:bg-slate-50:hover,
 .rs-workspace .hover\:bg-slate-100:hover,
 .rs-workspace .hover\:bg-slate-200:hover {
-  background-color: #eeede7 !important;
+  background-color: var(--rs-surface-muted) !important;
 }
 
 .rs-workspace .hover\:bg-indigo-50:hover,
 .rs-workspace .hover\:bg-indigo-100:hover,
 .rs-workspace .hover\:bg-blue-50:hover,
 .rs-workspace .hover\:bg-emerald-100:hover {
-  background-color: #e0eee7 !important;
+  background-color: var(--rs-accent-soft-hover) !important;
 }
 
 /* Active tabs cleanly highlighted */
 .rs-workspace [role="tab"][aria-selected="true"] {
-  background-color: #1b4d3e !important;
-  color: #ffffff !important;
+  background-color: var(--rs-accent) !important;
+  color: var(--rs-accent-ink) !important;
+}
+
+/* Landing page white cards in dark mode */
+[data-theme="dark"] .rs-themed-root .bg-white {
+  background-color: var(--rs-surface) !important;
+}
+
+[data-theme="dark"] .rs-themed-root .hover\:bg-\[\#F4F3EF\]:hover {
+  background-color: var(--rs-surface-muted) !important;
+}
+
+[data-theme="dark"] .rs-themed-root .hover\:text-\[\#171715\]:hover {
+  color: var(--rs-ink) !important;
 }
 
 /* Respect reduced motion preferences */

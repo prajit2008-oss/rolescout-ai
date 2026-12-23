@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import {
   buildFollowUpIcs,
+  buildMarkdownSummary,
   buildTrackerCsv,
   downloadTextFile,
   exportRolesPdfReport,
@@ -56,6 +57,7 @@ interface ResultsWorkspaceProps {
   isCancelled: boolean;
   isConfirming: boolean;
   isAutoTracked?: boolean;
+  isStaleResults?: boolean;
   confirmError: string | null;
   userName: string;
   labels: UiLabels;
@@ -111,6 +113,7 @@ export function ResultsWorkspace({
   isCancelled,
   isConfirming,
   isAutoTracked = false,
+  isStaleResults = false,
   confirmError,
   userName,
   labels,
@@ -370,6 +373,15 @@ export function ResultsWorkspace({
       exportRolesPdfReport(agentResponse.results, userName);
     };
 
+    const handleExportMarkdown = () => {
+      const mdContent = buildMarkdownSummary(agentResponse.results, userName);
+      downloadTextFile(
+        mdContent,
+        "rolescout-shortlist.md",
+        "text/markdown;charset=utf-8"
+      );
+    };
+
     const handleExportIcs = () => {
       const icsContent = buildFollowUpIcs(agentResponse.results, userName);
       downloadTextFile(
@@ -438,6 +450,15 @@ export function ResultsWorkspace({
 
         <button
           type="button"
+          onClick={handleExportMarkdown}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        >
+          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Markdown (.md)</span>
+        </button>
+
+        <button
+          type="button"
           onClick={handleExportIcs}
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
         >
@@ -449,6 +470,28 @@ export function ResultsWorkspace({
 
     return (
       <div className="space-y-4">
+        {isStaleResults ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" aria-hidden="true" />
+              <span>
+                Your search prompt or filters changed since these results loaded. Re-run to refresh fit scores and drafts.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 shrink-0"
+            >
+              <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Re-run Search</span>
+            </button>
+          </div>
+        ) : null}
+
         {/* Clean 2-tab Workspace Switcher */}
         <div
           role="tablist"
