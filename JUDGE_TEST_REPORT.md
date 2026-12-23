@@ -1,6 +1,6 @@
 # RoleScout AI — Judge Test Report
 
-**Date:** 2026-12-12  
+**Date:** 2026-12-12 *(Historical baseline — current `2026-12-23` verification is `49 / 49` tests across `10` files; see [`FINAL_READINESS_REPORT.md`](FINAL_READINESS_REPORT.md).)*  
 **Live Deployment Verified:** https://rolescout-ai-henna.vercel.app/  
 **Automated Verification:** `npx tsc --noEmit` (`0` errors) · `npm run lint` (`0` warnings) · `npm test` (`37/37` passed) · `npm run eval` (`10/10` passed) · Live Browser QA (`1280x800` & `375x812`, `0` console/HTTP errors)
 

@@ -1,6 +1,6 @@
 # RoleScout AI — Authentication & Isolation Test Report
 
-**Audit Date:** 2026-12-12  
+**Audit Date:** 2026-12-12 *(Historical baseline — current `2026-12-23` verification is `49 / 49` tests across `10` files; see [`FINAL_READINESS_REPORT.md`](FINAL_READINESS_REPORT.md).)*  
 **Live Deployment Tested:** https://rolescout-ai-henna.vercel.app/  
 **Supabase Project:** `rolescout-ai` (`mnumewlkikupvdyccnhw`, `ap-south-1`)
 

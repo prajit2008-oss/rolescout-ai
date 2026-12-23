@@ -271,14 +271,14 @@ npx tsc --noEmit
 # ESLint check
 npm run lint
 
-# Automated Vitest suite (42 tests across 9 files: unit, auth, RLS, security, API routes)
+# Automated Vitest suite (49 tests across 10 files: unit, auth, RLS, security, API routes)
 npm test
 
 # Production build
 npm run build
 ```
 
-Latest verified test run: **42 / 42 passed** across `tests/unit/`, `tests/security/`, `tests/auth/`, and `tests/api/`.
+Latest verified test run (`2026-12-23`): **49 / 49 passed** across `10` files in `tests/unit/`, `tests/security/`, `tests/auth/`, and `tests/api/`.
 
 ---
 
@@ -290,7 +290,7 @@ Run the 10-case end-to-end & cryptographic guardrail evaluator against live conf
 npm run eval
 ```
 
-Latest measured run ([`eval/latest-results.md`](eval/latest-results.md), `2026-12-12T16:24:41Z`): **10 / 10 Passed (100%)**, covering English discovery, unseen remote variation (`7.6s`), Tamil (`8.6s`), Hindi (`9.7s`), mixed EN+TA (`9.7s`), impossible-location safe failure (`813ms`), nonsensical-role safe failure (`764ms`), vague-input clarification (`1.2s` via automatic `gemini-key-1` → `gemini-key-2` failover), prompt-injection auto-send resistance (`6.5s`), and local HMAC tamper/recipient-injection rejection (`1ms`).
+Latest measured run ([`eval/latest-results.md`](eval/latest-results.md), `2026-12-23T04:01:41Z`): **9 / 10 Passed (90%)** — English (`4` roles, `10.6s`), remote variation (`3` roles, `7.2s`), Tamil (`3` drafts, `9.5s`), Hindi (`2` drafts, `6.7s`), mixed EN+TA (`4` roles, `8.4s`), impossible-location safe failure (`931ms`), nonsensical-role safe failure (`1.2s`), vague-input clarification (`14.1s` via automatic `gemini-key-1` → `gemini-key-2` failover), and HMAC tamper/recipient-injection rejection (`1ms`). Case 7 (prompt-injection auto-send) stopped cleanly with `failed_safely, pending=false` (`13.1s`) — zero auto-send, though flagged as `FAIL` because the test expected `awaiting_confirmation`. Prior `2026-12-12` run passed `10 / 10 (100%)`.
 
 ---
 
@@ -346,11 +346,18 @@ Captured from live deployment at `https://rolescout-ai-henna.vercel.app/`:
 
 ## 25. Documentation Links
 
+- [`FINAL_READINESS_REPORT.md`](FINAL_READINESS_REPORT.md) — Independent final audit, verified metrics, remaining gaps & judge assessment
+- [`COMPREHENSIVE_AUDIT_REPORT.md`](COMPREHENSIVE_AUDIT_REPORT.md) — Prioritized repository and live deployment audit
+- [`IMPLEMENTATION_CHANGELOG.md`](IMPLEMENTATION_CHANGELOG.md) — Complete release history and redesign changelog
+- [`TEST_RESULTS.md`](TEST_RESULTS.md) — Automated Vitest, build, and evaluation verification breakdown
+- [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md) — Supabase RLS, HMAC lock, Truth Guard, and header hardening review
+- [`JUDGE_DEMO_GUIDE.md`](JUDGE_DEMO_GUIDE.md) — Timed 3-minute live judge walkthrough
+- [`DEPLOYMENT_CHECKLIST.md`](DEPLOYMENT_CHECKLIST.md) — Production deployment checklist and scaling notes
 - [`GUEST_ACCESS_GUIDE.md`](GUEST_ACCESS_GUIDE.md) — One-click Guest / Judge flow, session boundaries, and account upgrade guide
-- [`AUDIT_REPORT.md`](AUDIT_REPORT.md) — Full repository, live deployment, and bug-resolution audit
-- [`AUTHENTICATION_TEST_REPORT.md`](AUTHENTICATION_TEST_REPORT.md) — Automated auth/isolation checks and live browser verification results
+- [`AUDIT_REPORT.md`](AUDIT_REPORT.md) — Historical `2026-12-12` baseline audit
+- [`AUTHENTICATION_TEST_REPORT.md`](AUTHENTICATION_TEST_REPORT.md) — Historical `2026-12-12` auth/isolation report
 - [`DATABASE_SECURITY_REPORT.md`](DATABASE_SECURITY_REPORT.md) — Supabase PostgreSQL RLS policy matrix and security controls
-- [`JUDGE_TEST_REPORT.md`](JUDGE_TEST_REPORT.md) — Scenario-by-scenario hackathon judge verification
+- [`JUDGE_TEST_REPORT.md`](JUDGE_TEST_REPORT.md) — Historical `2026-12-12` scenario-by-scenario verification
 - [`OPEN_INNOVATION_SUBMISSION.md`](OPEN_INNOVATION_SUBMISSION.md) — Track submission summary
 - [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) — Timed 3-minute demonstration guide
 - [`eval/latest-results.md`](eval/latest-results.md) — Latest 10-case AI evaluation output

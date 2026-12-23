@@ -48,6 +48,8 @@ RoleScout AI is a Next.js 16 + TypeScript + Supabase full-stack AI career discov
 
 ---
 
+> **Historical Snapshot (`2026-12-12`):** This document records the earlier `37 / 37` baseline audit prior to the competition upgrades and dark SaaS redesign. For current `2026-12-23` findings and verified `49 / 49` test results, see [`FINAL_READINESS_REPORT.md`](FINAL_READINESS_REPORT.md) and [`COMPREHENSIVE_AUDIT_REPORT.md`](COMPREHENSIVE_AUDIT_REPORT.md).
+
 ## 4. Remaining Limitations (Verified Honestly)
 - Live Email/Password registration confirmation flow and multi-browser permanent cross-device sync in Supabase were not interactively completed in a live inbox session here (verified by unit/integration tests and Supabase `/auth/v1/settings` `email: true` probe).
 - `npm run lint` and `npm test` cover offline Vitest checks (`37/37`); live API behavior depends on upstream Tavily, GitHub, Gemini, Groq, and Supabase availability.
