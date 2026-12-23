@@ -222,8 +222,16 @@ export function RoleScoutShell({
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
   const refreshServerWorkspace = useCallback(async () => {
+    const fetchOnce = async (): Promise<Response> => fetch("/api/workspace");
     try {
-      const res = await fetch("/api/workspace");
+      let res: Response;
+      try {
+        res = await fetchOnce();
+      } catch {
+        // Retry once after brief pause for transient ERR_CONNECTION_RESET after SSE streams
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        res = await fetchOnce();
+      }
       if (res.status === 401) {
         onSessionExpired();
         return;
@@ -244,7 +252,7 @@ export function RoleScoutShell({
       setDiscoveredCount(parsed.data.discoveredCount);
       setRecentOpportunities(parsed.data.recentOpportunities);
     } catch {
-      // Ignore transient offline workspace refresh
+      // Ignore offline workspace refresh after retry
     }
   }, [onSessionExpired]);
 

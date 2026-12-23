@@ -77,11 +77,14 @@ export function AppEntryCoordinator({
 
   const handleSignOut = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      await supabase.auth.signOut().catch(() => undefined);
-    }
     setIsUpgradeModalOpen(false);
     setGateNotice(null);
+    if (supabase) {
+      await Promise.race([
+        supabase.auth.signOut().catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ]);
+    }
     setAuthSession({
       isAuthenticated: false,
       isAnonymous: false,

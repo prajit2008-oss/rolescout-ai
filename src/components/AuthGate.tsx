@@ -27,6 +27,7 @@ export interface AuthSessionSummary {
 interface AuthGateProps {
   supabaseConfigured: boolean;
   initialNotice?: string | null;
+  initialTab?: "signin" | "signup";
   embedded?: boolean;
   onAuthenticated: (session: AuthSessionSummary) => void;
 }
@@ -62,10 +63,11 @@ function mapSupabaseAuthError(err: unknown): string {
 export function AuthGate({
   supabaseConfigured,
   initialNotice = null,
+  initialTab = "signin",
   embedded = false,
   onAuthenticated,
 }: AuthGateProps) {
-  const [activeTab, setActiveTab] = useState<NormalAuthTab>("signin");
+  const [activeTab, setActiveTab] = useState<NormalAuthTab>(initialTab);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

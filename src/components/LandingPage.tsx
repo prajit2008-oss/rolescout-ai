@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import {
+  AlertCircle,
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
   Compass,
+  Loader2,
   Menu,
   X,
 } from "lucide-react";
 import { AuthGate, type AuthSessionSummary } from "@/components/AuthGate";
+import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 interface LandingPageProps {
   supabaseConfigured: boolean;
@@ -92,12 +95,83 @@ export function LandingPage({
   onAuthenticated,
 }: LandingPageProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [requestedAuthTab, setRequestedAuthTab] = useState<"signin" | "signup">("signin");
+  const [isHeroGuestBusy, setIsHeroGuestBusy] = useState(false);
+  const [heroError, setHeroError] = useState<string | null>(null);
 
-  const scrollToAuth = () => {
+  const scrollToAuth = (tab: "signin" | "signup" = "signin") => {
     setMobileMenuOpen(false);
+    setRequestedAuthTab(tab);
     const el = document.getElementById("auth");
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const handleHeroGuestAccess = async () => {
+    if (isHeroGuestBusy) return;
+    setHeroError(null);
+    const supabase = getSupabaseBrowserClient();
+    if (!supabaseConfigured || !supabase) {
+      setHeroError(
+        "Supabase authentication is not configured. Scroll down to view connection instructions."
+      );
+      scrollToAuth("signin");
+      return;
+    }
+
+    setIsHeroGuestBusy(true);
+    try {
+      const syncIdentity = async () => {
+        try {
+          await fetch("/api/auth/sync-profile", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({}),
+          });
+        } catch {
+          // Non-blocking: workspace hydration syncs on first load
+        }
+      };
+
+      const { data: existingData } = await supabase.auth.getUser();
+      if (existingData.user) {
+        await syncIdentity();
+        onAuthenticated({
+          isAuthenticated: true,
+          isAnonymous: Boolean(existingData.user.is_anonymous),
+          userId: existingData.user.id,
+          email: existingData.user.is_anonymous
+            ? null
+            : (existingData.user.email ?? null),
+          displayName: existingData.user.is_anonymous
+            ? "Guest Explorer"
+            : String(existingData.user.user_metadata?.full_name ?? ""),
+        });
+        return;
+      }
+
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error || !data.user) {
+        throw error ?? new Error("Anonymous guest sign-in could not start.");
+      }
+
+      await syncIdentity();
+      onAuthenticated({
+        isAuthenticated: true,
+        isAnonymous: true,
+        userId: data.user.id,
+        email: null,
+        displayName: "Guest Explorer",
+      });
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Unable to start guest workspace right now. Please try again.";
+      setHeroError(msg);
+    } finally {
+      setIsHeroGuestBusy(false);
     }
   };
 
@@ -145,14 +219,14 @@ export function LandingPage({
           <div className="hidden sm:flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={scrollToAuth}
+              onClick={() => scrollToAuth("signin")}
               className="text-[13px] font-medium text-[#5C5B57] hover:text-[#171715] transition-colors whitespace-nowrap"
             >
               Sign in
             </button>
             <button
               type="button"
-              onClick={scrollToAuth}
+              onClick={() => scrollToAuth("signup")}
               className="inline-flex items-center gap-1.5 rounded-md bg-[#1B4D3E] hover:bg-[#143B2F] px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors whitespace-nowrap"
             >
               <span>Get started</span>
@@ -199,14 +273,14 @@ export function LandingPage({
             <div className="pt-3 border-t border-[#E5E4DE] flex gap-2.5">
               <button
                 type="button"
-                onClick={scrollToAuth}
+                onClick={() => scrollToAuth("signin")}
                 className="flex-1 rounded-md border border-[#D4D3CC] bg-white px-3 py-2 text-xs font-medium text-[#171715]"
               >
                 Sign in
               </button>
               <button
                 type="button"
-                onClick={scrollToAuth}
+                onClick={() => scrollToAuth("signup")}
                 className="flex-1 rounded-md bg-[#1B4D3E] px-3 py-2 text-xs font-medium text-white"
               >
                 Get started
@@ -232,20 +306,39 @@ export function LandingPage({
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="button"
-                onClick={scrollToAuth}
-                className="inline-flex items-center gap-2 rounded-md bg-[#1B4D3E] hover:bg-[#143B2F] px-5 py-2.5 text-sm font-medium text-white transition-colors"
+                disabled={isHeroGuestBusy}
+                onClick={() => void handleHeroGuestAccess()}
+                className="inline-flex items-center gap-2 rounded-md bg-[#1B4D3E] hover:bg-[#143B2F] disabled:opacity-70 px-5 py-2.5 text-sm font-medium text-white transition-colors"
               >
-                <span>Open workspace</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                {isHeroGuestBusy ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>Starting workspace...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Continue as Guest / Judge</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </>
+                )}
               </button>
               <button
                 type="button"
-                onClick={scrollToAuth}
+                onClick={() => scrollToAuth("signin")}
                 className="inline-flex items-center gap-2 rounded-md border border-[#D4D3CC] bg-white hover:bg-[#F4F3EF] px-5 py-2.5 text-sm font-medium text-[#171715] transition-colors"
               >
-                <span>Continue as Guest / Judge</span>
+                <span>Sign in or register</span>
               </button>
             </div>
+            {heroError ? (
+              <div
+                role="alert"
+                className="inline-flex items-start gap-2 rounded-md border border-[#E5C3C3] bg-[#FAF0F0] px-3 py-2 text-xs text-[#8F2828] max-w-xl"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{heroError}</span>
+              </div>
+            ) : null}
             <p className="text-xs text-[#76746E]">
               No registration needed to evaluate. Guest sessions run inside isolated Supabase Row Level Security.
             </p>
@@ -596,8 +689,10 @@ export function LandingPage({
         >
           <div className="max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
             <AuthGate
+              key={requestedAuthTab}
               supabaseConfigured={supabaseConfigured}
               initialNotice={initialNotice}
+              initialTab={requestedAuthTab}
               embedded
               onAuthenticated={onAuthenticated}
             />
