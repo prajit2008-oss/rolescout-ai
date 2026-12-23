@@ -1,46 +1,61 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-plus-jakarta",
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 const APP_URL = "https://rolescout-ai-henna.vercel.app";
 
+export const viewport: Viewport = {
+  themeColor: "#080C14",
+  colorScheme: "dark",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: "RoleScout AI — Autonomous Career Discovery & Outreach Workspace",
+    default: "RoleScout AI — Intelligent Career Discovery & Application Platform",
     template: "%s | RoleScout AI",
   },
   description:
-    "Multilingual AI career workspace in English, Tamil, and Hindi. Discover live engineering internships, verify company GitHub stacks, calculate transparent 60/25/15 fit scores, track applications, and approve outreach safely.",
+    "Discover relevant engineering opportunities, verify public employer GitHub technology signals, understand explainable 60/25/15 fit scores, tailor truth-checked resumes, practice mock interviews, and track applications across English, Tamil, and Hindi.",
   keywords: [
     "RoleScout AI",
-    "AI career agent",
-    "internship finder",
-    "GitHub verification",
-    "job fit score",
+    "AI career intelligence",
+    "engineering internship discovery",
+    "GitHub employer verification",
+    "explainable job fit score",
+    "resume truth audit",
+    "mock technical interview",
     "application tracker",
-    "Supabase RLS",
     "multilingual AI",
   ],
   openGraph: {
     type: "website",
     url: APP_URL,
     siteName: "RoleScout AI",
-    title: "RoleScout AI — Autonomous Career Discovery & Outreach Workspace",
+    title: "RoleScout AI — Intelligent Career Discovery & Application Platform",
     description:
-      "Discover verified internships, confirm GitHub tech stacks, score compatibility transparently (60/25/15), and manage outreach with human approval.",
+      "Your next opportunity shouldn't be hidden behind hundreds of job listings. Discover, verify, score, tailor, and track intelligently.",
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "RoleScout AI — Autonomous Career Discovery & Outreach Workspace",
+    title: "RoleScout AI — Intelligent Career Discovery & Application Platform",
     description:
-      "Multilingual AI internship discovery, GitHub verification, transparent 60/25/15 fit scoring, and Supabase RLS workspace.",
+      "Multilingual AI career discovery, GitHub employer evidence, explainable 60/25/15 scoring, and human-approved outreach.",
   },
   robots: {
     index: true,
@@ -54,8 +69,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased font-sans">
+    <html
+      lang="en"
+      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} dark scroll-smooth`}
+    >
+      <body className="min-h-screen flex flex-col bg-[#080C14] text-slate-100 antialiased font-sans selection:bg-emerald-500/30 selection:text-emerald-100">
         {children}
       </body>
     </html>

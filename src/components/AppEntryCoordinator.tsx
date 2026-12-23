@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
-import { AuthGate, type AuthSessionSummary } from "@/components/AuthGate";
+import { type AuthSessionSummary } from "@/components/AuthGate";
 import { AccountUpgradeModal } from "@/components/AccountUpgradeModal";
+import { LandingPage } from "@/components/LandingPage";
 import { RoleScoutShell } from "@/components/RoleScoutShell";
 
 interface AppEntryCoordinatorProps {
@@ -106,7 +107,7 @@ export function AppEntryCoordinator({
 
   if (!authSession.isAuthenticated) {
     return (
-      <AuthGate
+      <LandingPage
         supabaseConfigured={supabaseConfigured}
         initialNotice={gateNotice}
         onAuthenticated={(nextSession) => {
@@ -118,7 +119,7 @@ export function AppEntryCoordinator({
   }
 
   return (
-    <>
+    <div className="rs-workspace min-h-screen bg-[#080C14] text-slate-100">
       <RoleScoutShell
         key={authSession.userId ?? "workspace"}
         authSession={authSession}
@@ -134,6 +135,6 @@ export function AppEntryCoordinator({
           setIsUpgradeModalOpen(false);
         }}
       />
-    </>
+    </div>
   );
 }

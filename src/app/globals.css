@@ -1,5 +1,291 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-canvas: #080c14;
+  --color-surface: #0f1623;
+  --color-surface-raised: #151e30;
+  --color-border-subtle: #1e293b;
+  --color-brand-emerald: #10b981;
+  --color-brand-blue: #3b82f6;
+}
+
+:root {
+  --rs-bg: #080c14;
+  --rs-surface: #0f1623;
+  --rs-surface-raised: #151e30;
+  --rs-surface-muted: #0b111c;
+  --rs-border: #1e293b;
+  --rs-border-strong: #334155;
+  --rs-text-primary: #f8fafc;
+  --rs-text-secondary: #cbd5e1;
+  --rs-text-muted: #94a3b8;
+  --rs-emerald: #10b981;
+  --rs-emerald-soft: rgba(16, 185, 129, 0.14);
+  --rs-blue: #3b82f6;
+  --rs-blue-soft: rgba(59, 130, 246, 0.14);
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: var(--rs-bg);
+  color: var(--rs-text-primary);
+}
+
+/* Crisp custom scrollbars for dark layered surfaces */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080c14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #243044;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Accessible focus rings */
+:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+/* Subtle architectural dot/grid backdrop for hero */
+.rs-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Unified Dark SaaS Surface System for Workspace & Modals
+   Keeps all interactive logic intact while rendering layered dark charcoal/slate
+   surfaces, crisp borders, and emerald/blue accents consistently across every screen. */
+.rs-workspace {
+  background-color: var(--rs-bg);
+  color: var(--rs-text-primary);
+}
+
+/* Neutral surface mapping */
+.rs-workspace .bg-white,
+.rs-workspace .bg-white\/95,
+.rs-workspace .bg-white\/90 {
+  background-color: #0f1623 !important;
+}
+
+.rs-workspace .bg-slate-50,
+.rs-workspace .bg-slate-50\/80,
+.rs-workspace .bg-slate-50\/75,
+.rs-workspace .bg-slate-50\/70,
+.rs-workspace .bg-slate-50\/50,
+.rs-workspace .bg-slate-50\/40,
+.rs-workspace .bg-slate-50\/20,
+.rs-workspace .bg-\[\#F7F9FC\] {
+  background-color: #0b111c !important;
+}
+
+.rs-workspace .bg-slate-100 {
+  background-color: #162033 !important;
+}
+
+.rs-workspace .bg-slate-200 {
+  background-color: #1e293b !important;
+}
+
+.rs-workspace .bg-slate-900,
+.rs-workspace .bg-\[\#0B1530\] {
+  background-color: #10b981 !important;
+  color: #04130d !important;
+}
+
+/* Borders */
+.rs-workspace .border-slate-100,
+.rs-workspace .border-slate-200 {
+  border-color: #1e293b !important;
+}
+
+.rs-workspace .border-slate-300 {
+  border-color: #334155 !important;
+}
+
+.rs-workspace .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b !important;
+}
+
+/* High-contrast Typography */
+.rs-workspace .text-slate-900,
+.rs-workspace .text-slate-800,
+.rs-workspace .text-\[\#172033\] {
+  color: #f8fafc !important;
+}
+
+.rs-workspace .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+.rs-workspace .text-slate-600 {
+  color: #94a3b8 !important;
+}
+
+.rs-workspace .text-slate-500 {
+  color: #8494ad !important;
+}
+
+.rs-workspace .text-slate-400 {
+  color: #64748b !important;
+}
+
+.rs-workspace .bg-slate-900 .text-white,
+.rs-workspace .bg-\[\#0B1530\] .text-white,
+.rs-workspace button.bg-slate-900,
+.rs-workspace button.bg-\[\#0B1530\],
+.rs-workspace a.bg-slate-900 {
+  color: #04130d !important;
+}
+
+/* Primary Brand: Emerald + Sophisticated Blue Accents */
+.rs-workspace .bg-indigo-600,
+.rs-workspace .bg-blue-600 {
+  background-color: #10b981 !important;
+  color: #04130d !important;
+}
+
+.rs-workspace .hover\:bg-indigo-700:hover,
+.rs-workspace .hover\:bg-blue-700:hover {
+  background-color: #34d399 !important;
+}
+
+.rs-workspace .bg-indigo-50,
+.rs-workspace .bg-indigo-50\/80,
+.rs-workspace .bg-indigo-50\/50,
+.rs-workspace .bg-indigo-50\/45,
+.rs-workspace .bg-blue-50 {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+
+.rs-workspace .border-indigo-100,
+.rs-workspace .border-indigo-200,
+.rs-workspace .border-blue-200 {
+  border-color: rgba(16, 185, 129, 0.32) !important;
+}
+
+.rs-workspace .text-indigo-600,
+.rs-workspace .text-indigo-700,
+.rs-workspace .text-indigo-800,
+.rs-workspace .text-indigo-950,
+.rs-workspace .text-blue-600,
+.rs-workspace .text-blue-700,
+.rs-workspace .text-blue-800 {
+  color: #6ee7b7 !important;
+}
+
+/* Accessible Emerald / Teal Success Tokens */
+.rs-workspace .bg-emerald-50,
+.rs-workspace .bg-emerald-50\/70,
+.rs-workspace .bg-emerald-50\/55,
+.rs-workspace .bg-teal-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+.rs-workspace .border-emerald-200,
+.rs-workspace .border-teal-200,
+.rs-workspace .border-teal-300 {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+.rs-workspace .text-emerald-700,
+.rs-workspace .text-emerald-800,
+.rs-workspace .text-emerald-900,
+.rs-workspace .text-teal-800 {
+  color: #6ee7b7 !important;
+}
+
+/* Accessible Amber Warning Tokens */
+.rs-workspace .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+.rs-workspace .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+.rs-workspace .text-amber-800,
+.rs-workspace .text-amber-900 {
+  color: #fcd34d !important;
+}
+
+/* Restrained Rose Error Tokens */
+.rs-workspace .bg-rose-50,
+.rs-workspace .bg-rose-50\/50 {
+  background-color: rgba(244, 63, 94, 0.12) !important;
+}
+
+.rs-workspace .border-rose-200,
+.rs-workspace .border-rose-300 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+
+.rs-workspace .text-rose-600,
+.rs-workspace .text-rose-700,
+.rs-workspace .text-rose-800 {
+  color: #fda4af !important;
+}
+
+/* Inputs, Selects & Textareas */
+.rs-workspace input:not([type="checkbox"]),
+.rs-workspace textarea,
+.rs-workspace select {
+  background-color: #0b111c !important;
+  color: #f8fafc !important;
+  border-color: #273549 !important;
+}
+
+.rs-workspace input::placeholder,
+.rs-workspace textarea::placeholder {
+  color: #64748b !important;
+}
+
+.rs-workspace input:focus,
+.rs-workspace textarea:focus,
+.rs-workspace select:focus {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16) !important;
+}
+
+/* Hover refinements */
+.rs-workspace .hover\:bg-slate-50:hover,
+.rs-workspace .hover\:bg-slate-100:hover,
+.rs-workspace .hover\:bg-slate-200:hover {
+  background-color: #1b263b !important;
+}
+
+.rs-workspace .hover\:bg-indigo-50:hover,
+.rs-workspace .hover\:bg-indigo-100:hover,
+.rs-workspace .hover\:bg-blue-50:hover,
+.rs-workspace .hover\:bg-emerald-100:hover {
+  background-color: rgba(16, 185, 129, 0.2) !important;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
