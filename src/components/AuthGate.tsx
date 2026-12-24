@@ -10,7 +10,6 @@ import {
   Lock,
   Mail,
   ShieldCheck,
-  Sparkles,
   UserCheck,
   UserPlus,
 } from "lucide-react";
@@ -87,28 +86,25 @@ export function AuthGate({
         body: JSON.stringify(displayName ? { displayName } : {}),
       });
     } catch {
-      // Non-blocking: workspace hydration will sync profile on first GET /api/workspace
+      // Non-blocking: workspace hydration syncs profile on load
     }
   }
 
   async function handleGuestAccess(): Promise<void> {
-    if (isBusy) {
-      return;
-    }
+    if (isBusy) return;
     setErrorMessage(null);
     setSuccessMessage(null);
 
     const supabase = getSupabaseBrowserClient();
     if (!supabaseConfigured || !supabase) {
       setErrorMessage(
-        "Supabase authentication is not configured on this deployment yet. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY and enable Anonymous Sign-Ins."
+        "Supabase authentication is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY and enable Anonymous Sign-Ins."
       );
       return;
     }
 
     setIsGuestBusy(true);
     try {
-      // Reuse existing valid session first so refreshing or returning preserves guest data
       const { data: existingData } = await supabase.auth.getUser();
       if (existingData.user) {
         await syncServerIdentity();
@@ -148,9 +144,7 @@ export function AuthGate({
 
   async function handleNormalSubmit(e: React.FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
-    if (isBusy) {
-      return;
-    }
+    if (isBusy) return;
 
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -158,7 +152,7 @@ export function AuthGate({
     const supabase = getSupabaseBrowserClient();
     if (!supabaseConfigured || !supabase) {
       setErrorMessage(
-        "Supabase authentication is not configured on this deployment yet. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY."
+        "Supabase authentication is not configured yet. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY."
       );
       return;
     }
@@ -177,9 +171,7 @@ export function AuthGate({
           trimmedEmail,
           { redirectTo }
         );
-        if (error) {
-          throw error;
-        }
+        if (error) throw error;
         setSuccessMessage(
           `Password recovery instructions have been sent to ${trimmedEmail}. Check your inbox and spam folder.`
         );
@@ -205,9 +197,7 @@ export function AuthGate({
             data: trimmedName ? { full_name: trimmedName } : undefined,
           },
         });
-        if (error) {
-          throw error;
-        }
+        if (error) throw error;
 
         if (data.session && data.user) {
           await syncServerIdentity(trimmedName);
@@ -222,7 +212,7 @@ export function AuthGate({
         }
 
         setSuccessMessage(
-          `Account created for ${trimmedEmail}. Please verify your email link to complete sign-in.`
+          `Account created for ${trimmedEmail}. Confirm the verification link in your inbox to sign in.`
         );
         setActiveTab("signin");
         setPassword("");
@@ -262,125 +252,106 @@ export function AuthGate({
     <div
       className={
         embedded
-          ? "rs-workspace text-[#171715]"
-          : "rs-workspace min-h-screen bg-[#FAF9F6] text-[#171715] flex flex-col"
+          ? "w-full text-[var(--rs-ink)]"
+          : "min-h-screen bg-[var(--rs-bg)] text-[var(--rs-ink)] flex flex-col"
       }
     >
-      {/* Top Brand Header */}
       {!embedded ? (
-        <header className="h-15 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-[#E5E4DE]">
+        <header className="h-14 bg-[var(--rs-bg)]/95 backdrop-blur-md border-b border-[var(--rs-border)]">
           <div className="max-w-6xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-md bg-[#1B4D3E] flex items-center justify-center shrink-0">
-                <Compass className="w-4 h-4 text-white" aria-hidden="true" />
-              </div>
-              <span className="text-[15px] font-semibold tracking-tight text-[#171715] whitespace-nowrap">
+            <div className="flex items-center gap-2.5">
+              <span className="h-7 w-7 rounded-md bg-[var(--rs-accent)] text-white flex items-center justify-center shrink-0">
+                <Compass className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="text-[15px] font-semibold tracking-tight text-[var(--rs-ink)]">
                 RoleScout AI
               </span>
             </div>
-
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#BDD6CA] bg-[#ECF4F0] px-3 py-1 text-xs font-medium text-[#1B4D3E] shrink-0">
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                Supabase RLS · Isolated Workspaces
-              </span>
-              <span className="sm:hidden">RLS Protected</span>
-            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rs-accent-border)] bg-[var(--rs-accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--rs-accent)]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Supabase RLS</span>
+            </span>
           </div>
         </header>
       ) : null}
 
-      {/* Main Split Access Container */}
       <div
         className={
           embedded
             ? "w-full"
-            : "flex-1 flex items-center justify-center px-5 sm:px-8 py-10 sm:py-14"
+            : "flex-1 flex items-center justify-center px-5 sm:px-8 py-12"
         }
       >
-        <div className="w-full max-w-5xl mx-auto space-y-6">
-          <div className="text-center max-w-xl mx-auto space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#171715]">
-              {embedded ? "Enter your workspace" : "Welcome to RoleScout AI"}
+        <div className="w-full max-w-4xl mx-auto space-y-6">
+          <div className="space-y-2 text-center max-w-lg mx-auto">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--rs-accent)]">
+              Workspace Access
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[var(--rs-ink)]">
+              {embedded ? "Start using RoleScout AI" : "Welcome back"}
             </h2>
-            <p className="text-sm text-[#5C5B57] leading-relaxed">
-              Sign in for permanent cross-device history, or launch an isolated Guest / Judge session in one click.
+            <p className="text-sm text-[var(--rs-ink-muted)] leading-relaxed">
+              Sign in for cross-device history, or launch an isolated guest session instantly.
             </p>
           </div>
 
-          {!supabaseConfigured && (
+          {!supabaseConfigured ? (
             <div
               role="alert"
-              className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex items-start gap-2.5 max-w-3xl mx-auto"
+              className="rounded-lg border border-[var(--rs-warning-border)] bg-[var(--rs-warning-bg)] px-4 py-3 text-xs text-[var(--rs-warning-ink)] flex items-start gap-2.5"
             >
-              <AlertTriangle
-                className="w-4 h-4 text-amber-600 shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <div>
-                <p className="font-semibold">
-                  Supabase Auth Environment Not Connected
-                </p>
-                <p className="mt-0.5 text-amber-800 leading-relaxed">
-                  Configure <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code>{" "}
-                  and <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}
-                  and enable Anonymous Sign-Ins in Supabase Authentication to
-                  activate live login and Guest / Judge access.
-                </p>
-              </div>
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="leading-relaxed">
+                Configure <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
+                <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> with Anonymous Sign-Ins enabled to activate authentication.
+              </p>
             </div>
-          )}
+          ) : null}
 
-          {errorMessage && (
+          {errorMessage ? (
             <div
               role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-start gap-2.5 max-w-3xl mx-auto"
+              className="rounded-lg border border-[var(--rs-error-border)] bg-[var(--rs-error-bg)] px-4 py-3 text-xs text-[var(--rs-error-ink)] flex items-start gap-2.5"
             >
-              <AlertTriangle
-                className="w-4 h-4 text-rose-600 shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed">{errorMessage}</p>
             </div>
-          )}
+          ) : null}
 
-          {successMessage && (
+          {successMessage ? (
             <div
               role="status"
-              className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 flex items-start gap-2.5 max-w-3xl mx-auto"
+              className="rounded-lg border border-[var(--rs-accent-border)] bg-[var(--rs-accent-soft)] px-4 py-3 text-xs text-[var(--rs-accent)] flex items-start gap-2.5"
             >
-              <ShieldCheck
-                className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
+              <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed">{successMessage}</p>
             </div>
-          )}
+          ) : null}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
-            {/* Path A: Normal Users */}
+          {/* Architectural Hairline Split Card */}
+          <div className="rounded-xl border border-[var(--rs-border)] bg-[var(--rs-surface)] grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[var(--rs-border)] overflow-hidden">
+            {/* Left: Email / Password */}
             <section
               aria-labelledby="normal-auth-heading"
-              className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-7 flex flex-col justify-between"
+              className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6"
             >
-              <div>
-                <div className="flex items-center justify-between gap-3 flex-wrap pb-4 border-b border-slate-100">
-                  <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
-                      Registered Users
-                    </span>
-                    <h2
-                      id="normal-auth-heading"
-                      className="text-lg font-bold text-[#0F172A] mt-0.5"
-                    >
-                      Sign in to your account
-                    </h2>
-                  </div>
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3
+                    id="normal-auth-heading"
+                    className="text-base font-semibold text-[var(--rs-ink)]"
+                  >
+                    {activeTab === "signup"
+                      ? "Create an account"
+                      : activeTab === "forgot"
+                        ? "Reset password"
+                        : "Sign in"}
+                  </h3>
 
                   <div
                     role="tablist"
-                    aria-label="Account actions"
-                    className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+                    aria-label="Account mode"
+                    className="inline-flex rounded-md border border-[var(--rs-border)] bg-[var(--rs-surface-warm)] p-0.5"
                   >
                     <button
                       type="button"
@@ -391,10 +362,10 @@ export function AuthGate({
                         setErrorMessage(null);
                         setSuccessMessage(null);
                       }}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                      className={`px-2.5 py-1 text-xs font-medium rounded transition-colors ${
                         activeTab === "signin"
-                          ? "bg-white text-[#0F172A] shadow-xs"
-                          : "text-slate-600 hover:text-[#0F172A]"
+                          ? "bg-[var(--rs-surface)] text-[var(--rs-ink)] shadow-2xs"
+                          : "text-[var(--rs-ink-muted)] hover:text-[var(--rs-ink)]"
                       }`}
                     >
                       Sign In
@@ -408,10 +379,10 @@ export function AuthGate({
                         setErrorMessage(null);
                         setSuccessMessage(null);
                       }}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                      className={`px-2.5 py-1 text-xs font-medium rounded transition-colors ${
                         activeTab === "signup"
-                          ? "bg-white text-[#0F172A] shadow-xs"
-                          : "text-slate-600 hover:text-[#0F172A]"
+                          ? "bg-[var(--rs-surface)] text-[var(--rs-ink)] shadow-2xs"
+                          : "text-[var(--rs-ink-muted)] hover:text-[var(--rs-ink)]"
                       }`}
                     >
                       Create Account
@@ -419,18 +390,18 @@ export function AuthGate({
                   </div>
                 </div>
 
-                <form onSubmit={handleNormalSubmit} className="mt-5 space-y-4">
-                  {activeTab === "signup" && (
+                <form onSubmit={handleNormalSubmit} className="space-y-4">
+                  {activeTab === "signup" ? (
                     <div>
                       <label
                         htmlFor="auth-fullname"
-                        className="block text-xs font-medium text-slate-700 mb-1.5"
+                        className="block text-xs font-medium text-[var(--rs-ink-muted)] mb-1.5"
                       >
                         Full Name
                       </label>
                       <div className="relative">
                         <UserCheck
-                          className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                          className="w-4 h-4 text-[var(--rs-ink-subtle)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                           aria-hidden="true"
                         />
                         <input
@@ -439,25 +410,25 @@ export function AuthGate({
                           autoComplete="name"
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          placeholder="e.g. Ananya Krishnan"
+                          placeholder="Ananya Krishnan"
                           maxLength={100}
                           disabled={isBusy}
-                          className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                          className="w-full rounded-lg border border-[var(--rs-border-strong)] bg-[var(--rs-surface)] pl-9 pr-3 py-2 text-sm text-[var(--rs-ink)] placeholder:text-[var(--rs-ink-subtle)]"
                         />
                       </div>
                     </div>
-                  )}
+                  ) : null}
 
                   <div>
                     <label
                       htmlFor="auth-email"
-                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                      className="block text-xs font-medium text-[var(--rs-ink-muted)] mb-1.5"
                     >
                       Email Address
                     </label>
                     <div className="relative">
                       <Mail
-                        className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-4 h-4 text-[var(--rs-ink-subtle)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -469,21 +440,21 @@ export function AuthGate({
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@university.edu"
                         disabled={isBusy}
-                        className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                        className="w-full rounded-lg border border-[var(--rs-border-strong)] bg-[var(--rs-surface)] pl-9 pr-3 py-2 text-sm text-[var(--rs-ink)] placeholder:text-[var(--rs-ink-subtle)]"
                       />
                     </div>
                   </div>
 
-                  {activeTab !== "forgot" && (
+                  {activeTab !== "forgot" ? (
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <label
                           htmlFor="auth-password"
-                          className="block text-xs font-medium text-slate-700"
+                          className="block text-xs font-medium text-[var(--rs-ink-muted)]"
                         >
                           Password
                         </label>
-                        {activeTab === "signin" && (
+                        {activeTab === "signin" ? (
                           <button
                             type="button"
                             onClick={() => {
@@ -491,15 +462,15 @@ export function AuthGate({
                               setErrorMessage(null);
                               setSuccessMessage(null);
                             }}
-                            className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                            className="text-xs font-medium text-[var(--rs-accent)] hover:underline"
                           >
-                            Forgot Password?
+                            Forgot password?
                           </button>
-                        )}
+                        ) : null}
                       </div>
                       <div className="relative">
                         <KeyRound
-                          className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                          className="w-4 h-4 text-[var(--rs-ink-subtle)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                           aria-hidden="true"
                         />
                         <input
@@ -516,23 +487,23 @@ export function AuthGate({
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Minimum 8 characters"
                           disabled={isBusy}
-                          className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                          className="w-full rounded-lg border border-[var(--rs-border-strong)] bg-[var(--rs-surface)] pl-9 pr-3 py-2 text-sm text-[var(--rs-ink)] placeholder:text-[var(--rs-ink-subtle)]"
                         />
                       </div>
                     </div>
-                  )}
+                  ) : null}
 
-                  {activeTab === "signup" && (
+                  {activeTab === "signup" ? (
                     <div>
                       <label
                         htmlFor="auth-confirm-password"
-                        className="block text-xs font-medium text-slate-700 mb-1.5"
+                        className="block text-xs font-medium text-[var(--rs-ink-muted)] mb-1.5"
                       >
                         Confirm Password
                       </label>
                       <div className="relative">
                         <Lock
-                          className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                          className="w-4 h-4 text-[var(--rs-ink-subtle)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                           aria-hidden="true"
                         />
                         <input
@@ -543,141 +514,81 @@ export function AuthGate({
                           autoComplete="new-password"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
-                          placeholder="Re-enter your password"
+                          placeholder="Re-enter password"
                           disabled={isBusy}
-                          className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                          className="w-full rounded-lg border border-[var(--rs-border-strong)] bg-[var(--rs-surface)] pl-9 pr-3 py-2 text-sm text-[var(--rs-ink)] placeholder:text-[var(--rs-ink-subtle)]"
                         />
                       </div>
                     </div>
-                  )}
+                  ) : null}
 
-                  <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-3">
-                    <button
-                      type="submit"
-                      disabled={isBusy}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 disabled:opacity-60 text-white px-4 py-2.5 text-sm font-semibold transition-colors shadow-xs"
-                    >
-                      {isNormalBusy ? (
-                        <Loader2
-                          className="w-4 h-4 animate-spin shrink-0"
-                          aria-hidden="true"
-                        />
-                      ) : activeTab === "signup" ? (
-                        <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>
-                        {activeTab === "signin"
+                  <button
+                    type="submit"
+                    disabled={isBusy}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--rs-ink)] hover:opacity-90 disabled:opacity-60 text-[var(--rs-bg)] px-4 py-2.5 text-sm font-medium transition-opacity"
+                  >
+                    {isNormalBusy ? (
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                    ) : activeTab === "signup" ? (
+                      <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>
+                      {activeTab === "signin"
+                        ? isNormalBusy
+                          ? "Signing in..."
+                          : "Sign In"
+                        : activeTab === "signup"
                           ? isNormalBusy
-                            ? "Signing in..."
-                            : "Sign In"
-                          : activeTab === "signup"
-                            ? isNormalBusy
-                              ? "Creating Account..."
-                              : "Create Account"
-                            : isNormalBusy
-                              ? "Sending Recovery Link..."
-                              : "Send Recovery Email"}
-                      </span>
-                    </button>
-                  </div>
+                            ? "Creating account..."
+                            : "Create Account"
+                          : isNormalBusy
+                            ? "Sending link..."
+                            : "Send Recovery Email"}
+                    </span>
+                  </button>
                 </form>
 
-                <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
-                  {activeTab === "signin" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("signup");
-                        setErrorMessage(null);
-                        setSuccessMessage(null);
-                      }}
-                      className="text-indigo-600 hover:text-indigo-700 font-medium"
-                    >
-                      New to RoleScout AI? Create Account
-                    </button>
-                  )}
-                  {activeTab === "signup" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("signin");
-                        setErrorMessage(null);
-                        setSuccessMessage(null);
-                      }}
-                      className="text-indigo-600 hover:text-indigo-700 font-medium"
-                    >
-                      Already registered? Sign In
-                    </button>
-                  )}
-                  {activeTab === "forgot" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("signin");
-                        setErrorMessage(null);
-                        setSuccessMessage(null);
-                      }}
-                      className="text-indigo-600 hover:text-indigo-700 font-medium"
-                    >
-                      Back to Sign In
-                    </button>
-                  )}
-                </div>
+                {activeTab === "forgot" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("signin");
+                      setErrorMessage(null);
+                      setSuccessMessage(null);
+                    }}
+                    className="text-xs font-medium text-[var(--rs-accent)] hover:underline"
+                  >
+                    ← Back to Sign In
+                  </button>
+                ) : null}
               </div>
 
-              <div className="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-500 flex items-center gap-2">
-                <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-                <span>
-                  Permanent accounts restore your saved roles, tracker statuses,
-                  notes, and profile across any device.
-                </span>
-              </div>
+              <p className="text-[11px] text-[var(--rs-ink-subtle)] flex items-center gap-1.5">
+                <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>Saved roles, notes, and profile sync across devices.</span>
+              </p>
             </section>
 
-            {/* Mobile / Tablet Visual Separator */}
-            <div className="flex lg:hidden items-center gap-3 my-1" aria-hidden="true">
-              <div className="h-px flex-1 bg-slate-200" />
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Or instant access
-              </span>
-              <div className="h-px flex-1 bg-slate-200" />
-            </div>
-
-            {/* Desktop Vertical Separator */}
-            <div
-              className="hidden lg:flex lg:col-span-1 flex-col items-center justify-center gap-3"
-              aria-hidden="true"
-            >
-              <div className="w-px flex-1 bg-slate-200" />
-              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 shadow-xs">
-                OR
-              </span>
-              <div className="w-px flex-1 bg-slate-200" />
-            </div>
-
-            {/* Path B: One-Click Guest / Judge Access */}
+            {/* Right: Instant Guest / Judge Entry */}
             <section
               aria-labelledby="guest-auth-heading"
-              className="lg:col-span-5 bg-white border-2 border-indigo-200 rounded-2xl shadow-sm p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden"
+              className="md:col-span-5 bg-[var(--rs-surface-warm)] p-6 sm:p-8 flex flex-col justify-between gap-6"
             >
               <div className="space-y-4">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Guests and Judges</span>
-                </div>
-
-                <div>
-                  <h2
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--rs-accent)]">
+                  No Registration
+                </p>
+                <div className="space-y-2">
+                  <h3
                     id="guest-auth-heading"
-                    className="text-xl font-bold text-[#0F172A]"
+                    className="text-lg font-semibold tracking-tight text-[var(--rs-ink)]"
                   >
-                    Instant Workspace Access
-                  </h2>
-                  <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                    Explore the complete platform instantly. No account
-                    required.
+                    Guest &amp; Judge Access
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[var(--rs-ink-muted)] leading-relaxed">
+                    Launch the complete live workspace inside an isolated Supabase anonymous session. Upgrade to an account anytime.
                   </p>
                 </div>
 
@@ -686,52 +597,30 @@ export function AuthGate({
                   onClick={handleGuestAccess}
                   disabled={isBusy}
                   data-testid="guest-judge-access-btn"
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white px-5 py-3.5 text-sm font-semibold shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--rs-accent)] hover:bg-[var(--rs-accent-hover)] disabled:opacity-60 text-white px-4 py-2.5 text-sm font-medium transition-colors"
                 >
                   {isGuestBusy ? (
-                    <Loader2
-                      className="w-4 h-4 animate-spin shrink-0"
-                      aria-hidden="true"
-                    />
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
                   ) : (
                     <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                   )}
                   <span>
                     {isGuestBusy
-                      ? "Starting Isolated Guest Session..."
+                      ? "Starting session..."
                       : "Continue as Guest / Judge"}
                   </span>
                 </button>
-
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2.5 text-xs text-slate-600">
-                  <p className="font-semibold text-[#0F172A]">
-                    What happens when you click Guest / Judge:
-                  </p>
-                  <ul className="space-y-1.5 list-disc pl-4 leading-relaxed">
-                    <li>
-                      Starts an isolated{" "}
-                      <span className="font-medium text-slate-800">
-                        Supabase Anonymous Session
-                      </span>{" "}
-                      scoped by <code className="font-mono">auth.uid()</code>.
-                    </li>
-                    <li>
-                      Enables live AI searches (EN / தமிழ் / हिंदी), GitHub tech
-                      checks, fit scoring, outreach drafts, tracker &amp; exports.
-                    </li>
-                    <li>
-                      Refreshes cleanly in this browser and can be upgraded into a
-                      permanent account at any time.
-                    </li>
-                  </ul>
-                </div>
               </div>
 
-              <p className="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-500 leading-relaxed">
-                Guest sessions are isolated per browser/device and may not be
-                recoverable if browser storage or cookies are cleared. Create a
-                free account anytime to keep data permanently.
-              </p>
+              <div className="pt-4 border-t border-[var(--rs-border)] space-y-1.5 text-[11px] text-[var(--rs-ink-subtle)] leading-relaxed">
+                <p className="flex items-center gap-1.5 text-[var(--rs-ink-muted)] font-medium">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[var(--rs-accent)] shrink-0" aria-hidden="true" />
+                  <span>Protected by Row Level Security</span>
+                </p>
+                <p>
+                  Guest data is scoped to this browser session via <code className="font-mono">auth.uid()</code> and never shared with other visitors.
+                </p>
+              </div>
             </section>
           </div>
         </div>

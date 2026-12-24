@@ -225,7 +225,7 @@ export function ApplicationTrackerPanel({
               Track saved opportunities from initial shortlist to offer, with notes, follow-up reminders, and persistent history.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <div
               role="group"
               aria-label="Tracker layout"
@@ -505,7 +505,7 @@ export function ApplicationTrackerPanel({
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <label htmlFor={`status-${app.id}`} className="sr-only">
                       Application status for {app.company}
                     </label>

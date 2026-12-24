@@ -757,7 +757,7 @@ export function ResultsWorkspace({
                       {role.roleTitle}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     <a
                       href={role.sourceUrl}
                       target="_blank"

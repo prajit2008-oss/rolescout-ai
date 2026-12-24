@@ -594,58 +594,61 @@ export function ConfirmationPanel({
           return (
             <div
               key={draft.id}
-              className={`rounded-xl border p-4 sm:p-5 space-y-3 transition-colors ${
+              className={`rounded-xl border p-4 sm:p-5 space-y-3.5 transition-colors overflow-hidden ${
                 isSelected
-                  ? "border-slate-200 bg-slate-50/50"
-                  : "border-slate-200 bg-slate-50/20 opacity-65"
+                  ? "border-[var(--rs-border)] bg-[var(--rs-surface-warm)]"
+                  : "border-[var(--rs-border)] bg-[var(--rs-surface-warm)]/40 opacity-65"
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <input
-                    id={`select-${draft.id}`}
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={() => toggleDraftSelection(draft.id)}
-                    aria-label={`Include draft for ${draft.company}`}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
+              {/* Row 1: Checkbox + Company & Role */}
+              <div className="flex items-start gap-3 min-w-0">
+                <input
+                  id={`select-${draft.id}`}
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={() => toggleDraftSelection(draft.id)}
+                  aria-label={`Include draft for ${draft.company}`}
+                  className="mt-1 h-4 w-4 rounded border-[var(--rs-border-strong)] accent-[var(--rs-accent)] shrink-0 cursor-pointer"
+                />
+                <div className="min-w-0 flex-1">
+                  <label
+                    htmlFor={`select-${draft.id}`}
+                    className="block text-sm font-semibold text-[var(--rs-ink)] cursor-pointer truncate"
+                  >
+                    {draft.company}
+                  </label>
+                  <p className="text-xs text-[var(--rs-ink-muted)] truncate">
+                    {draft.roleTitle}
+                  </p>
+                </div>
+              </div>
+
+              {/* Row 2: Recipient Pill + Quick Actions (strictly contained, wraps cleanly) */}
+              <div className="flex flex-wrap items-center gap-2 min-w-0 w-full">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rs-border)] bg-[var(--rs-surface)] px-2.5 py-1 text-[11px] font-mono text-[var(--rs-ink-muted)] min-w-0 max-w-full">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--rs-accent)] shrink-0"
                   />
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900">
-                      {draft.company}
-                    </p>
-                    <p className="text-xs text-slate-600">{draft.roleTitle}</p>
-                  </div>
+                  <span className="truncate">{draft.recipientEmail}</span>
+                  <span className="text-[10px] font-sans font-medium text-[var(--rs-ink-subtle)] shrink-0 border-l border-[var(--rs-border)] pl-1.5">
+                    {labels.sandboxTag}
+                  </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-mono text-slate-700">
-                    <span
-                      aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"
-                    />
-                    <span className="truncate max-w-[200px]">
-                      {draft.recipientEmail}
-                    </span>
-                    <span className="text-[10px] font-sans font-medium text-slate-500">
-                      {labels.sandboxTag}
-                    </span>
-                  </div>
-
+                <div className="flex flex-wrap items-center gap-1.5 ml-auto">
                   <button
                     type="button"
                     onClick={() => void handleCopyDraft(draft)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--rs-border-strong)] bg-[var(--rs-surface)] px-2.5 py-1 text-xs font-medium text-[var(--rs-ink)] hover:bg-[var(--rs-surface-muted)] transition-colors whitespace-nowrap"
                   >
                     {isCopied ? (
                       <>
                         <Check
-                          className="h-3.5 w-3.5 text-emerald-600 shrink-0"
+                          className="h-3.5 w-3.5 text-[var(--rs-accent)] shrink-0"
                           aria-hidden="true"
                         />
-                        <span className="text-slate-900">
-                          {labels.copiedButton}
-                        </span>
+                        <span>{labels.copiedButton}</span>
                       </>
                     ) : (
                       <>
@@ -659,7 +662,7 @@ export function ConfirmationPanel({
                     href={buildGmailComposeUrl(draft.subject, draft.body)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 transition-colors"
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--rs-accent-border)] bg-[var(--rs-accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--rs-accent)] hover:bg-[var(--rs-accent-soft-hover)] transition-colors whitespace-nowrap"
                   >
                     <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Gmail</span>
@@ -674,10 +677,10 @@ export function ConfirmationPanel({
                         draft.roleTitle
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--rs-border-strong)] bg-[var(--rs-surface)] px-2.5 py-1 text-xs font-medium text-[var(--rs-ink)] hover:bg-[var(--rs-surface-muted)] transition-colors whitespace-nowrap"
                   >
                     {copiedLinkedInKey === `draft-${draft.id}` ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                      <Check className="h-3.5 w-3.5 text-[var(--rs-accent)] shrink-0" aria-hidden="true" />
                     ) : (
                       <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     )}
@@ -727,16 +730,16 @@ export function ConfirmationPanel({
                 </div>
                 <textarea
                   id={bodyId}
-                  rows={4}
+                  rows={7}
                   value={draft.body}
                   onChange={(event) =>
                     updateDraftField(draft.id, "body", event.target.value)
                   }
                   aria-invalid={bodyEmpty ? "true" : undefined}
-                  className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 leading-relaxed focus:outline-2 focus:outline-transparent focus:ring-2 resize-y ${
+                  className={`w-full min-h-[164px] rounded-lg border bg-[var(--rs-surface)] px-3.5 py-2.5 text-sm text-[var(--rs-ink)] leading-relaxed focus:outline-2 focus:outline-transparent focus:ring-2 resize-y ${
                     bodyEmpty
                       ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
-                      : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20"
+                      : "border-[var(--rs-border-strong)]"
                   }`}
                 />
               </div>
